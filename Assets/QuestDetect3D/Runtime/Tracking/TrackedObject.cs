@@ -89,6 +89,19 @@ namespace QuestDetect3D
         public float LowConfidenceSince = -1f;
         public BoxObservation LastObservation;
 
+        /// <summary>Placement confidence (PlacementConfidence): smoothed expected 3D IoU of the box with the real object; NaN until first computed.</summary>
+        public float Placement = float.NaN;
+        public PlacementScore PlacementInfo;
+        private float m_placementTime = -1f;
+
+        /// <summary>Re-scores the box against the accumulated depth points (call a few times per second).</summary>
+        public void UpdatePlacement(ChairPointMap map, Vector3 cameraPosition, float now)
+        {
+            PlacementInfo = PlacementConfidence.Evaluate(this, map, cameraPosition);
+            Placement = PlacementConfidence.Smooth(Placement, PlacementInfo.Score, m_placementTime < 0f ? 0f : now - m_placementTime);
+            m_placementTime = now;
+        }
+
         /// <summary>Set when the object was detected somewhere else consistently and the history was reset.</summary>
         public bool Relocated;
         private int m_consecutiveOutliers;

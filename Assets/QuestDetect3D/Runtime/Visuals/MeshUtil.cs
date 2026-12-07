@@ -144,5 +144,14 @@ namespace QuestDetect3D
             var green = new Color(0.3f, 0.95f, 0.55f);
             return c < 0.5f ? Color.Lerp(red, amber, c / 0.5f) : Color.Lerp(amber, green, (c - 0.5f) / 0.4f);
         }
+
+        /// <summary>Placement confidence (expected IoU): good boxes reach ~0.6–0.7, so green starts there.</summary>
+        public static Color PlacementColor(float c)
+        {
+            var red = new Color(1f, 0.32f, 0.28f);
+            var amber = new Color(1f, 0.76f, 0.2f);
+            var green = new Color(0.3f, 0.95f, 0.55f);
+            return c < 0.4f ? Color.Lerp(red, amber, (c - 0.15f) / 0.25f) : Color.Lerp(amber, green, (c - 0.4f) / 0.25f);
+        }
     }
 }

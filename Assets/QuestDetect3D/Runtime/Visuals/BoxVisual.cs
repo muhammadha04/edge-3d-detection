@@ -21,6 +21,8 @@ namespace QuestDetect3D
         private Transform m_label;
         private TextMesh m_title;
         private TextMesh m_detail;
+        private TextMesh m_reason;
+        private bool m_placementMode;
         private MeshRenderer m_plate;
         private MeshRenderer m_barBack;
         private MeshRenderer m_barFill;
@@ -100,8 +102,8 @@ namespace QuestDetect3D
 
             m_label = new GameObject("Label").transform;
             m_label.SetParent(m_content, false);
-            m_plate = MeshUtil.CreateMeshObject(m_label, "Plate", MeshUtil.CreateRect(0.26f, 0.095f), material,
-                new Vector3(0f, 0f, 0.003f));
+            m_plate = MeshUtil.CreateMeshObject(m_label, "Plate", MeshUtil.CreateRect(0.28f, 0.12f), material,
+                new Vector3(0f, -0.012f, 0.003f));
             m_barBack = MeshUtil.CreateMeshObject(m_label, "BarBack", MeshUtil.CreateRect(0.21f, 0.008f), material,
                 new Vector3(0f, -0.033f, 0.0015f));
             m_barFill = MeshUtil.CreateMeshObject(m_label, "BarFill", MeshUtil.CreateRect(1f, 0.008f, 0.5f), material,
@@ -109,6 +111,8 @@ namespace QuestDetect3D
             m_title = MeshUtil.CreateText(m_label, "Title", font, 0.034f, new Vector3(0f, 0.018f, 0f), Color.white);
             m_detail = MeshUtil.CreateText(m_label, "Detail", font, 0.022f, new Vector3(0f, -0.012f, 0f),
                 new Color(0.86f, 0.9f, 0.95f));
+            m_reason = MeshUtil.CreateText(m_label, "Reason", font, 0.019f, new Vector3(0f, -0.05f, 0f),
+                new Color(0.75f, 0.8f, 0.86f));
         }
 
         /// <summary>Hide/show everything (used for the minimum-confidence threshold). Tracking continues.</summary>
@@ -180,7 +184,8 @@ namespace QuestDetect3D
                 m_displayQuarter = 0;
             }
 
-            m_targetConfidence = ConfidenceModel.Displayed(track.Confidence);
+            m_targetConfidence = ShownScore(track);
+            m_placementMode = UsesPlacement(track);
             m_targetInflation = Mathf.Clamp(2f * track.UncertaintyCm / 100f, 0f, 0.25f);
             if (!m_hasTarget)
             {
@@ -234,19 +239,42 @@ namespace QuestDetect3D
             }
 
             m_nextTextTime = now + 0.25f;
-            var percent = Mathf.RoundToInt(ConfidenceModel.Displayed(track.Confidence) * 100f);
+            var percent = Mathf.RoundToInt(ShownScore(track) * 100f);
+            var placement = UsesPlacement(track);
+            var pi = track.PlacementInfo;
+            var dims = $"{m_filteredSize.x * 100f:F0} × {m_filteredSize.z * 100f:F0} × {m_filteredSize.y * 100f:F0} cm";
             if (confirmed)
             {
                 m_title.text = $"<b>{info.DisplayName}</b>  {percent}%";
                 m_detail.text = m_scanMode && !m_scanAligned
                     ? "aligning scan… look at the backrest"
-                    : $"{m_filteredSize.x * 100f:F0} × {m_filteredSize.z * 100f:F0} × {m_filteredSize.y * 100f:F0} cm   ±{Mathf.Max(1f, track.UncertaintyCm):F0} cm";
+                    : placement ? $"{dims} · {pi.FitWord}" : $"{dims}   ±{Mathf.Max(1f, track.UncertaintyCm):F0} cm";
+                m_reason.text = placement ? Reason(pi) : "";
             }
             else
             {
                 m_title.text = $"<b>{info.DisplayName}?</b>  {percent}%";
                 m_detail.text = "keep looking…";
+                m_reason.text = placement ? Reason(pi) : "";
             }
+        }
+
+        /// <summary>Hybrid: the % is the placement confidence (expected overlap of the box with the real chair).</summary>
+        private static bool UsesPlacement(TrackedObject track) => ConfidenceModel.UseCalibration && !float.IsNaN(track.Placement);
+
+        private static float ShownScore(TrackedObject track) =>
+            UsesPlacement(track) ? track.Placement : ConfidenceModel.Displayed(track.Confidence);
+
+        /// <summary>Third line: how the chair was seen and what holds the score down most.</summary>
+        private static string Reason(in PlacementScore pi)
+        {
+            var seen = pi.SeenWord;
+            if (string.IsNullOrEmpty(pi.Weakest) || pi.Weakest == "seen from one side" && seen == "seen from one side")
+            {
+                return seen;
+            }
+
+            return string.IsNullOrEmpty(seen) ? $"lower: {pi.Weakest}" : $"{seen} · lower: {pi.Weakest}";
         }
 
         private void LateUpdate()
@@ -311,7 +339,7 @@ namespace QuestDetect3D
 
         private void UpdateColors()
         {
-            var baseColor = MeshUtil.ConfidenceColor(m_shownConfidence);
+            var baseColor = m_placementMode ? MeshUtil.PlacementColor(m_shownConfidence) : MeshUtil.ConfidenceColor(m_shownConfidence);
             float alpha;
             if (m_confirmed)
             {

@@ -72,6 +72,7 @@ public static class ReplayRunner
         var raycaster = new RecordedDepthRaycaster();
         var fitter = new DepthBoxFitter();
         var tracker = new ObjectTracker();
+        var pointMap = new ChairPointMap();
         // Objectron keypoint path (pc_objectron_*.jsonl): same BoxSolver + SupportPlaneEstimator as the headset.
         var envStub = new Meta.XR.EnvironmentRaycastManager { Source = raycaster };
         var floorEst = new FloorEstimator();
@@ -235,6 +236,11 @@ public static class ReplayRunner
                     };
                     var info = Categories.Get(category);
                     var fit = raycaster.IsAvailable ? fitter.Fit(det.Viewport, cam, info, raycaster, floorY) : new DepthFitResult { FailReason = "no depth" };
+                    if (det.Category == ObjectCategory.Chair && fit.Hits > 0)
+                    {
+                        pointMap.AddFrame(fitter.LastHits, cam.Position, floorY);
+                    }
+
                     HybridResult hr = default;
                     if (hybrid && fit.Valid)
                     {
@@ -285,6 +291,11 @@ public static class ReplayRunner
                 }
 
                 tracker.ProcessMulti(observations, track => ExpectedVisible(track, cam, raycaster), t);
+                foreach (var track in tracker.Tracks)
+                {
+                    track.UpdatePlacement(pointMap, cam.Position, t);
+                }
+
                 var json = RecordJson.DetectorFrame(fid, t, (long)(line["unix_ms"] ?? 0L), cam, "replay:" + source, fits, tracker.Tracks, room);
                 json["replay"] = new JObject { ["depth_frame"] = depthId, ["floor_mode"] = floorMode, ["floor_y"] = float.IsNaN(floorY) ? null : (JToken)floorY };
                 writer.WriteLine(json.ToString(Formatting.None));

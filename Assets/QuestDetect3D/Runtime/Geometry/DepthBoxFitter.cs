@@ -92,6 +92,9 @@ namespace QuestDetect3D
 
         public float NoiseAt(float z) => NoiseA + NoiseB * z * z;
 
+        /// <summary>All depth hits of the last Fit call's ray grid (valid when that result has Hits &gt; 0).</summary>
+        public IReadOnlyList<Vector3> LastHits => m_hits;
+
         /// <param name="floorY">Floor height from the floor model, or NaN when unknown.</param>
         /// <param name="objectPoints">Optional output: the object's depth points (for the debug overlay).</param>
         public DepthFitResult Fit(

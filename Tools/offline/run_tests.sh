@@ -42,7 +42,7 @@ CORE=(
   "$RT/Core/UprightBox.cs" "$RT/Core/ObjectCategory.cs" "$RT/Core/CameraModel.cs" "$RT/Core/IDepthRaycaster.cs"
   "$RT/Detection/YoloDecode.cs" "$RT/Detection/DetectionTypes.cs"
   "$RT/Geometry/DepthBoxFitter.cs" "$RT/Geometry/BackrestEstimator.cs" "$RT/Geometry/BoxSolver.cs" "$RT/Geometry/SupportPlaneEstimator.cs" "$RT/Geometry/HybridFuser.cs"
-  "$RT/Tracking/ConfidenceModel.cs" "$RT/Tracking/TrackedObject.cs" "$RT/Tracking/ObjectTracker.cs"
+  "$RT/Tracking/ConfidenceModel.cs" "$RT/Tracking/PlacementConfidence.cs" "$RT/Tracking/TrackedObject.cs" "$RT/Tracking/ObjectTracker.cs"
   "$RT/Annotation/Data/GroundTruth.cs" "$RT/Annotation/Data/AnnotationModels.cs" "$RT/Annotation/Data/AnnotationStore.cs"
   "$RT"/Annotation/Logic/*.cs
   "$RT/Recording/Png16.cs"

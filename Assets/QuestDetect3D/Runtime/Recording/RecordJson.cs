@@ -109,6 +109,25 @@ namespace QuestDetect3D.Recording
                         ["uncertainty_cm"] = R(t.UncertaintyCm),
                         ["hits"] = t.Hits,
                     };
+                    if (!float.IsNaN(t.Placement))
+                    {
+                        var pi = t.PlacementInfo;
+                        o["placement"] = R(t.Placement);
+                        o["placement_raw"] = R(pi.Score);
+                        o["placement_fit"] = R(pi.FitPart);
+                        o["placement_seen"] = R(pi.SeenPart);
+                        o["placement_points"] = pi.Signals.Points;
+                        if (pi.Signals.Valid)
+                        {
+                            o["placement_signals"] = new JObject
+                            {
+                                ["inside"] = R(pi.Signals.Inside), ["coverage"] = float.IsNaN(pi.Signals.Coverage) ? null : (JToken)R(pi.Signals.Coverage),
+                                ["centre_offset"] = float.IsNaN(pi.Signals.CentreOffset) ? null : (JToken)R(pi.Signals.CentreOffset),
+                                ["top_gap"] = float.IsNaN(pi.Signals.TopGap) ? null : (JToken)R(pi.Signals.TopGap),
+                                ["view_spread_deg"] = R(pi.Signals.ViewSpreadDeg),
+                            };
+                        }
+                    }
                     if (room.HasValue)
                     {
                         o["box_room"] = Box(room.Value.BoxToRoom(t.Estimate));

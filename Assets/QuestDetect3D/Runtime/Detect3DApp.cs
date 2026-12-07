@@ -68,6 +68,9 @@ namespace QuestDetect3D
         // Hybrid pipeline (YOLO + Objectron-in-box + depth checks)
         private static readonly Vector2Int HybridCropResolution = new Vector2Int(640, 480);
         private readonly HybridFuser m_fuser = new HybridFuser();
+        // Placement confidence: chair depth hits from all views, world frame (PlacementConfidence.cs)
+        private readonly ChairPointMap m_pointMap = new ChairPointMap();
+        private float m_lastPlacementLog;
         private readonly List<KeypointEvidence> m_kpEvidence = new List<KeypointEvidence>();
         private readonly List<Rect> m_hybridTargets = new List<Rect>();
         private float m_hybridTargetsTime = -10f;
@@ -251,6 +254,7 @@ namespace QuestDetect3D
 
             m_menu.Close();
             m_tracker.Reset();
+            m_pointMap.Reset();
             m_kpEvidence.Clear();
             m_hybridCrops = m_hybridKeypoints = m_hybridFronts = 0;
             m_backrest.Clear();
@@ -265,6 +269,7 @@ namespace QuestDetect3D
         {
             m_menu.Close();
             m_tracker.Reset();
+            m_pointMap.Reset();
             m_kpEvidence.Clear();
             m_hybridCrops = m_hybridKeypoints = m_hybridFronts = 0;
             m_backrest.Clear();
@@ -284,6 +289,7 @@ namespace QuestDetect3D
                 ResetDetector = () =>
                 {
                     m_tracker.Reset();
+                    m_pointMap.Reset();
             m_kpEvidence.Clear();
             m_hybridCrops = m_hybridKeypoints = m_hybridFronts = 0;
                     m_backrest.Clear();
@@ -512,6 +518,10 @@ namespace QuestDetect3D
             {
                 var info = Categories.Get(det.Category);
                 var fit = m_fitter.Fit(det.Viewport, cam, info, m_depth, floorY, m_debug.Enabled ? m_fitPoints : null);
+                if (UseHybrid && det.Category == ObjectCategory.Chair && fit.Hits > 0)
+                {
+                    m_pointMap.AddFrame(m_fitter.LastHits, cam.Position, floorY);
+                }
                 if (AnnotateActive)
                 {
                     m_frameFits.Add(new DetectorFit { Detection = det, Fit = fit });
@@ -581,9 +591,35 @@ namespace QuestDetect3D
 
             m_debug.End();
             m_tracker.ProcessMulti(m_observations, t => IsExpectedVisible(t, cam), now);
+            if (UseHybrid)
+            {
+                UpdatePlacement(cam.Position, now);
+            }
+
             if (AnnotateActive)
             {
                 m_annotate.OnDetectorFrame(frame, m_frameFits, m_tracker.Tracks);
+            }
+        }
+
+        /// <summary>Re-scores every track's box against the accumulated chair points; logs once a second.</summary>
+        private void UpdatePlacement(Vector3 cameraPosition, float now)
+        {
+            var log = now - m_lastPlacementLog > 1f;
+            foreach (var t in m_tracker.Tracks)
+            {
+                t.UpdatePlacement(m_pointMap, cameraPosition, now);
+                if (log)
+                {
+                    var pi = t.PlacementInfo;
+                    Log.Info($"placement id={t.Id} state={t.State} P={t.Placement:F2} raw={pi.Score:F2} fit={pi.FitPart:+0.00;-0.00} " +
+                             $"seen={pi.SeenPart:+0.00;-0.00} weakest={pi.Weakest ?? "-"} {pi.Signals} C={t.Confidence:F2} map={m_pointMap.Count}");
+                }
+            }
+
+            if (log)
+            {
+                m_lastPlacementLog = now;
             }
         }
 
@@ -906,6 +942,7 @@ namespace QuestDetect3D
             {
                 Log.Info("reset");
                 m_tracker.Reset();
+                m_pointMap.Reset();
             m_kpEvidence.Clear();
             m_hybridCrops = m_hybridKeypoints = m_hybridFronts = 0;
                 m_backrest.Clear();
