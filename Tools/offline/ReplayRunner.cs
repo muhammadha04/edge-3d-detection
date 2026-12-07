@@ -35,11 +35,15 @@ public static class ReplayRunner
         var outPath = Arg(args, "--out", Path.Combine(session, "replay_" + Path.GetFileNameWithoutExtension(detPath) + ".jsonl"));
         var mode = Arg(args, "--mode", "auto"); // auto: keypoints → Objectron path, boxes → YOLO+depth; hybrid: YOLO+depth fused with keypoints found inside the box
         var hybrid = mode == "hybrid" || (mode == "auto" && Path.GetFileName(detPath).Contains("hybrid"));
+        TrackedObject.EgoFusion = Array.IndexOf(args, "--ego-fusion") >= 0;
+        var rb = Arg(args, "--ray-bias", "0,0").Split(',');
+        TrackedObject.RayBiasSlope = float.Parse(rb[0], System.Globalization.CultureInfo.InvariantCulture);
+        TrackedObject.RayBiasOffset = float.Parse(rb[1], System.Globalization.CultureInfo.InvariantCulture);
         var fuser = new HybridFuser
         {
-            YawWeight = float.Parse(Arg(args, "--kp-yaw-weight", "0"), System.Globalization.CultureInfo.InvariantCulture),
-            KeypointWeight = float.Parse(Arg(args, "--kp-weight", "0.35"), System.Globalization.CultureInfo.InvariantCulture),
-            ShapeAgreeDeg = float.Parse(Arg(args, "--shape-agree", "25"), System.Globalization.CultureInfo.InvariantCulture),
+            YawWeight = float.Parse(Arg(args, "--kp-yaw-weight", "1"), System.Globalization.CultureInfo.InvariantCulture),
+            KeypointWeight = float.Parse(Arg(args, "--kp-weight", "0.7"), System.Globalization.CultureInfo.InvariantCulture),
+            ShapeAgreeDeg = float.Parse(Arg(args, "--shape-agree", "35"), System.Globalization.CultureInfo.InvariantCulture),
         };
         int nHybridKp = 0, nHybridFront = 0;
         double sumV = 0;
@@ -276,6 +280,7 @@ public static class ReplayRunner
                         YawPeriodDeg = 90f,
                         Score = det.Score,
                         SigmaPos = fit.SigmaPos,
+                        Distance = fit.Distance,
                     });
                 }
 

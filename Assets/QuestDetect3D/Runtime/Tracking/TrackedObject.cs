@@ -28,6 +28,8 @@ namespace QuestDetect3D
         public float Score;
         /// <summary>Single-frame position uncertainty (m) reported by the box fitter.</summary>
         public float SigmaPos;
+        /// <summary>Camera → object distance (m) of this frame; used for the along-ray bias correction.</summary>
+        public float Distance;
         /// <summary>Hybrid mode: a keypoint model saw the object's front this frame (FrontYaw, full 360°).</summary>
         public bool HasFront;
         public float FrontYaw;
@@ -42,6 +44,18 @@ namespace QuestDetect3D
         private const float YawInlierDeg = 35f;
 
         private static int s_nextId = 1;
+
+        // ---- Ego-motion-aware fusion (static object in the world frame; see claude/ego-motion-fusion.md) ----
+        /// <summary>Use anisotropic (along-ray / lateral) fusion, robust Huber re-weighting, view-diverse memory and an
+        /// L1 (Weiszfeld) heading median instead of the quality-weighted mean with time decay.</summary>
+        public static bool EgoFusion;
+        /// <summary>Single-frame error along the camera→object ray and across it (m), measured against ground truth.</summary>
+        public static float SigmaAlong = 0.10f, SigmaLateral = 0.05f;
+        /// <summary>Systematic offset of single fits along the ray: bias(d) = RayBiasSlope·d + RayBiasOffset (m), subtracted.</summary>
+        public static float RayBiasSlope, RayBiasOffset;
+        /// <summary>Mahalanobis distance beyond which an observation is down-weighted (Huber) / ignored for size and yaw.</summary>
+        public static float HuberK = 2f, OutlierGate = 3f;
+        private const int ViewBins = 12; // 30° azimuth bins for the view-diverse memory
 
         public readonly int Id;
         /// <summary>Current label: weighted vote over all observations in the track's group.</summary>
@@ -101,7 +115,27 @@ namespace QuestDetect3D
 
         public void AddObservation(in BoxObservation observation, in CategoryInfo info, float now)
         {
-            if (Observations.Count >= MaxObservations)
+            if (Observations.Count >= MaxObservations && EgoFusion)
+            {
+                // Keep every viewpoint: drop the oldest observation of the most crowded 30° view-azimuth bin.
+                var counts = new int[ViewBins];
+                foreach (var o in Observations)
+                {
+                    counts[ViewBin(o.ViewDirection)]++;
+                }
+
+                var full = 0;
+                for (var b = 1; b < ViewBins; b++)
+                {
+                    if (counts[b] > counts[full])
+                    {
+                        full = b;
+                    }
+                }
+
+                Observations.RemoveAt(Observations.FindIndex(o => ViewBin(o.ViewDirection) == full));
+            }
+            else if (Observations.Count >= MaxObservations)
             {
                 // Drop the least useful of the oldest half to keep a diverse history.
                 var worst = 0;
@@ -217,7 +251,7 @@ namespace QuestDetect3D
             for (var i = 0; i < n; i++)
             {
                 var o = Observations[i];
-                weights[i] = Mathf.Max(1e-4f, o.Quality) * Mathf.Exp(-(now - o.Time) / TimeDecaySec);
+                weights[i] = Mathf.Max(1e-4f, o.Quality) * (EgoFusion ? 1f : Mathf.Exp(-(now - o.Time) / TimeDecaySec));
                 sumW += weights[i];
             }
 
@@ -240,9 +274,13 @@ namespace QuestDetect3D
             }
 
             mean = WeightedMean(weights, inlier);
+            if (EgoFusion)
+            {
+                mean = FuseAnisotropic(weights, inlier);
+            }
 
             // 2) yaw (circular mean with category symmetry), reject yaw outliers.
-            var meanYaw = CircularMean(weights, inlier, period, out _);
+            var meanYaw = EgoFusion ? CircularL1(weights, inlier, period) : CircularMean(weights, inlier, period, out _);
             for (var i = 0; i < n; i++)
             {
                 if (inlier[i] && YawDistanceDeg(Observations[i].Box.Yaw, meanYaw, period) > YawInlierDeg)
@@ -252,6 +290,10 @@ namespace QuestDetect3D
             }
 
             meanYaw = CircularMean(weights, inlier, period, out var resultant);
+            if (EgoFusion)
+            {
+                meanYaw = CircularL1(weights, inlier, period);
+            }
 
             // 3) size and spreads over inliers.
             var sumIn = 0f;
@@ -286,6 +328,10 @@ namespace QuestDetect3D
 
             size /= sumIn;
             pos /= sumIn;
+            if (EgoFusion)
+            {
+                pos = new Vector3(mean.x, pos.y, mean.z);
+            }
             var meanQuality = qualityW / sumIn;
             supportSigma /= sumIn;
             obsSigma /= sumIn;
@@ -395,6 +441,107 @@ namespace QuestDetect3D
             }
 
             return cnt > 0 ? sum / cnt : 0f;
+        }
+
+        private static int ViewBin(Vector3 view)
+        {
+            var a = Mathf.Atan2(view.x, view.z) * Mathf.Rad2Deg + 180f;
+            return Mathf.Clamp((int)(a / (360f / ViewBins)), 0, ViewBins - 1);
+        }
+
+        /// <summary>Bias-corrected observation centre (xz) and its unit view ray / lateral axis.</summary>
+        private static Vector2 Corrected(in BoxObservation o, out Vector2 along, out Vector2 lateral)
+        {
+            along = new Vector2(o.ViewDirection.x, o.ViewDirection.z);
+            along = along.sqrMagnitude > 1e-8f ? along.normalized : new Vector2(0f, 1f);
+            lateral = new Vector2(-along.y, along.x);
+            var c = new Vector2(o.Box.BottomCenter.x, o.Box.BottomCenter.z);
+            var d = o.Distance > 0f ? o.Distance : 2f;
+            return c - (RayBiasSlope * d + RayBiasOffset) * along;
+        }
+
+        /// <summary>
+        /// Information-form fusion of the footprint centre: each view contributes Λᵢ = a aᵀ/σ_along² + l lᵀ/σ_lat²
+        /// (single fits are ~2× less certain along the viewing ray), so views from different directions triangulate.
+        /// Huber IRLS on the Mahalanobis residual; observations beyond OutlierGate are marked non-inliers.
+        /// </summary>
+        private Vector3 FuseAnisotropic(float[] weights, bool[] inlier)
+        {
+            var n = Observations.Count;
+            var robust = new float[n];
+            for (var i = 0; i < n; i++)
+            {
+                robust[i] = 1f;
+            }
+
+            var est = Vector2.zero;
+            float ia2 = 1f / (SigmaAlong * SigmaAlong), il2 = 1f / (SigmaLateral * SigmaLateral);
+            for (var iter = 0; iter < 5; iter++)
+            {
+                double a = 0, b = 0, c = 0, bx = 0, by = 0; // [a b; b c] x = [bx by]
+                for (var i = 0; i < n; i++)
+                {
+                    var x = Corrected(Observations[i], out var u, out var l);
+                    var w = weights[i] * robust[i];
+                    var m00 = ia2 * u.x * u.x + il2 * l.x * l.x;
+                    var m01 = ia2 * u.x * u.y + il2 * l.x * l.y;
+                    var m11 = ia2 * u.y * u.y + il2 * l.y * l.y;
+                    a += w * m00; b += w * m01; c += w * m11;
+                    bx += w * (m00 * x.x + m01 * x.y);
+                    by += w * (m01 * x.x + m11 * x.y);
+                }
+
+                var det = a * c - b * b;
+                if (det <= 1e-12)
+                {
+                    break;
+                }
+
+                est = new Vector2((float)((c * bx - b * by) / det), (float)((a * by - b * bx) / det));
+                for (var i = 0; i < n; i++)
+                {
+                    var r = Corrected(Observations[i], out var u, out var l) - est;
+                    var m = Mathf.Sqrt(Sq(Vector2.Dot(r, u) / SigmaAlong) + Sq(Vector2.Dot(r, l) / SigmaLateral));
+                    robust[i] = m <= HuberK ? 1f : HuberK / m;
+                    inlier[i] = m <= OutlierGate;
+                }
+            }
+
+            var y = WeightedMean(weights, inlier).y;
+            return new Vector3(est.x, y, est.y);
+        }
+
+        private static float Sq(float x) => x * x;
+
+        /// <summary>Geodesic L1 median of yaw with the given symmetry period (Weiszfeld; Hartley et al. 2011 on SO(2)).</summary>
+        private float CircularL1(float[] weights, bool[] mask, float period)
+        {
+            var m = CircularMean(weights, mask, period, out _);
+            for (var iter = 0; iter < 15; iter++)
+            {
+                float num = 0f, den = 0f;
+                for (var i = 0; i < Observations.Count; i++)
+                {
+                    if (mask != null && !mask[i])
+                    {
+                        continue;
+                    }
+
+                    var r = Mathf.Repeat(Observations[i].Box.Yaw - m + period / 2f, period) - period / 2f;
+                    var w = weights[i] / Mathf.Max(Mathf.Abs(r), 0.5f * Mathf.Deg2Rad);
+                    num += w * r;
+                    den += w;
+                }
+
+                if (den <= 0f)
+                {
+                    break;
+                }
+
+                m += num / den;
+            }
+
+            return m;
         }
 
         private Vector3 WeightedMean(float[] weights, bool[] mask)

@@ -257,6 +257,7 @@ namespace QuestDetect3D
             m_debug.Enabled = m_settings.ShowScan; // scan mode shows the cyan fitted keypoints
             m_debug.Clear();
             m_hud.SetVisible(m_hudVisible);
+            TrackedObject.EgoFusion = m_settings.EgoTracking;
             Log.Info($"session_start {m_settings}");
         }
 
@@ -560,6 +561,7 @@ namespace QuestDetect3D
                     YawPeriodDeg = 90f,
                     Score = det.Score,
                     SigmaPos = fit.SigmaPos,
+                    Distance = fit.Distance,
                 });
                 if (m_debug.Enabled)
                 {
@@ -926,7 +928,8 @@ namespace QuestDetect3D
 
             m_hudText.Clear();
             m_hudText.Append("<b>QuestDetect3D</b>   ")
-                .Append(UseHybrid ? "Hybrid · YOLO + keypoints + depth" : UseYolo ? "YOLO + depth · furniture" : "Objectron · chairs").Append('\n');
+                .Append(UseHybrid ? "Hybrid · YOLO + keypoints + depth" : UseYolo ? "YOLO + depth · furniture" : "Objectron · chairs")
+                .Append(TrackedObject.EgoFusion ? " · ego tracking" : " · standard tracking").Append('\n');
             if (m_camera == null || !m_camera.IsPlaying)
             {
                 m_hudText.Append("Waiting for camera permission…\n");

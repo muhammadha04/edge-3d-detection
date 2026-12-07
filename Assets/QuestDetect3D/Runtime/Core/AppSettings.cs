@@ -48,11 +48,16 @@ namespace QuestDetect3D
         private const string KeyDetector = "qd3d.detector";
         private const string KeyBackend = "qd3d.backend";
         private const string KeyAppMode = "qd3d.appMode";
+        private const string KeyEgo = "qd3d.egoTracking";
 
         public AppMode AppMode = AppMode.Detect;
 
         public DetectorKind Detector = DetectorKind.YoloDepth;
         public InferenceBackend Backend = InferenceBackend.Gpu;
+
+        /// <summary>Ego-motion tracking: static object in the world frame, along-ray/lateral fusion of views, outlier
+        /// down-weighting, every viewpoint kept, median heading (TrackedObject.EgoFusion).</summary>
+        public bool EgoTracking = true;
 
         public DisplayMode Mode = DisplayMode.Box;
 
@@ -70,6 +75,7 @@ namespace QuestDetect3D
                 Detector = (DetectorKind)Mathf.Clamp(PlayerPrefs.GetInt(KeyDetector, 0), 0, 2),
                 Backend = (InferenceBackend)Mathf.Clamp(PlayerPrefs.GetInt(KeyBackend, 0), 0, 1),
                 AppMode = (AppMode)Mathf.Clamp(PlayerPrefs.GetInt(KeyAppMode, 0), 0, 1),
+                EgoTracking = PlayerPrefs.GetInt(KeyEgo, 1) != 0,
             };
             s.MinConfidence = Snap(s.MinConfidence);
             return s;
@@ -82,6 +88,7 @@ namespace QuestDetect3D
             PlayerPrefs.SetInt(KeyDetector, (int)Detector);
             PlayerPrefs.SetInt(KeyBackend, (int)Backend);
             PlayerPrefs.SetInt(KeyAppMode, (int)AppMode);
+            PlayerPrefs.SetInt(KeyEgo, EgoTracking ? 1 : 0);
             PlayerPrefs.Save();
         }
 
@@ -96,6 +103,6 @@ namespace QuestDetect3D
             return Mathf.Round(v / MinConfidenceStep) * MinConfidenceStep;
         }
 
-        public override string ToString() => $"app_mode={AppMode} detector={Detector} backend={Backend} mode={Mode} min_conf={MinConfidence:F2}";
+        public override string ToString() => $"app_mode={AppMode} detector={Detector} backend={Backend} mode={Mode} min_conf={MinConfidence:F2} ego_tracking={EgoTracking}";
     }
 }

@@ -40,14 +40,16 @@ namespace QuestDetect3D
     /// </summary>
     public sealed class HybridFuser
     {
+        // Defaults from Tools/annotation/tune_hybrid.py, 5 sessions / 2 rooms, leave-one-session-out (2026-11-15):
+        // heading 8.0° → 6.1°, size 7.3 → 6.9 cm, IoU 0.55 → 0.57, recall unchanged.
         /// <summary>Keypoint yaw must agree with the depth box modulo 90° within this to give the front.</summary>
-        public float ShapeAgreeDeg = 25f;
+        public float ShapeAgreeDeg = 35f;
         /// <summary>Keypoint centre must be this close to the depth box centre (m, plus 0.5 × footprint).</summary>
         public float CentreGate = 0.20f;
         /// <summary>Weight of the keypoint box in the fused centre / footprint size (0 = depth only).</summary>
-        public float KeypointWeight = 0.35f;
+        public float KeypointWeight = 0.7f;
         /// <summary>How far the heading moves from the depth yaw to the keypoint yaw (× quality × agreement).</summary>
-        public float YawWeight = 0f;
+        public float YawWeight = 1f;
 
         private readonly System.Random m_rng = new System.Random(11);
 
