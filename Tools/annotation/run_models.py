@@ -94,13 +94,16 @@ def main(argv=None) -> int:
     ap.add_argument("--plugin", help="custom model: file.py:Class or module:Class")
     ap.add_argument("--plugin-arg", help="JSON dict passed to the plugin constructor")
     ap.add_argument("--every", type=int, default=1)
+    ap.add_argument("--seat", action="store_true", help="chair score = max(chair, toilet, sofa, bench) (armchairs)")
+    ap.add_argument("--seat-min", type=float, default=0.0, help="with --seat: other seat classes count only above this")
     ap.add_argument("--out", help="output file (single session)")
     ap.add_argument("--selftest", action="store_true")
     args = ap.parse_args(argv)
     if args.plugin:
         model = load_plugin(args.plugin, args.plugin_arg)
     else:
-        model = YoloOnnx(args.model, args.labels, args.score, allowed=set(COCO_TO_CATEGORY.values()) if args.all_classes else None)
+        model = YoloOnnx(args.model, args.labels, args.score, allowed=set(COCO_TO_CATEGORY.values()) if args.all_classes else None,
+                         seat_merge=args.seat, seat_min=args.seat_min)
     if args.selftest:
         return selftest(model)
     sessions = find_sessions(args.sessions)

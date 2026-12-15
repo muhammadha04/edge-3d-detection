@@ -12,6 +12,16 @@ the chair. Replay: Tools/offline/run_tests.sh replay <session> --detections pc_h
 import json, os, sys, time
 import cv2
 import mediapipe as mp
+import bisect, shutil
+
+# MediaPipe looks for the Objectron models inside its own package; copy them from the Unity project if missing.
+_MOD = os.path.join(os.path.dirname(mp.__file__), "modules", "objectron")
+_SA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "Assets", "StreamingAssets")
+for _n in ("object_detection_3d_chair", "object_detection_ssd_mobilenetv2_oidv4_fp16"):
+    _dst = os.path.join(_MOD, _n + ".tflite")
+    if not os.path.exists(_dst) and os.path.exists(os.path.join(_SA, _n + ".bytes")):
+        os.makedirs(_MOD, exist_ok=True)
+        shutil.copy(os.path.join(_SA, _n + ".bytes"), _dst)
 
 PAD, MIN_FRAC, CROP_W, CROP_H = 1.35, 0.35, 640, 480
 
@@ -42,6 +52,8 @@ def main(session, yolo_name=None, pad=PAD, min_frac=MIN_FRAC, min_conf=0.3, suff
     if yolo_name is None:
         yolo_name = next(f for f in os.listdir(session) if f.startswith("pc_onnx") and f.endswith(".jsonl"))
     frames = {json.loads(l)["frame_id"]: json.loads(l) for l in open(os.path.join(session, "frames.jsonl"))}
+    _fl = sorted(frames.values(), key=lambda f: f["t_realtime"])
+    _ft = [f["t_realtime"] for f in _fl]
     obj = mp.solutions.objectron.Objectron(static_image_mode=True, max_num_objects=2,
                                            min_detection_confidence=min_conf, model_name="Chair")
     out = os.path.join(session, f"pc_hybrid_chair{suffix}.jsonl")
@@ -50,6 +62,11 @@ def main(session, yolo_name=None, pad=PAD, min_frac=MIN_FRAC, min_conf=0.3, suff
         for line in open(os.path.join(session, yolo_name)):
             r = json.loads(line)
             f = frames.get(r["frame_id"])
+            if f is None or abs(f.get("t_realtime", r["t_realtime"]) - r["t_realtime"]) > 0.06:
+                # Later recordings number detections with a running counter: pair by capture time instead.
+                i = bisect.bisect_left(_ft, r["t_realtime"])
+                c = min([j for j in (i - 1, i) if 0 <= j < len(_ft)], key=lambda j: abs(_ft[j] - r["t_realtime"]), default=None)
+                f = _fl[c] if c is not None and abs(_ft[c] - r["t_realtime"]) <= 0.06 else None
             img = cv2.imread(os.path.join(session, f["file"])) if f else None
             dets = []
             for d in r["detections"]:

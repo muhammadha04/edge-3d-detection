@@ -27,6 +27,9 @@ namespace QuestDetect3D
 
     public static class YoloDecode
     {
+        /// <summary>Boxes thinner than this share of the image (either side) are dropped.</summary>
+        public const float MinBoxViewport = 0.02f;
+
         public const float DefaultScoreThreshold = 0.25f;
         public const float DefaultIouThreshold = 0.55f;
         public const int MaxDetections = 12;
@@ -40,8 +43,31 @@ namespace QuestDetect3D
             ObjectCategory.Screen,
         };
 
-        private static bool Accept(string label, out ObjectCategory category) =>
-            Categories.TryFromCocoLabel(label, out category) && Allowed.Contains(category);
+        /// <summary>
+        /// Off by default: chairs only. Setting this (e.g. 0.40) also takes boxes whose top class is toilet/sofa/bench as
+        /// Chair (COCO has no armchair class). Tested 2026-12-08: finds more cloth armchairs but also turns sofas and
+        /// bins into "chairs" with wrong sizes, so it was switched off.
+        /// </summary>
+        public static float SeatAsChairMinScore = float.PositiveInfinity;
+
+        private static bool CategoryOf(string label, float score, out ObjectCategory category)
+        {
+            if (!Categories.TryFromCocoLabel(label, out category))
+            {
+                return false;
+            }
+
+            if ((category == ObjectCategory.Toilet || category == ObjectCategory.Sofa || category == ObjectCategory.Bench) &&
+                score >= SeatAsChairMinScore)
+            {
+                category = ObjectCategory.Chair;
+            }
+
+            return true;
+        }
+
+        private static bool Accept(string label, float score, out ObjectCategory category) =>
+            CategoryOf(label, score, out category) && Allowed.Contains(category);
 
         /// <param name="boxes">N×4 row-major corners in input pixels (top-left origin).</param>
         public static void Decode(
@@ -65,7 +91,7 @@ namespace QuestDetect3D
                 }
 
                 var cls = classIds[i];
-                if (cls < 0 || labels == null || cls >= labels.Count || !Accept(labels[cls], out _))
+                if (cls < 0 || labels == null || cls >= labels.Count || !Accept(labels[cls], scores[i], out _))
                 {
                     continue;
                 }
@@ -83,7 +109,7 @@ namespace QuestDetect3D
                 }
 
                 var i = s_candidates[a];
-                Categories.TryFromCocoLabel(labels[classIds[i]], out var category);
+                CategoryOf(labels[classIds[i]], scores[i], out var category);
                 var group = Categories.Get(category).Group;
                 var det = new Detection2D
                 {
@@ -93,7 +119,7 @@ namespace QuestDetect3D
                     Score = scores[i],
                     Viewport = ToViewport(boxes, i, inputSize),
                 };
-                if (det.Viewport.width < 0.02f || det.Viewport.height < 0.02f)
+                if (det.Viewport.width < MinBoxViewport || det.Viewport.height < MinBoxViewport)
                 {
                     continue;
                 }
@@ -107,7 +133,7 @@ namespace QuestDetect3D
                     }
 
                     var j = s_candidates[b];
-                    Categories.TryFromCocoLabel(labels[classIds[j]], out var otherCategory);
+                    CategoryOf(labels[classIds[j]], scores[j], out var otherCategory);
                     if (Categories.Get(otherCategory).Group != group)
                     {
                         continue;

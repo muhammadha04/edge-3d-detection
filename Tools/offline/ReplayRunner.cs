@@ -36,6 +36,7 @@ public static class ReplayRunner
         var mode = Arg(args, "--mode", "auto"); // auto: keypoints → Objectron path, boxes → YOLO+depth; hybrid: YOLO+depth fused with keypoints found inside the box
         var hybrid = mode == "hybrid" || (mode == "auto" && Path.GetFileName(detPath).Contains("hybrid"));
         TrackedObject.EgoFusion = Array.IndexOf(args, "--ego-fusion") >= 0;
+        PresenceCheck = Array.IndexOf(args, "--no-presence") < 0;
         var rb = Arg(args, "--ray-bias", "0,0").Split(',');
         TrackedObject.RayBiasSlope = float.Parse(rb[0], System.Globalization.CultureInfo.InvariantCulture);
         TrackedObject.RayBiasOffset = float.Parse(rb[1], System.Globalization.CultureInfo.InvariantCulture);
@@ -291,10 +292,7 @@ public static class ReplayRunner
                 }
 
                 tracker.ProcessMulti(observations, track => ExpectedVisible(track, cam, raycaster), t);
-                foreach (var track in tracker.Tracks)
-                {
-                    track.UpdatePlacement(pointMap, cam.Position, t);
-                }
+                PlacementConfidence.UpdateSome(tracker.Tracks, pointMap, cam.Position, t);
 
                 var json = RecordJson.DetectorFrame(fid, t, (long)(line["unix_ms"] ?? 0L), cam, "replay:" + source, fits, tracker.Tracks, room);
                 json["replay"] = new JObject { ["depth_frame"] = depthId, ["floor_mode"] = floorMode, ["floor_y"] = float.IsNaN(floorY) ? null : (JToken)floorY };
@@ -314,6 +312,8 @@ public static class ReplayRunner
     }
 
     /// <summary>Same rule as Detect3DApp.IsExpectedVisible (missing a visible track counts against it).</summary>
+    private static bool PresenceCheck = true;
+
     private static bool ExpectedVisible(TrackedObject track, CameraModel cam, IDepthRaycaster depth)
     {
         var center = track.Estimate.Center;
@@ -334,6 +334,19 @@ public static class ReplayRunner
             if (Vector3.Distance(cam.Position, hit) < distance - 0.5f * footprint - 0.1f)
             {
                 return false;
+            }
+        }
+
+        if (TrackedObject.EgoFusion && depth.IsAvailable && PresenceCheck)
+        {
+            foreach (var h in PlacementConfidence.PresenceRayHeights)
+            {
+                var target = PlacementConfidence.PresenceTarget(track.Estimate, h);
+                if (depth.Raycast(new Ray(cam.Position, target - cam.Position), 6f, out var ph, out _) &&
+                    PlacementConfidence.HitInsideBox(track.Estimate, ph))
+                {
+                    return false;
+                }
             }
         }
 

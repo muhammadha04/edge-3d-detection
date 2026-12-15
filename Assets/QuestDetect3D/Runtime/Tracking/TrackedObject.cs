@@ -51,6 +51,31 @@ namespace QuestDetect3D
         public static bool EgoFusion;
         /// <summary>Single-frame error along the camera→object ray and across it (m), measured against ground truth.</summary>
         public static float SigmaAlong = 0.10f, SigmaLateral = 0.05f;
+
+        // ---- Tuning constants (promoted from inline numbers 2026-12-08; values unchanged). See Docs/params.
+        /// <summary>Association gate radius = max(share · footprint, min) + sigmas · position σ + margin (m).</summary>
+        public const float GateFootprintShare = 0.6f, GateMinRadius = 0.07f, GateSigmas = 2f, GateMargin = 0.05f;
+        /// <summary>Moved object: after this many observations, this many consecutive views farther than max(min, sigmas · σ) drop the old history.</summary>
+        public const int RelocateMinObservations = 4, RelocateOutliers = 6;
+        public const float RelocateMinDistance = 0.12f, RelocateSigmas = 3f;
+        /// <summary>On every hit, misses = max(0, misses · decay − relief).</summary>
+        public const float MissDecayOnHit = 0.7f, MissReliefOnHit = 0.5f;
+        /// <summary>Category vote weight floors and switch hysteresis (15 %: chair/bench must not flicker).</summary>
+        public const float VoteMinQuality = 0.05f, VoteMinScore = 0.1f, LabelHysteresis = 1.15f;
+        /// <summary>Position inliers: within max(min, MADs · 1.48 · median distance) of the mean (m).</summary>
+        public const float InlierGateMin = 0.10f, InlierGateMads = 2.5f, MadToSigma = 1.48f;
+        /// <summary>Confidence when no observation agrees.</summary>
+        public const float NoAgreementConfidence = 0.05f;
+        /// <summary>Front known when this share of the front votes agree and they carry this many × a typical frame's quality.</summary>
+        public const float FrontMinAgreement = 0.6f, FrontMinEvidence = 1.5f;
+        /// <summary>Floor of the shown position uncertainty (m).</summary>
+        public const float UncertaintyFloor = 0.008f;
+        /// <summary>Smallest size used in the relative-size σ (m).</summary>
+        public const float MinSizeForSigma = 0.05f;
+        /// <summary>Iterations of the Huber IRLS position fusion and of the Weiszfeld heading median (ego mode).</summary>
+        public const int HuberIterations = 5, WeiszfeldIterations = 15;
+        /// <summary>Mean resultant length treated as perfectly agreeing headings (σ = 0).</summary>
+        public const float YawResultantExact = 0.999f;
         /// <summary>Systematic offset of single fits along the ray: bias(d) = RayBiasSlope·d + RayBiasOffset (m), subtracted.</summary>
         public static float RayBiasSlope, RayBiasOffset;
         /// <summary>Mahalanobis distance beyond which an observation is down-weighted (Huber) / ignored for size and yaw.</summary>
@@ -93,6 +118,7 @@ namespace QuestDetect3D
         public float Placement = float.NaN;
         public PlacementScore PlacementInfo;
         private float m_placementTime = -1f;
+        public float PlacementTime => m_placementTime;
 
         /// <summary>Re-scores the box against the accumulated depth points (call a few times per second).</summary>
         public void UpdatePlacement(ChairPointMap map, Vector3 cameraPosition, float now)
@@ -123,7 +149,7 @@ namespace QuestDetect3D
         public float AssociationGate()
         {
             var footprint = Mathf.Max(Estimate.Size.x, Estimate.Size.z);
-            return Mathf.Max(0.6f * footprint, 0.07f) + 2f * PositionSigma + 0.05f;
+            return Mathf.Max(GateFootprintShare * footprint, GateMinRadius) + GateSigmas * PositionSigma + GateMargin;
         }
 
         public void AddObservation(in BoxObservation observation, in CategoryInfo info, float now)
@@ -169,10 +195,10 @@ namespace QuestDetect3D
 
             // Moved-object detection: several consecutive views that disagree with the fused estimate
             // (but still fall inside the association gate) mean the object was moved → drop the old history.
-            if (Observations.Count >= 4)
+            if (Observations.Count >= RelocateMinObservations)
             {
                 var d = HorizontalDistance(observation.Box.BottomCenter, Estimate.BottomCenter);
-                if (d > Mathf.Max(0.12f, 3f * PositionSigma))
+                if (d > Mathf.Max(RelocateMinDistance, RelocateSigmas * PositionSigma))
                 {
                     if (m_consecutiveOutliers == 0)
                     {
@@ -186,7 +212,7 @@ namespace QuestDetect3D
                     m_consecutiveOutliers = 0;
                 }
 
-                if (m_consecutiveOutliers >= 6)
+                if (m_consecutiveOutliers >= RelocateOutliers)
                 {
                     var cutoff = m_firstOutlierTime;
                     var removed = Observations.RemoveAll(o => o.Time < cutoff);
@@ -202,7 +228,7 @@ namespace QuestDetect3D
             LastObservation = observation;
             LastSeenTime = now;
             Hits++;
-            Misses = Mathf.Max(0f, Misses * 0.7f - 0.5f);
+            Misses = Mathf.Max(0f, Misses * MissDecayOnHit - MissReliefOnHit);
             Recompute(info, now);
         }
 
@@ -214,11 +240,11 @@ namespace QuestDetect3D
                 return;
             }
 
-            m_votes[c] += Mathf.Max(0.05f, o.Quality) * Mathf.Max(0.1f, o.Score);
+            m_votes[c] += Mathf.Max(VoteMinQuality, o.Quality) * Mathf.Max(VoteMinScore, o.Score);
             var best = (int)Category;
             for (var i = 0; i < m_votes.Length; i++)
             {
-                if (m_votes[i] > m_votes[best] * 1.15f)
+                if (m_votes[i] > m_votes[best] * LabelHysteresis)
                 {
                     best = i; // 15 % hysteresis so the label doesn't flicker between chair/bench
                 }
@@ -279,7 +305,7 @@ namespace QuestDetect3D
             var sortedD = (float[])dists.Clone();
             System.Array.Sort(sortedD);
             var mad = sortedD[n / 2];
-            var posGate = Mathf.Max(0.10f, 2.5f * 1.48f * mad);
+            var posGate = Mathf.Max(InlierGateMin, InlierGateMads * MadToSigma * mad);
             var inlier = new bool[n];
             for (var i = 0; i < n; i++)
             {
@@ -335,7 +361,7 @@ namespace QuestDetect3D
             {
                 // Nothing agrees: fall back to the latest observation, very low confidence.
                 Estimate = Observations[n - 1].Box;
-                Confidence = 0.05f;
+                Confidence = NoAgreementConfidence;
                 return;
             }
 
@@ -369,8 +395,8 @@ namespace QuestDetect3D
 
             var nEff = sumW2 > 0f ? sumIn * sumIn / sumW2 : 1f;
             PositionSigma = Mathf.Sqrt(varPos / sumIn);
-            SizeSigmaRel = Mathf.Sqrt(varSize / sumIn) / Mathf.Max(0.05f, size.magnitude);
-            YawSigmaDeg = resultant >= 0.999f
+            SizeSigmaRel = Mathf.Sqrt(varSize / sumIn) / Mathf.Max(MinSizeForSigma, size.magnitude);
+            YawSigmaDeg = resultant >= YawResultantExact
                 ? 0f
                 : Mathf.Sqrt(-2f * Mathf.Log(Mathf.Max(resultant, 1e-4f))) * period / (2f * Mathf.PI) * Mathf.Rad2Deg;
             InlierFraction = sumIn / sumW;
@@ -413,7 +439,7 @@ namespace QuestDetect3D
                 if (total > 0f)
                 {
                     FrontAgreement = votes[bestK] / total;
-                    if (FrontAgreement >= 0.6f && total >= 1.5f * meanQualityFloor(weights, inlier))
+                    if (FrontAgreement >= FrontMinAgreement && total >= FrontMinEvidence * meanQualityFloor(weights, inlier))
                     {
                         FrontKnown = true;
                         meanYaw += bestK * 0.5f * Mathf.PI;
@@ -432,7 +458,7 @@ namespace QuestDetect3D
             // (a support-height error slides the box along the viewing ray by ≈ the same order).
             var stat = PositionSigma / Mathf.Sqrt(Mathf.Max(1f, nEff));
             var single = obsSigma / Mathf.Sqrt(Mathf.Max(1f, nEff));
-            UncertaintyCm = 100f * Mathf.Sqrt(stat * stat + single * single + 2f * supportSigma * supportSigma + 0.008f * 0.008f);
+            UncertaintyCm = 100f * Mathf.Sqrt(stat * stat + single * single + 2f * supportSigma * supportSigma + UncertaintyFloor * UncertaintyFloor);
 
             ConfidenceDetail = ConfidenceModel.TrackConfidence(
                 sumIn, meanQuality, PositionSigma, YawSigmaDeg, SizeSigmaRel, InlierFraction, ViewSpreadDeg, Misses, nEff);
@@ -489,7 +515,7 @@ namespace QuestDetect3D
 
             var est = Vector2.zero;
             float ia2 = 1f / (SigmaAlong * SigmaAlong), il2 = 1f / (SigmaLateral * SigmaLateral);
-            for (var iter = 0; iter < 5; iter++)
+            for (var iter = 0; iter < HuberIterations; iter++)
             {
                 double a = 0, b = 0, c = 0, bx = 0, by = 0; // [a b; b c] x = [bx by]
                 for (var i = 0; i < n; i++)
@@ -530,7 +556,7 @@ namespace QuestDetect3D
         private float CircularL1(float[] weights, bool[] mask, float period)
         {
             var m = CircularMean(weights, mask, period, out _);
-            for (var iter = 0; iter < 15; iter++)
+            for (var iter = 0; iter < WeiszfeldIterations; iter++)
             {
                 float num = 0f, den = 0f;
                 for (var i = 0; i < Observations.Count; i++)

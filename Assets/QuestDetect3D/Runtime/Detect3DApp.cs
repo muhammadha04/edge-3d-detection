@@ -52,6 +52,25 @@ namespace QuestDetect3D
         private const float ShowHysteresis = 0.03f;
         private const int BackrestRaysPerTrack = 12;
         private const int BackrestTracksPerFrame = 2;
+
+        // ---- Pipeline tuning constants (promoted from inline numbers 2026-12-08; values unchanged). See Docs/params.
+        /// <summary>Hybrid: observation quality ×= floor + gain · verification.</summary>
+        private const float VerifiedQualityFloor = 0.4f, VerifiedQualityGain = 0.6f;
+        /// <summary>Support σ (m) when the box sits on a local surface instead of the floor model.</summary>
+        private const float LocalSupportSigma = 0.03f;
+        /// <summary>Diagnostics: FPS EMA weight per frame; per-frame decay of the shown placement-cost peak.</summary>
+        private const float FpsSmoothing = 0.05f, PlacementMsDecay = 0.95f;
+        /// <summary>Hybrid scheduling: YOLO targets older than this are stale (s); crops per target before moving on.</summary>
+        private const float HybridTargetsMaxAge = 0.4f;
+        private const int HybridDwellCrops = 3;
+        /// <summary>Keypoint boxes older than this are not fused (s).</summary>
+        private const float KeypointEvidenceMaxAge = 0.6f;
+        /// <summary>A track counts as a miss only if its centre is inside this viewport range and within this distance range (m).</summary>
+        private const float VisibleLow = 0.12f, VisibleHigh = 0.88f, VisibleMinDistance = 0.5f, VisibleMaxDistance = 3.5f;
+        /// <summary>Visibility/presence rays reach this far (m); a hit this much in front of the box means occluded (m).</summary>
+        private const float VisibilityRayRange = 6f, OccluderMargin = 0.1f;
+        /// <summary>Backrest probing: only chairs in this distance range (m) and roughly in front (cos of the angle).</summary>
+        private const float BackrestProbeMinDistance = 0.4f, BackrestProbeMaxDistance = 4.5f, BackrestProbeMinFacing = 0.5f;
         private int m_probeCursor;
 
         private AppSettings m_settings;
@@ -71,6 +90,9 @@ namespace QuestDetect3D
         // Placement confidence: chair depth hits from all views, world frame (PlacementConfidence.cs)
         private readonly ChairPointMap m_pointMap = new ChairPointMap();
         private float m_lastPlacementLog;
+        private float m_placementMs;
+        private float m_fps = 72f;
+        private int m_missesExcused;
         private readonly List<KeypointEvidence> m_kpEvidence = new List<KeypointEvidence>();
         private readonly List<Rect> m_hybridTargets = new List<Rect>();
         private float m_hybridTargetsTime = -10f;
@@ -307,6 +329,11 @@ namespace QuestDetect3D
 
         private void Update()
         {
+            if (Time.unscaledDeltaTime > 0f)
+            {
+                m_fps = Mathf.Lerp(m_fps, 1f / Time.unscaledDeltaTime, FpsSmoothing);
+            }
+
             HandleInput();
             m_floor.Update(m_raycast, m_head);
             EnsureDetectorState();
@@ -518,7 +545,7 @@ namespace QuestDetect3D
             {
                 var info = Categories.Get(det.Category);
                 var fit = m_fitter.Fit(det.Viewport, cam, info, m_depth, floorY, m_debug.Enabled ? m_fitPoints : null);
-                if (UseHybrid && det.Category == ObjectCategory.Chair && fit.Hits > 0)
+                if (det.Category == ObjectCategory.Chair && fit.Hits > 0)
                 {
                     m_pointMap.AddFrame(m_fitter.LastHits, cam.Position, floorY);
                 }
@@ -544,7 +571,7 @@ namespace QuestDetect3D
                 {
                     hybrid = m_fuser.Fuse(fit, FindKeypointEvidence(fit.Box, now), cam, m_depth, floorY);
                     box = hybrid.Box;
-                    obsQuality *= 0.4f + 0.6f * hybrid.Verification;
+                    obsQuality *= VerifiedQualityFloor + VerifiedQualityGain * hybrid.Verification;
                     m_lastVerification = hybrid.Verification;
                     if (hybrid.HasFront)
                     {
@@ -565,7 +592,7 @@ namespace QuestDetect3D
                     Time = now,
                     ViewDirection = view.sqrMagnitude > 1e-6f ? view.normalized : Vector3.forward,
                     RmsPx = 0f,
-                    SupportSigma = fit.UsedFloor ? m_floor.Sigma : 0.03f,
+                    SupportSigma = fit.UsedFloor ? m_floor.Sigma : LocalSupportSigma,
                     FrameId = frame.FrameId,
                     Category = det.Category,
                     YawPeriodDeg = 90f,
@@ -591,10 +618,8 @@ namespace QuestDetect3D
 
             m_debug.End();
             m_tracker.ProcessMulti(m_observations, t => IsExpectedVisible(t, cam), now);
-            if (UseHybrid)
-            {
-                UpdatePlacement(cam.Position, now);
-            }
+            // Placement in every depth mode: it also drives the placement confirmation rule (shown as % only in Hybrid).
+            UpdatePlacement(cam.Position, now);
 
             if (AnnotateActive)
             {
@@ -602,25 +627,32 @@ namespace QuestDetect3D
             }
         }
 
-        /// <summary>Re-scores every track's box against the accumulated chair points; logs once a second.</summary>
+        /// <summary>Re-scores a few tracks' boxes against the accumulated chair points (bounded cost); logs once a second.</summary>
         private void UpdatePlacement(Vector3 cameraPosition, float now)
         {
-            var log = now - m_lastPlacementLog > 1f;
-            foreach (var t in m_tracker.Tracks)
+            var t0 = Time.realtimeSinceStartup;
+            PlacementConfidence.UpdateSome(m_tracker.Tracks, m_pointMap, cameraPosition, now);
+            m_placementMs = Mathf.Max(m_placementMs * PlacementMsDecay, (Time.realtimeSinceStartup - t0) * 1000f);
+            if (now - m_lastPlacementLog <= 1f)
             {
-                t.UpdatePlacement(m_pointMap, cameraPosition, now);
-                if (log)
-                {
-                    var pi = t.PlacementInfo;
-                    Log.Info($"placement id={t.Id} state={t.State} P={t.Placement:F2} raw={pi.Score:F2} fit={pi.FitPart:+0.00;-0.00} " +
-                             $"seen={pi.SeenPart:+0.00;-0.00} weakest={pi.Weakest ?? "-"} {pi.Signals} C={t.Confidence:F2} map={m_pointMap.Count}");
-                }
+                return;
             }
 
-            if (log)
+            m_lastPlacementLog = now;
+            foreach (var t in m_tracker.Tracks)
             {
-                m_lastPlacementLog = now;
+                if (t.State == TrackState.Tentative)
+                {
+                    continue;
+                }
+
+                var pi = t.PlacementInfo;
+                Log.Info($"placement id={t.Id} state={t.State} P={t.Placement:F2} raw={pi.Score:F2} fit={pi.FitPart:+0.00;-0.00} " +
+                         $"seen={pi.SeenPart:+0.00;-0.00} weakest={pi.Weakest ?? "-"} {pi.Signals} C={t.Confidence:F2}");
             }
+
+            Log.Info($"placement_perf map={m_pointMap.Count} tracks={m_tracker.Tracks.Count} peak_ms={m_placementMs:F2} fps={m_fps:F0} " +
+                     $"misses_excused={m_missesExcused}");
         }
 
         // ------------------------------------------------------------------ hybrid: Objectron inside YOLO boxes
@@ -645,12 +677,12 @@ namespace QuestDetect3D
         private bool TryNextHybridTarget(out Rect target)
         {
             target = default;
-            if (m_hybridTargets.Count == 0 || Time.realtimeSinceStartup - m_hybridTargetsTime > 0.4f)
+            if (m_hybridTargets.Count == 0 || Time.realtimeSinceStartup - m_hybridTargetsTime > HybridTargetsMaxAge)
             {
                 return false;
             }
 
-            if (++m_hybridDwell >= 3)
+            if (++m_hybridDwell >= HybridDwellCrops)
             {
                 m_hybridDwell = 0;
                 m_hybridCursor++;
@@ -754,7 +786,7 @@ namespace QuestDetect3D
             KeypointEvidence? best = null;
             foreach (var e in m_kpEvidence)
             {
-                if (now - e.Time <= 0.6f && m_fuser.SameObject(depthBox, e.Box) && (!best.HasValue || e.Time > best.Value.Time))
+                if (now - e.Time <= KeypointEvidenceMaxAge && m_fuser.SameObject(depthBox, e.Box) && (!best.HasValue || e.Time > best.Value.Time))
                 {
                     best = e;
                 }
@@ -766,24 +798,41 @@ namespace QuestDetect3D
         private bool IsExpectedVisible(TrackedObject track, CameraModel cam)
         {
             var center = track.Estimate.Center;
-            if (!cam.WorldToViewport(center, out var vp) || vp.x < 0.12f || vp.x > 0.88f || vp.y < 0.12f || vp.y > 0.88f)
+            if (!cam.WorldToViewport(center, out var vp) || vp.x < VisibleLow || vp.x > VisibleHigh || vp.y < VisibleLow || vp.y > VisibleHigh)
             {
                 return false;
             }
 
             var distance = Vector3.Distance(cam.Position, center);
-            if (distance < 0.5f || distance > 3.5f)
+            if (distance < VisibleMinDistance || distance > VisibleMaxDistance)
             {
                 return false;
             }
 
             // Occluded by something closer → not a miss.
-            if (m_raycast != null && m_raycast.Raycast(new Ray(cam.Position, center - cam.Position), out var hit, 6f))
+            if (m_raycast != null && m_raycast.Raycast(new Ray(cam.Position, center - cam.Position), out var hit, VisibilityRayRange))
             {
                 var footprint = Mathf.Max(track.Estimate.Size.x, track.Estimate.Size.z);
-                if (Vector3.Distance(cam.Position, hit.point) < distance - 0.5f * footprint - 0.1f)
+                if (Vector3.Distance(cam.Position, hit.point) < distance - 0.5f * footprint - OccluderMargin)
                 {
                     return false;
+                }
+            }
+
+            // Ego mode: the chair is static in the world. If depth still sees a surface where the box is, the
+            // detector just missed it (small, partly hidden, behind another chair) → not a miss. Only empty space
+            // at the box (rays pass through it) counts, i.e. the chair was really moved away.
+            if (TrackedObject.EgoFusion && m_raycast != null)
+            {
+                foreach (var h in PlacementConfidence.PresenceRayHeights)
+                {
+                    var target = PlacementConfidence.PresenceTarget(track.Estimate, h);
+                    if (m_raycast.Raycast(new Ray(cam.Position, target - cam.Position), out var ph, VisibilityRayRange) &&
+                        PlacementConfidence.HitInsideBox(track.Estimate, ph.point))
+                    {
+                        m_missesExcused++;
+                        return false;
+                    }
                 }
             }
 
@@ -839,7 +888,7 @@ namespace QuestDetect3D
 
                 var toObj = track.Estimate.Center - eye;
                 var dist = toObj.magnitude;
-                if (dist < 0.4f || dist > 4.5f || Vector3.Dot(toObj / dist, m_head.forward) < 0.5f)
+                if (dist < BackrestProbeMinDistance || dist > BackrestProbeMaxDistance || Vector3.Dot(toObj / dist, m_head.forward) < BackrestProbeMinFacing)
                 {
                     continue;
                 }

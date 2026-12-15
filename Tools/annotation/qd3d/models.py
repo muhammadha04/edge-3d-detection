@@ -33,6 +33,7 @@ CATEGORY_GROUP = {
 }
 # YoloDecode.Allowed: the app tracks chairs and screens only.
 DEVICE_ALLOWED = {"Chair", "Screen"}
+SEAT_CLASSES = ["chair", "toilet", "sofa", "couch", "bench"]
 
 ROOT = Path(__file__).resolve().parents[3]
 DEFAULT_MODEL = ROOT / "Assets/QuestDetect3D/Models/yolo11n_320.onnx"
@@ -56,7 +57,8 @@ class YoloOnnx:
     group; ≤ 12 detections; boxes thinner than 2 % dropped. Same as YoloModelExport + YoloDecode on the device."""
 
     def __init__(self, model: Optional[str] = None, labels: Optional[str] = None, score: float = 0.25, iou: float = 0.55,
-                 max_det: int = 12, allowed: Optional[Sequence[str]] = None, providers: Optional[List[str]] = None):
+                 max_det: int = 12, allowed: Optional[Sequence[str]] = None, providers: Optional[List[str]] = None,
+                 seat_merge: bool = False, seat_min: float = 0.0):
         """Loads the ONNX model (input size read from it) and the class names."""
         import onnxruntime as ort
         self.model_path = Path(model) if model else DEFAULT_MODEL
@@ -67,7 +69,12 @@ class YoloOnnx:
         self.labels = [l.strip() for l in Path(labels or DEFAULT_LABELS).read_text().replace("\r", "").split("\n") if l.strip()]
         self.score, self.iou, self.max_det = score, iou, max_det
         self.allowed = set(allowed) if allowed is not None else DEVICE_ALLOWED
-        self.name = f"onnx:{self.model_path.stem}@{self.input_w}"
+        self.name = f"onnx:{self.model_path.stem}@{self.input_w}" + ("+seat" if seat_merge else "")
+        # COCO has no armchair: upholstered chairs often score "toilet"/"sofa"/"bench". seat_merge scores chair as the
+        # max over these seat classes (and drops them as separate classes).
+        # seat_min > 0: the other seat classes only count when at least that confident (chairs stay as they were).
+        self.seat_idx = [self.labels.index(n) for n in SEAT_CLASSES if n in self.labels] if seat_merge else []
+        self.seat_min = seat_min
 
     def preprocess(self, image_bgr: np.ndarray) -> np.ndarray:
         """BGR frame → 1×3×H×W float RGB in 0..1, stretched bilinearly to the model input (like the app)."""
@@ -88,6 +95,14 @@ class YoloOnnx:
         boxes, cls_scores = out[:4].T, out[4:].T
         cls = cls_scores.argmax(axis=1)
         scores = cls_scores[np.arange(len(cls)), cls]
+        if self.seat_idx:
+            # Same as the device (it only sees the top class): a box whose top class is another seat class becomes a
+            # chair when that score is >= seat_min; chairs are unchanged.
+            chair = self.labels.index("chair")
+            other = np.isin(cls, [i for i in self.seat_idx if i != chair])
+            ok = other & (scores >= max(self.seat_min, self.score))
+            cls = np.where(ok, chair, cls)
+            scores = np.where(other & ~ok, 0.0, scores)
         cand = []
         for i in np.where(scores >= self.score)[0]:
             label = self.labels[cls[i]] if cls[i] < len(self.labels) else str(cls[i])

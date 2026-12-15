@@ -64,6 +64,80 @@ namespace QuestDetect3D
 
     public sealed class DepthBoxFitter
     {
+        // ---- Tuning constants (promoted from inline numbers 2026-12-08; values unchanged). See Docs/params.
+        // 2. support removal
+        /// <summary>Hits within this height above the support (m) are support, not object.</summary>
+        private const float SupportBand = 0.04f;
+        /// <summary>Normal.y above which a surface counts as horizontal (support / lowest horizontal).</summary>
+        private const float HorizontalNormalY = 0.85f;
+        // 3. range clustering
+        /// <summary>Range gap that splits clusters = max(min, rel · range).</summary>
+        private const float ClusterGapMin = 0.12f, ClusterGapRel = 0.06f;
+        /// <summary>Smallest substantial cluster = max(MinPoints · this, share · all points).</summary>
+        private const float ClusterMinOfMinPoints = 0.6f, ClusterMinShare = 0.2f;
+        // 4. height
+        /// <summary>Robust low/high height percentiles of object points.</summary>
+        private const float HeightPctLow = 0.03f, HeightPctHigh = 0.97f;
+        /// <summary>Snap the bottom to the floor when the lowest points are within this of it (floor objects / others), m.</summary>
+        private const float FloorSnapFloorObjects = 0.45f, FloorSnapOther = 0.10f;
+        /// <summary>Range percentiles used to project the 2D box top into the world.</summary>
+        private const float SilhouetteRangePctLow = 0.05f, SilhouetteRangePctHigh = 0.95f;
+        /// <summary>Raise the top toward the 2D-box silhouette when it is above by more than the gap: gain, gap (seating / others), max add (m).</summary>
+        private const float TopGapSeating = 0.04f, TopGapOther = 0.15f, TopGainSeating = 0.8f, TopGainOther = 0.5f, TopMaxAdd = 0.35f;
+        /// <summary>Height clamp (m).</summary>
+        private const float MinHeight = 0.08f, MaxHeight = 3f;
+        // 5. footprint yaw
+        /// <summary>Footprint uses points at least this far above the bottom (m).</summary>
+        private const float FootprintAboveBottom = 0.02f;
+        /// <summary>Yaw search: step (deg) and number of steps (0..88°, box symmetry is 90°).</summary>
+        private const float YawStepDeg = 2f;
+        private const int YawSteps = 45;
+        /// <summary>Minimum footprint extent (m) in the area search; extent percentiles.</summary>
+        private const float MinExtent = 0.02f, ExtentPctLow = 0.03f, ExtentPctHigh = 0.97f;
+        /// <summary>Yaw σ: angles within this area factor of the minimum; σ when the curve is flat; minimum σ (deg).</summary>
+        private const float YawAreaTolerance = 1.10f, YawSigmaFlat = 26f, YawSigmaMin = 3f;
+        // backrest line (chairs)
+        /// <summary>Backrest slab = points above this fraction of the height.</summary>
+        private const float BackrestSlabFrom = 0.75f;
+        private const int BackrestMinPoints = 8;
+        /// <summary>A clear line: eigenvalue ratio ≥ this (≥ 2:1 in std) and length (std, m) ≥ min.</summary>
+        private const float BackrestMinEigenRatio = 4f, BackrestMinLength = 0.08f;
+        /// <summary>Yaw σ (deg) = angular spread / √(n / points per sample), clamped.</summary>
+        private const float BackrestPointsPerSample = 4f, BackrestSigmaMin = 2f, BackrestSigmaMax = 20f;
+        // 6. depth completion + wall cap
+        /// <summary>No completion when the observed depth is at least this share of the expected depth.</summary>
+        private const float CompletionSkipShare = 0.85f;
+        /// <summary>Wall cap: iterations, tolerance behind the wall (m), step (m).</summary>
+        private const int WallCapIterations = 40;
+        private const float WallCapTolerance = 0.01f, WallCapStep = 0.02f;
+        /// <summary>Minimum box side (m).</summary>
+        private const float MinSide = 0.05f;
+        // wall probe
+        /// <summary>Probe columns just outside the 2D box: margin = max(min, rel · box width); skip if within this of the image edge.</summary>
+        private const float WallProbeMarginMin = 0.015f, WallProbeMarginRel = 0.05f, WallProbeEdge = 0.01f;
+        /// <summary>Probe rows: count, first row and step (fraction of the 2D box height).</summary>
+        private const int WallProbeRows = 5;
+        private const float WallProbeFirstRow = 0.25f, WallProbeRowStep = 0.15f;
+        /// <summary>A wall hit is vertical (|normal.y| below this) and above the lowest object point by at least this (m).</summary>
+        private const float WallMaxNormalY = 0.5f, WallMinAboveLowest = 0.05f;
+        /// <summary>Reject a "wall" that would leave less than this share of the cluster; accept with ≥ max(n, share) explained points.</summary>
+        private const float WallMinRemainingShare = 0.35f, WallMinExplainedShare = 0.08f;
+        private const int WallMinExplained = 4;
+        // top band
+        /// <summary>Top band rows span from this above the 2D box top over this share of its height; side inset of columns.</summary>
+        private const float TopBandStart = -0.02f, TopBandSpan = 0.22f, TopBandSideInset = 0.05f;
+        /// <summary>Top-band hits must land within these margins of the object's footprint / range (m) and not far below the grid top.</summary>
+        private const float TopBandFootprintMargin = 0.05f, TopBandRangeMargin = 0.15f, TopBandMaxBelow = 0.3f;
+        // 7. consistency + uncertainty
+        /// <summary>Inside test margin (m).</summary>
+        private const float InsideMargin = 0.03f;
+        /// <summary>Depth noise is spatially correlated: about this many points per independent sample.</summary>
+        private const float PointsPerIndependentSample = 8f;
+        /// <summary>Position σ adds this share of the completed depth and a floor (m).</summary>
+        private const float CompletionPosShare = 0.35f, PosSigmaFloor = 0.015f;
+        /// <summary>Smallest size used in relative-size σ (m).</summary>
+        private const float MinSizeForSigma = 0.1f;
+
         public int Grid = 11;            // rays per side → 121 rays per detection
         public float Inset = 0.08f;      // fraction of the 2D box trimmed left/right (edges show background)
         public float InsetY = 0.03f;     // top/bottom: keep the far edge of table tops (grazing view)
@@ -81,7 +155,7 @@ namespace QuestDetect3D
         private readonly List<int> m_order = new List<int>(256);
         private readonly List<float> m_tmp = new List<float>(256);
         private readonly List<float> m_tmp2 = new List<float>(256);
-        private readonly float[] m_areaCurve = new float[45];
+        private readonly float[] m_areaCurve = new float[YawSteps];
         private readonly List<Vector3> m_probeHits = new List<Vector3>(16);
         private readonly List<Vector3> m_probeNormals = new List<Vector3>(16);
 
@@ -146,8 +220,8 @@ namespace QuestDetect3D
             for (var k = 0; k < m_hits.Count; k++)
             {
                 var p = m_hits[k];
-                var isSupport = !float.IsNaN(supportY) && p.y < supportY + 0.04f &&
-                                (hasFloor || m_hitNormals[k].y > 0.85f);
+                var isSupport = !float.IsNaN(supportY) && p.y < supportY + SupportBand &&
+                                (hasFloor || m_hitNormals[k].y > HorizontalNormalY);
                 if (isSupport)
                 {
                     r.SupportHits++;
@@ -177,7 +251,7 @@ namespace QuestDetect3D
             var chosenEnd = -1;
             var bestStart = 0;
             var bestEnd = 0;
-            var minShare = Mathf.Max(MinPoints * 0.6f, 0.2f * idx.Length);
+            var minShare = Mathf.Max(MinPoints * ClusterMinOfMinPoints, ClusterMinShare * idx.Length);
             for (var k = 1; k <= idx.Length; k++)
             {
                 var split = k == idx.Length;
@@ -185,7 +259,7 @@ namespace QuestDetect3D
                 {
                     var t0 = m_range[idx[k - 1]];
                     var t1 = m_range[idx[k]];
-                    split = t1 - t0 > Mathf.Max(0.12f, 0.06f * t0);
+                    split = t1 - t0 > Mathf.Max(ClusterGapMin, ClusterGapRel * t0);
                 }
 
                 if (!split)
@@ -256,8 +330,8 @@ namespace QuestDetect3D
             }
 
             m_tmp.Sort();
-            var yLow = Percentile(m_tmp, 0.03f);
-            var yTop = Percentile(m_tmp, 0.97f);
+            var yLow = Percentile(m_tmp, HeightPctLow);
+            var yTop = Percentile(m_tmp, HeightPctHigh);
             // Top band (field data 2026-11-15: depth sees backrest tops up to 0.81–0.88 m but the sparse grid
             // + p97 put tops at ~0.74 m, 12 cm low). Dense rays along the top of the 2D box, kept only if they
             // land on the object (inside its footprint, at its range); robust max = 2nd highest hit.
@@ -269,12 +343,12 @@ namespace QuestDetect3D
             }
 
             float bottom;
-            if (hasFloor && (info.Support == SupportSurface.Floor ? yLow - floorY < 0.45f : yLow - floorY < 0.10f))
+            if (hasFloor && (info.Support == SupportSurface.Floor ? yLow - floorY < FloorSnapFloorObjects : yLow - floorY < FloorSnapOther))
             {
                 bottom = floorY;
                 r.UsedFloor = true;
             }
-            else if (!float.IsNaN(supportY) && yLow - supportY < 0.10f)
+            else if (!float.IsNaN(supportY) && yLow - supportY < FloorSnapOther)
             {
                 bottom = supportY;
             }
@@ -293,26 +367,26 @@ namespace QuestDetect3D
 
             centroid /= pts.Count;
             m_tmp2.Sort();
-            var silTop = SilhouetteTop(viewport, cam, Percentile(m_tmp2, 0.05f), Percentile(m_tmp2, 0.95f));
+            var silTop = SilhouetteTop(viewport, cam, Percentile(m_tmp2, SilhouetteRangePctLow), Percentile(m_tmp2, SilhouetteRangePctHigh));
             // Depth often misses thin top edges (a chair's backrest rail). Field test 2026-11-12: YOLO+depth chair
             // heights were 66–77 cm vs 75–92 cm from Objectron. For seating, trust the 2D box top more.
             var seating = info.Group == CategoryGroup.Seating;
-            var topGap = seating ? 0.04f : 0.15f;
-            var topGain = seating ? 0.8f : 0.5f;
+            var topGap = seating ? TopGapSeating : TopGapOther;
+            var topGain = seating ? TopGainSeating : TopGainOther;
             if (!float.IsNaN(silTop) && silTop - yTop > topGap)
             {
-                var add = Mathf.Min(topGain * (silTop - yTop), 0.35f);
+                var add = Mathf.Min(topGain * (silTop - yTop), TopMaxAdd);
                 r.TopCorrection = add;
                 yTop += add;
             }
 
-            var height = Mathf.Clamp(yTop - bottom, 0.08f, 3f);
+            var height = Mathf.Clamp(yTop - bottom, MinHeight, MaxHeight);
 
             // ---- 5. footprint yaw: minimum-area robust rectangle over 0..88° (box symmetry is 90°)
             var footprint = new List<Vector2>(pts.Count);
             foreach (var p in pts)
             {
-                if (p.y > bottom + 0.02f)
+                if (p.y > bottom + FootprintAboveBottom)
                 {
                     footprint.Add(new Vector2(p.x, p.z));
                 }
@@ -328,9 +402,9 @@ namespace QuestDetect3D
             var bestArea = float.MaxValue;
             for (var k = 0; k < m_areaCurve.Length; k++)
             {
-                var yaw = k * 2f * Mathf.Deg2Rad;
+                var yaw = k * YawStepDeg * Mathf.Deg2Rad;
                 RobustExtents(footprint, yaw, out var rLo, out var rHi, out var fLo, out var fHi);
-                var area = Mathf.Max(0.02f, rHi - rLo) * Mathf.Max(0.02f, fHi - fLo);
+                var area = Mathf.Max(MinExtent, rHi - rLo) * Mathf.Max(MinExtent, fHi - fLo);
                 m_areaCurve[k] = area;
                 if (area < bestArea)
                 {
@@ -343,14 +417,14 @@ namespace QuestDetect3D
             var within = 0;
             for (var k = 0; k < m_areaCurve.Length; k++)
             {
-                if (m_areaCurve[k] <= 1.10f * bestArea)
+                if (m_areaCurve[k] <= YawAreaTolerance * bestArea)
                 {
                     within++;
                 }
             }
 
-            r.SigmaYawDeg = within >= m_areaCurve.Length - 1 ? 26f : Mathf.Max(3f, within * 2f * 0.5f);
-            var bestYaw = bestK * 2f * Mathf.Deg2Rad;
+            r.SigmaYawDeg = within >= m_areaCurve.Length - 1 ? YawSigmaFlat : Mathf.Max(YawSigmaMin, within * YawStepDeg * 0.5f);
+            var bestYaw = bestK * YawStepDeg * Mathf.Deg2Rad;
             r.YawSource = "footprint";
 
             // Chairs: footprints are nearly square, so the area curve is flat (σ yaw ≈ 26° in the field test).
@@ -380,7 +454,7 @@ namespace QuestDetect3D
             var expectedDepth = Mathf.Max(info.ShortSide.x, Mathf.Min(lateral, info.TypicalShort));
 
             var completion = Mathf.Max(0f, expectedDepth - observedDepth);
-            if (observedDepth > 0.85f * expectedDepth)
+            if (observedDepth > CompletionSkipShare * expectedDepth)
             {
                 completion = 0f;
             }
@@ -415,7 +489,7 @@ namespace QuestDetect3D
             // A wall behind the object caps the completed back: the box may not go through it.
             if (hasWall && completion > 0f)
             {
-                for (var iter = 0; iter < 40 && completion > 0f; iter++)
+                for (var iter = 0; iter < WallCapIterations && completion > 0f; iter++)
                 {
                     var worst = 0f;
                     for (var k = 0; k < 4; k++)
@@ -426,12 +500,12 @@ namespace QuestDetect3D
                         worst = Mathf.Min(worst, PlaneDistanceXZ(new Vector3(corner.x, 0f, corner.y), wallPoint, wallNormal));
                     }
 
-                    if (worst > -0.01f)
+                    if (worst > -WallCapTolerance)
                     {
                         break;
                     }
 
-                    var step = Mathf.Min(completion, 0.02f);
+                    var step = Mathf.Min(completion, WallCapStep);
                     completion -= step;
                     if (depthIsForward)
                     {
@@ -448,7 +522,7 @@ namespace QuestDetect3D
             var midR = 0.5f * (lo0 + hi0);
             var midF = 0.5f * (lo1 + hi1);
             var centreXZ = right2 * midR + fwd2 * midF;
-            var size = new Vector3(Mathf.Max(0.05f, hi0 - lo0), height, Mathf.Max(0.05f, hi1 - lo1));
+            var size = new Vector3(Mathf.Max(MinSide, hi0 - lo0), height, Mathf.Max(MinSide, hi1 - lo1));
             r.Box = new UprightBox(new Vector3(centreXZ.x, bottom, centreXZ.y), bestYaw, size);
 
             // ---- 7. consistency + uncertainty
@@ -457,8 +531,8 @@ namespace QuestDetect3D
             foreach (var p in pts)
             {
                 var l = inv * (p - r.Box.BottomCenter);
-                if (Mathf.Abs(l.x) <= 0.5f * size.x + 0.03f && Mathf.Abs(l.z) <= 0.5f * size.z + 0.03f &&
-                    l.y >= -0.03f && l.y <= size.y + 0.03f)
+                if (Mathf.Abs(l.x) <= 0.5f * size.x + InsideMargin && Mathf.Abs(l.z) <= 0.5f * size.z + InsideMargin &&
+                    l.y >= -InsideMargin && l.y <= size.y + InsideMargin)
                 {
                     inside++;
                 }
@@ -467,17 +541,20 @@ namespace QuestDetect3D
             r.InsideFraction = inside / (float)pts.Count;
             r.Distance = Vector3.Distance(cam.Position, r.Box.Center);
             r.SigmaDepth = NoiseAt(r.Distance);
-            var nEff = Mathf.Max(1f, pts.Count / 8f); // depth noise is spatially correlated: ~8 points per independent sample
-            r.SigmaPos = Mathf.Sqrt(r.SigmaDepth * r.SigmaDepth / nEff + 0.35f * completion * 0.35f * completion + 0.015f * 0.015f);
-            var maxDim = Mathf.Max(0.1f, Mathf.Max(size.x, Mathf.Max(size.y, size.z)));
+            var nEff = Mathf.Max(1f, pts.Count / PointsPerIndependentSample);
+            r.SigmaPos = Mathf.Sqrt(r.SigmaDepth * r.SigmaDepth / nEff + CompletionPosShare * completion * CompletionPosShare * completion +
+                                    PosSigmaFloor * PosSigmaFloor);
+            var maxDim = Mathf.Max(MinSizeForSigma, Mathf.Max(size.x, Mathf.Max(size.y, size.z)));
             var relNoise = 2f * r.SigmaDepth / maxDim;
-            var relCompletion = 0.5f * completion / Mathf.Max(0.1f, expectedDepth);
+            var relCompletion = 0.5f * completion / Mathf.Max(MinSizeForSigma, expectedDepth);
             r.SigmaSizeRel = Mathf.Sqrt(relNoise * relNoise + relCompletion * relCompletion);
             r.Valid = true;
             return r;
         }
 
         private const float WallInlier = 0.035f;
+        /// <summary>A probe hit is explained by the wall within this multiple of the wall inlier band.</summary>
+        private const float WallExplainShare = 1.5f;
 
         public int TopBandRows = 6;
         public int TopBandCols = 21;
@@ -506,18 +583,19 @@ namespace QuestDetect3D
             float best = float.NaN, second = float.NaN;
             for (var i = 0; i < TopBandRows; i++)
             {
-                var v = viewport.yMax - viewport.height * (-0.02f + 0.22f * (i + (float)m_rng.NextDouble()) / TopBandRows);
+                var v = viewport.yMax - viewport.height * (TopBandStart + TopBandSpan * (i + (float)m_rng.NextDouble()) / TopBandRows);
                 for (var j = 0; j < TopBandCols; j++)
                 {
-                    var u = viewport.xMin + viewport.width * (0.05f + 0.9f * (j + (float)m_rng.NextDouble()) / TopBandCols);
+                    var u = viewport.xMin + viewport.width * (TopBandSideInset + (1f - 2f * TopBandSideInset) * (j + (float)m_rng.NextDouble()) / TopBandCols);
                     if (!depth.Raycast(cam.ViewportToRay(new Vector2(u, v)), MaxRange, out var hp, out _))
                     {
                         continue;
                     }
 
                     var range = Vector3.Distance(cam.Position, hp);
-                    if (hp.x < minX - 0.05f || hp.x > maxX + 0.05f || hp.z < minZ - 0.05f || hp.z > maxZ + 0.05f ||
-                        range < minR - 0.15f || range > maxR + 0.15f || hp.y < gridTop - 0.3f)
+                    if (hp.x < minX - TopBandFootprintMargin || hp.x > maxX + TopBandFootprintMargin ||
+                        hp.z < minZ - TopBandFootprintMargin || hp.z > maxZ + TopBandFootprintMargin ||
+                        range < minR - TopBandRangeMargin || range > maxR + TopBandRangeMargin || hp.y < gridTop - TopBandMaxBelow)
                     {
                         continue;
                     }
@@ -545,7 +623,7 @@ namespace QuestDetect3D
         {
             yaw = 0f;
             sigmaDeg = 90f;
-            var cutoff = bottom + 0.75f * height;
+            var cutoff = bottom + BackrestSlabFrom * height;
             float mx = 0f, mz = 0f;
             var n = 0;
             foreach (var p in pts)
@@ -558,7 +636,7 @@ namespace QuestDetect3D
                 }
             }
 
-            if (n < 8)
+            if (n < BackrestMinPoints)
             {
                 return false;
             }
@@ -585,7 +663,7 @@ namespace QuestDetect3D
             var disc = Mathf.Sqrt(Mathf.Max(0f, tr * tr / 4f - det));
             var l1 = tr / 2f + disc;
             var l2 = Mathf.Max(1e-8f, tr / 2f - disc);
-            if (l1 / l2 < 4f || Mathf.Sqrt(l1 / n) < 0.08f)
+            if (l1 / l2 < BackrestMinEigenRatio || Mathf.Sqrt(l1 / n) < BackrestMinLength)
             {
                 return false; // not a clear line (≥ 2:1 in std) or too short to be a backrest
             }
@@ -600,7 +678,7 @@ namespace QuestDetect3D
             }
 
             yaw = deg * Mathf.Deg2Rad;
-            sigmaDeg = Mathf.Clamp(Mathf.Atan(Mathf.Sqrt(l2 / l1)) * Mathf.Rad2Deg / Mathf.Sqrt(n / 4f), 2f, 20f);
+            sigmaDeg = Mathf.Clamp(Mathf.Atan(Mathf.Sqrt(l2 / l1)) * Mathf.Rad2Deg / Mathf.Sqrt(n / BackrestPointsPerSample), BackrestSigmaMin, BackrestSigmaMax);
             return true;
         }
 
@@ -621,7 +699,7 @@ namespace QuestDetect3D
             planeNormal = default;
             m_probeHits.Clear();
             m_probeNormals.Clear();
-            var margin = Mathf.Max(0.015f, 0.05f * viewport.width);
+            var margin = Mathf.Max(WallProbeMarginMin, WallProbeMarginRel * viewport.width);
             var lowest = float.MaxValue;
             foreach (var p in pts)
             {
@@ -630,16 +708,16 @@ namespace QuestDetect3D
 
             foreach (var u in new[] { viewport.xMin - margin, viewport.xMax + margin })
             {
-                if (u < 0.01f || u > 0.99f)
+                if (u < WallProbeEdge || u > 1f - WallProbeEdge)
                 {
                     continue;
                 }
 
-                for (var j = 0; j < 5; j++)
+                for (var j = 0; j < WallProbeRows; j++)
                 {
-                    var v = viewport.yMin + (0.25f + 0.15f * j) * viewport.height;
+                    var v = viewport.yMin + (WallProbeFirstRow + WallProbeRowStep * j) * viewport.height;
                     if (depth.Raycast(cam.ViewportToRay(new Vector2(u, v)), MaxRange, out var hp, out var hn) &&
-                        Mathf.Abs(hn.y) < 0.5f && hp.y > lowest + 0.05f)
+                        Mathf.Abs(hn.y) < WallMaxNormalY && hp.y > lowest + WallMinAboveLowest)
                     {
                         m_probeHits.Add(hp);
                         m_probeNormals.Add(hn);
@@ -670,7 +748,7 @@ namespace QuestDetect3D
                 var support = 0;
                 foreach (var q in m_probeHits)
                 {
-                    if (Mathf.Abs(PlaneDistanceXZ(q, p0, n)) < 1.5f * WallInlier)
+                    if (Mathf.Abs(PlaneDistanceXZ(q, p0, n)) < WallExplainShare * WallInlier)
                     {
                         support++;
                     }
@@ -693,7 +771,7 @@ namespace QuestDetect3D
                 // A real background wall leaves the object standing in front of it. If removing the plane would
                 // delete most of the cluster, the "wall" is something in front of / part of the object: reject.
                 var remaining = pts.Count - explained;
-                if (remaining < Mathf.Max(MinPoints, 0.35f * pts.Count))
+                if (remaining < Mathf.Max(MinPoints, WallMinRemainingShare * pts.Count))
                 {
                     continue;
                 }
@@ -706,7 +784,7 @@ namespace QuestDetect3D
                 }
             }
 
-            return bestScore >= Mathf.Max(4, 0.08f * pts.Count);
+            return bestScore >= Mathf.Max(WallMinExplained, WallMinExplainedShare * pts.Count);
         }
 
         /// <summary>
@@ -733,7 +811,7 @@ namespace QuestDetect3D
             var y = float.NaN;
             for (var k = 0; k < m_hits.Count; k++)
             {
-                if (m_hitNormals[k].y > 0.85f && (float.IsNaN(y) || m_hits[k].y < y))
+                if (m_hitNormals[k].y > HorizontalNormalY && (float.IsNaN(y) || m_hits[k].y < y))
                 {
                     y = m_hits[k].y;
                 }
@@ -756,10 +834,10 @@ namespace QuestDetect3D
 
             m_tmp.Sort();
             m_tmp2.Sort();
-            rLo = Percentile(m_tmp, 0.03f);
-            rHi = Percentile(m_tmp, 0.97f);
-            fLo = Percentile(m_tmp2, 0.03f);
-            fHi = Percentile(m_tmp2, 0.97f);
+            rLo = Percentile(m_tmp, ExtentPctLow);
+            rHi = Percentile(m_tmp, ExtentPctHigh);
+            fLo = Percentile(m_tmp2, ExtentPctLow);
+            fHi = Percentile(m_tmp2, ExtentPctHigh);
         }
 
         private static float Percentile(List<float> sorted, float q)

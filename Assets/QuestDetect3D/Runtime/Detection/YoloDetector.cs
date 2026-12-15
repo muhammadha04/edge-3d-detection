@@ -23,6 +23,9 @@ namespace QuestDetect3D
 
     public sealed class YoloDetector : IDisposable
     {
+        /// <summary>Smoothing of the shown inference rate (EMA weight per result).</summary>
+        private const float HzSmoothing = 0.1f;
+
         private readonly Model m_model;
         private readonly string[] m_labels;
         private Worker m_worker;
@@ -146,7 +149,7 @@ namespace QuestDetect3D
                 if (m_lastDone > 0f)
                 {
                     var hz = 1f / Mathf.Max(1e-3f, now - m_lastDone);
-                    m_hzEma = m_hzEma <= 0f ? hz : Mathf.Lerp(m_hzEma, hz, 0.1f);
+                    m_hzEma = m_hzEma <= 0f ? hz : Mathf.Lerp(m_hzEma, hz, HzSmoothing);
                 }
 
                 m_lastDone = now;

@@ -19,7 +19,18 @@ namespace QuestDetect3D
 
         public bool HasFloor { get; private set; }
         public float FloorY { get; private set; }
-        public float Sigma { get; private set; } = 0.05f;
+        public float Sigma { get; private set; } = SigmaMax;
+
+        // ---- Tuning constants (promoted from inline numbers 2026-12-08; values unchanged). See Docs/params.
+        /// <summary>Floor probes: one ray every N frames, cycling through phases of yaw offset × pitch; ray range (m).</summary>
+        private const int ProbeEveryFrames = 3, ProbePhases = 6;
+        private const float ProbeYawStepDeg = 35f, ProbePitchNearDeg = 50f, ProbePitchSteepDeg = 75f, ProbeRange = 6f;
+        /// <summary>A floor hit must face up this much and be at least this far below the head (m).</summary>
+        private const float FloorMinNormalY = 0.9f, FloorMinBelowHead = 0.6f;
+        /// <summary>Floor cluster around the 10th percentile: from this below to this above (m).</summary>
+        private const float ClusterBelow = 0.03f, ClusterAbove = 0.06f;
+        /// <summary>Floor σ = clamp(k · mean abs deviation + add, min, max) (m).</summary>
+        private const float MeanAbsToSigma = 1.25f, SigmaAdd = 0.005f, SigmaMin = 0.008f, SigmaMax = 0.05f;
         public int SampleCount => m_samples.Count;
 
         public void Reset()
@@ -38,7 +49,7 @@ namespace QuestDetect3D
             }
 
             m_tick++;
-            if (m_tick % 3 != 0)
+            if (m_tick % ProbeEveryFrames != 0)
             {
                 return;
             }
@@ -51,17 +62,17 @@ namespace QuestDetect3D
 
             flat.Normalize();
             // Rotate through a small fan of directions: 45–80° below the horizon, ±35° around heading.
-            var phase = m_tick / 3 % 6;
-            var yawOffset = (phase % 3 - 1) * 35f;
-            var pitch = phase < 3 ? 50f : 75f;
+            var phase = m_tick / ProbeEveryFrames % ProbePhases;
+            var yawOffset = (phase % 3 - 1) * ProbeYawStepDeg;
+            var pitch = phase < 3 ? ProbePitchNearDeg : ProbePitchSteepDeg;
             var dir = Quaternion.AngleAxis(yawOffset, Vector3.up) * flat;
             dir = Quaternion.AngleAxis(pitch, Vector3.Cross(Vector3.up, dir)) * dir;
-            if (!raycast.Raycast(new Ray(head.position, dir), out var hit, 6f))
+            if (!raycast.Raycast(new Ray(head.position, dir), out var hit, ProbeRange))
             {
                 return;
             }
 
-            if (hit.normal.y < 0.9f || hit.point.y > head.position.y - 0.6f)
+            if (hit.normal.y < FloorMinNormalY || hit.point.y > head.position.y - FloorMinBelowHead)
             {
                 return;
             }
@@ -94,7 +105,7 @@ namespace QuestDetect3D
             var cluster = new List<float>();
             foreach (var s in m_sorted)
             {
-                if (s >= low - 0.03f && s <= low + 0.06f)
+                if (s >= low - ClusterBelow && s <= low + ClusterAbove)
                 {
                     cluster.Add(s);
                 }
@@ -114,13 +125,21 @@ namespace QuestDetect3D
 
             mad /= cluster.Count;
             FloorY = median;
-            Sigma = Mathf.Clamp(1.25f * mad + 0.005f, 0.008f, 0.05f);
+            Sigma = Mathf.Clamp(MeanAbsToSigma * mad + SigmaAdd, SigmaMin, SigmaMax);
             HasFloor = true;
         }
     }
 
     public static class SupportPlaneEstimator
     {
+        // ---- Local support (under one Objectron detection), promoted 2026-12-08; values unchanged.
+        /// <summary>Local support agrees with the floor model within this (m); rays reach this far (m).</summary>
+        private const float LocalAgreesWithFloor = 0.08f, LocalRayRange = 8f;
+        /// <summary>Extra rays around the bottom-face centroid: viewport offsets and the minimum hit normal Y.</summary>
+        private const float CentroidOffsetX = 0.015f, CentroidOffsetNearY = 0.01f, CentroidOffsetFarY = 0.03f, LocalMinNormalY = 0.7f;
+        /// <summary>Needs this many hits; the support cluster is within this above the second-lowest hit (m); σ range (m).</summary>
+        private const int LocalMinHits = 3;
+        private const float LocalBand = 0.04f, LocalSigmaMin = 0.012f, LocalSigmaMax = 0.06f;
         private static readonly List<float> s_hits = new List<float>(16);
 
         public static SupportEstimate Estimate(
@@ -154,7 +173,7 @@ namespace QuestDetect3D
 
             // Local hits near the floor model agree → fuse; otherwise trust the floor model (local rays often
             // hit the object itself, e.g. chair legs or the seat).
-            if (Mathf.Abs(local.Y - floor.FloorY) < 0.08f)
+            if (Mathf.Abs(local.Y - floor.FloorY) < LocalAgreesWithFloor)
             {
                 var wl = 1f / (local.Sigma * local.Sigma);
                 var wf = 1f / (floor.Sigma * floor.Sigma);
@@ -188,7 +207,7 @@ namespace QuestDetect3D
                 centroid += det.Viewport[i];
                 centroidN++;
                 rays++;
-                if (raycast.Raycast(cam.ViewportToRay(det.Viewport[i]), out var hit, 8f))
+                if (raycast.Raycast(cam.ViewportToRay(det.Viewport[i]), out var hit, LocalRayRange))
                 {
                     s_hits.Add(hit.point.y);
                 }
@@ -200,9 +219,9 @@ namespace QuestDetect3D
                 // A few rays just around the bottom-face centroid: usually the surface right under the object.
                 for (var k = 0; k < 4; k++)
                 {
-                    var offset = new Vector2(k % 2 == 0 ? -0.015f : 0.015f, k < 2 ? -0.01f : -0.03f);
+                    var offset = new Vector2(k % 2 == 0 ? -CentroidOffsetX : CentroidOffsetX, k < 2 ? -CentroidOffsetNearY : -CentroidOffsetFarY);
                     rays++;
-                    if (raycast.Raycast(cam.ViewportToRay(centroid + offset), out var hit, 8f) && hit.normal.y > 0.7f)
+                    if (raycast.Raycast(cam.ViewportToRay(centroid + offset), out var hit, LocalRayRange) && hit.normal.y > LocalMinNormalY)
                     {
                         s_hits.Add(hit.point.y);
                     }
@@ -211,7 +230,7 @@ namespace QuestDetect3D
 
             estimate.Rays = rays;
             estimate.Hits = s_hits.Count;
-            if (s_hits.Count < 3)
+            if (s_hits.Count < LocalMinHits)
             {
                 return estimate;
             }
@@ -223,7 +242,7 @@ namespace QuestDetect3D
             var n = 0;
             foreach (var y in s_hits)
             {
-                if (y <= low + 0.04f)
+                if (y <= low + LocalBand)
                 {
                     sum += y;
                     n++;
@@ -234,7 +253,7 @@ namespace QuestDetect3D
             var dev = 0f;
             foreach (var y in s_hits)
             {
-                if (y <= low + 0.04f)
+                if (y <= low + LocalBand)
                 {
                     dev += (y - mean) * (y - mean);
                 }
@@ -242,7 +261,7 @@ namespace QuestDetect3D
 
             estimate.Valid = n >= 2;
             estimate.Y = mean;
-            estimate.Sigma = Mathf.Clamp(Mathf.Sqrt(dev / n) + 0.012f, 0.012f, 0.06f);
+            estimate.Sigma = Mathf.Clamp(Mathf.Sqrt(dev / n) + LocalSigmaMin, LocalSigmaMin, LocalSigmaMax);
             return estimate;
         }
     }

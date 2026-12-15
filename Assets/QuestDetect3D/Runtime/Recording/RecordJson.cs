@@ -109,6 +109,12 @@ namespace QuestDetect3D.Recording
                         ["uncertainty_cm"] = R(t.UncertaintyCm),
                         ["hits"] = t.Hits,
                     };
+                    var cd = t.ConfidenceDetail;
+                    o["conf_parts"] = new JObject
+                    {
+                        ["evidence"] = R(cd.Evidence), ["quality"] = R(cd.Quality), ["consistency"] = R(cd.Consistency),
+                        ["agreement"] = R(cd.Agreement), ["views"] = R(cd.Views), ["presence"] = R(cd.Presence),
+                    };
                     if (!float.IsNaN(t.Placement))
                     {
                         var pi = t.PlacementInfo;

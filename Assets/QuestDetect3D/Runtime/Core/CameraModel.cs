@@ -8,6 +8,9 @@ namespace QuestDetect3D
 {
     public readonly struct CameraModel
     {
+        /// <summary>Points closer than this in front of the camera (m) do not project.</summary>
+        public const float MinDepth = 0.02f;
+
         public readonly Vector3 Position;
         public readonly Quaternion Rotation;
         public readonly Vector2 Focal;
@@ -80,7 +83,7 @@ namespace QuestDetect3D
         public bool WorldToViewport(Vector3 world, out Vector2 viewport)
         {
             var local = Quaternion.Inverse(Rotation) * (world - Position);
-            if (local.z < 0.02f)
+            if (local.z < MinDepth)
             {
                 viewport = default;
                 return false;

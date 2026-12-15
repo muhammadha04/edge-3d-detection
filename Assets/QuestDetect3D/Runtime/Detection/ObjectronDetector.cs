@@ -20,6 +20,9 @@ namespace QuestDetect3D
         [SerializeField] private ObjectronGraph m_graph;
         [SerializeField] private TextureFramePool m_pool;
         [SerializeField] private PcaImageSource m_imageSource;
+        /// <summary>Smoothing of the shown inference rate (EMA weight per result).</summary>
+        private const float HzSmoothing = 0.15f;
+
         [SerializeField] private Bootstrap m_bootstrap;
         [SerializeField, Range(1, 8)] private int m_maxObjects = 4;
         [SerializeField, Range(0.05f, 0.95f)] private float m_minDetectionConfidence = 0.4f;
@@ -220,7 +223,7 @@ namespace QuestDetect3D
             LastInferenceMs = (now - m_submitTime) * 1000f;
             var dt = Mathf.Max(1e-3f, now - m_lastResultTime);
             m_lastResultTime = now;
-            InferenceHz = Mathf.Lerp(InferenceHz, 1f / dt, 0.15f);
+            InferenceHz = Mathf.Lerp(InferenceHz, 1f / dt, HzSmoothing);
 
             var frame = new DetectionFrame { Context = context, InferenceMs = LastInferenceMs };
             if (annotation?.Annotations != null)
@@ -396,9 +399,12 @@ namespace QuestDetect3D
                 m_total = 0f;
             }
 
+            /// <summary>Votes count only from frames where the up axis is at least this vertical.</summary>
+            private const float MinVerticality = 0.8f;
+
             public void Vote(int upBit, int upSign, float verticality)
             {
-                if (verticality < 0.8f)
+                if (verticality < MinVerticality)
                 {
                     return;
                 }

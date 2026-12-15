@@ -22,6 +22,11 @@ namespace QuestDetect3D
         private const float DecideRatio = 1.35f;
         private const float SwitchRatio = 1.8f;
         private const float Decay = 0.995f;          // per probe frame, so old evidence fades slowly
+        // Promoted from inline numbers 2026-12-08; values unchanged. See Docs/params.
+        /// <summary>Probe targets cover this share of the footprint; rays shorter than this are skipped; rays reach this far beyond the box (m).</summary>
+        private const float SampleFootprint = 0.8f, MinRayDistance = 0.2f, RayBeyond = 0.3f;
+        /// <summary>Hit position normalised by max(half size, this) and clamped to ±this.</summary>
+        private const float MinHalfSize = 0.05f, MaxNormalised = 1.2f;
 
         // Side index = quarter turns to apply to the canonical scan (backrest at -Z):
         //   0 → back at -Z, 1 → back at -X, 2 → back at +Z, 3 → back at +X.
@@ -73,18 +78,18 @@ namespace QuestDetect3D
             {
                 m_totalRays++;
                 var local = new Vector3(
-                    Random.Range(-0.8f, 0.8f) * halfX,
+                    Random.Range(-SampleFootprint, SampleFootprint) * halfX,
                     Random.Range(SampleLow, SampleHigh) * h,
-                    Random.Range(-0.8f, 0.8f) * halfZ);
+                    Random.Range(-SampleFootprint, SampleFootprint) * halfZ);
                 var target = box.BottomCenter + rotation * local;
                 var dir = target - eye;
                 var dist = dir.magnitude;
-                if (dist < 0.2f)
+                if (dist < MinRayDistance)
                 {
                     continue;
                 }
 
-                if (!raycast.Raycast(new Ray(eye, dir / dist), dist + Mathf.Max(halfX, halfZ) * 2f + 0.3f, out var hitPoint, out _))
+                if (!raycast.Raycast(new Ray(eye, dir / dist), dist + Mathf.Max(halfX, halfZ) * 2f + RayBeyond, out var hitPoint, out _))
                 {
                     continue;
                 }
@@ -96,8 +101,8 @@ namespace QuestDetect3D
                     continue;
                 }
 
-                var nx = Mathf.Clamp(p.x / Mathf.Max(halfX, 0.05f), -1.2f, 1.2f);
-                var nz = Mathf.Clamp(p.z / Mathf.Max(halfZ, 0.05f), -1.2f, 1.2f);
+                var nx = Mathf.Clamp(p.x / Mathf.Max(halfX, MinHalfSize), -MaxNormalised, MaxNormalised);
+                var nz = Mathf.Clamp(p.z / Mathf.Max(halfZ, MinHalfSize), -MaxNormalised, MaxNormalised);
                 m_score[0] += Mathf.Max(0f, -nz);
                 m_score[1] += Mathf.Max(0f, -nx);
                 m_score[2] += Mathf.Max(0f, nz);

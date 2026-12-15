@@ -8,6 +8,10 @@ namespace QuestDetect3D
     public sealed class ObjectTracker
     {
         private const int MaxTracks = 16;
+        /// <summary>An unmatched observation starts a new track only above this quality.</summary>
+        private const float NewTrackMinQuality = 0.05f;
+        /// <summary>Two tracks merge when their centres are closer than this share of the smaller association gate.</summary>
+        private const float MergeGateShare = 0.5f;
         private const float TentativeTimeoutSec = 4f;
         private const float LowConfidenceRemoveSec = 4f;
         private const float RemoveConfidence = 0.18f;
@@ -103,7 +107,8 @@ namespace QuestDetect3D
                     }
 
                     var gate = Mathf.Max(track.AssociationGate(),
-                        Mathf.Max(0.6f * Mathf.Max(obs.Box.Size.x, obs.Box.Size.z), 0.07f) + 0.05f);
+                        Mathf.Max(TrackedObject.GateFootprintShare * Mathf.Max(obs.Box.Size.x, obs.Box.Size.z), TrackedObject.GateMinRadius) +
+                        TrackedObject.GateMargin);
                     var d = HorizontalDistance(track.Estimate.BottomCenter, obs.Box.BottomCenter);
                     // Depth boxes (yaw mod 90°) jump more between single views (unseen back, heading); also accept
                     // when either centre lies inside the other's footprint (field test: 138 new tracks, 70 merges).
@@ -119,7 +124,7 @@ namespace QuestDetect3D
 
                 if (best == null)
                 {
-                    if (m_tracks.Count >= MaxTracks || obs.Quality < 0.05f)
+                    if (m_tracks.Count >= MaxTracks || obs.Quality < NewTrackMinQuality)
                     {
                         continue;
                     }
@@ -158,12 +163,19 @@ namespace QuestDetect3D
                 return;
             }
 
-            if (track.Confidence >= ConfidenceModel.ConfirmThreshold && track.Hits >= ConfidenceModel.ConfirmMinHits)
+            // Evidence rule (old), or placement rule: the box sits on the accumulated depth points well enough
+            // (expected IoU >= 0.40) after a few views. The evidence rule alone needs ~40-50 detections because its
+            // consistency term shrinks only with sqrt(views); the placement rule confirms correct boxes 1-3 s sooner
+            // with no more false boxes (Tools/annotation/confirm_rules.py on lobbylab + room_01).
+            var byEvidence = track.Confidence >= ConfidenceModel.ConfirmThreshold && track.Hits >= ConfidenceModel.ConfirmMinHits;
+            var byPlacement = !float.IsNaN(track.Placement) && track.Placement >= ConfidenceModel.ConfirmPlacement &&
+                              track.Hits >= ConfidenceModel.ConfirmPlacementMinHits;
+            if (byEvidence || byPlacement)
             {
                 track.State = TrackState.Confirmed;
                 track.ConfirmedTime = now;
-                Log.Info($"track_confirmed id={track.Id} {track.Category} {track.Estimate} " +
-                         $"{track.ConfidenceDetail} ±{track.UncertaintyCm:F1}cm");
+                Log.Info($"track_confirmed id={track.Id} by={(byEvidence ? "evidence" : "placement")} {track.Category} {track.Estimate} " +
+                         $"{track.ConfidenceDetail} P={track.Placement:F2} ±{track.UncertaintyCm:F1}cm");
                 TrackConfirmed?.Invoke(track);
             }
         }
@@ -186,7 +198,7 @@ namespace QuestDetect3D
                     var contained = depthTracks &&
                                     (InsideFootprint(a.Estimate.BottomCenter, b.Estimate, 0f) ||
                                      InsideFootprint(b.Estimate.BottomCenter, a.Estimate, 0f));
-                    if (d > 0.5f * Mathf.Min(a.AssociationGate(), b.AssociationGate()) && !contained)
+                    if (d > MergeGateShare * Mathf.Min(a.AssociationGate(), b.AssociationGate()) && !contained)
                     {
                         continue;
                     }

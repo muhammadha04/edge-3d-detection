@@ -43,6 +43,29 @@ namespace QuestDetect3D
         // Defaults from Tools/annotation/tune_hybrid.py, 5 sessions / 2 rooms, leave-one-session-out (2026-11-15):
         // heading 8.0° → 6.1°, size 7.3 → 6.9 cm, IoU 0.55 → 0.57, recall unchanged.
         /// <summary>Keypoint yaw must agree with the depth box modulo 90° within this to give the front.</summary>
+        // ---- Tuning constants (promoted from inline numbers 2026-12-08; values unchanged). See Docs/params.
+        /// <summary>Crop around a YOLO box for Objectron: padding factor and minimum share of the image.</summary>
+        public const float CropPad = 1.35f, CropMinFraction = 0.35f;
+        /// <summary>Objectron keypoint bounds belong to a YOLO box at this 2D IoU.</summary>
+        public const float BelongsMinIou = 0.25f;
+        /// <summary>Agreement (keypoints vs depth): value without keypoints; yaw / footprint-IoU shares; IoU counted as full.</summary>
+        public const float AgreementUnknown = 0.5f, AgreementYawShare = 0.5f, AgreementIouShare = 0.5f, AgreementFullIou = 0.5f;
+        /// <summary>Keypoint quality counted as full weight.</summary>
+        public const float KeypointFullQuality = 0.6f;
+        /// <summary>Keypoint height is used only if taller by at least this (m); then blended with this share of the weight.</summary>
+        public const float TallerByAtLeast = 0.04f, HeightBlendShare = 0.5f;
+        /// <summary>Support check: bottom-to-floor gap that is free, then linear fall-off over this (m).</summary>
+        public const float SupportFreeGap = 0.05f, SupportFalloff = 0.25f;
+        /// <summary>Free-space check: rays, height range (share of box height), core share of the footprint, min distance, ray reach beyond, margin behind the box (m).</summary>
+        public const int FreeSpaceRays = 16;
+        public const float FreeSpaceHeightLow = 0.3f, FreeSpaceHeightSpan = 0.45f, FreeSpaceCoreShare = 0.5f;
+        public const float FreeSpaceMinDistance = 0.3f, FreeSpaceRayBeyond = 3f, FreeSpaceBehindMargin = 0.10f;
+        /// <summary>Free-space score: needs this many rays; violation share allowed, fall-off; value when too few rays.</summary>
+        public const int FreeSpaceMinRays = 4;
+        public const float FreeSpaceAllowed = 0.35f, FreeSpaceFalloff = 0.45f, FreeSpaceUnknown = 0.7f;
+        /// <summary>Verification V = weights · (support, free space, agreement).</summary>
+        public const float VerifySupportWeight = 0.35f, VerifyFreeSpaceWeight = 0.40f, VerifyAgreementWeight = 0.25f;
+
         public float ShapeAgreeDeg = 35f;
         /// <summary>Keypoint centre must be this close to the depth box centre (m, plus 0.5 × footprint).</summary>
         public float CentreGate = 0.20f;
@@ -54,7 +77,7 @@ namespace QuestDetect3D
         private readonly System.Random m_rng = new System.Random(11);
 
         /// <summary>Crop (viewport rect) around a 2D box: padded, with the given pixel aspect, shifted inside the image.</summary>
-        public static Rect CropForBox(Rect box, Vector2Int image, float aspect, float pad = 1.35f, float minFraction = 0.35f)
+        public static Rect CropForBox(Rect box, Vector2Int image, float aspect, float pad = CropPad, float minFraction = CropMinFraction)
         {
             var wPx = box.width * image.x * pad;
             var hPx = box.height * image.y * pad;
@@ -110,7 +133,7 @@ namespace QuestDetect3D
         }
 
         /// <summary>Keypoints belong to the YOLO box: centre inside it and 2D IoU ≥ minIou.</summary>
-        public static bool BelongsTo(Rect keypointBounds, Rect yoloBox, float minIou = 0.25f)
+        public static bool BelongsTo(Rect keypointBounds, Rect yoloBox, float minIou = BelongsMinIou)
         {
             if (keypointBounds.width <= 0f || !(keypointBounds.center.x >= yoloBox.xMin && keypointBounds.center.x <= yoloBox.xMax && keypointBounds.center.y >= yoloBox.yMin && keypointBounds.center.y <= yoloBox.yMax))
             {
@@ -134,7 +157,7 @@ namespace QuestDetect3D
         public HybridResult Fuse(in DepthFitResult fit, KeypointEvidence? keypoints, in CameraModel cam, IDepthRaycaster depth, float floorY)
         {
             var box = fit.Box;
-            var r = new HybridResult { Agreement = 0.5f };
+            var r = new HybridResult { Agreement = AgreementUnknown };
 
             if (keypoints.HasValue && SameObject(box, keypoints.Value.Box))
             {
@@ -154,7 +177,7 @@ namespace QuestDetect3D
 
                 var yawAgree = Mathf.Clamp01(1f - bestD / ShapeAgreeDeg);
                 var iou = BevIoU(box, kp);
-                r.Agreement = Mathf.Clamp01(0.5f * yawAgree + 0.5f * Mathf.Clamp01(iou / 0.5f));
+                r.Agreement = Mathf.Clamp01(AgreementYawShare * yawAgree + AgreementIouShare * Mathf.Clamp01(iou / AgreementFullIou));
                 if (bestD < ShapeAgreeDeg)
                 {
                     r.HasFront = true;
@@ -163,19 +186,19 @@ namespace QuestDetect3D
                     // Re-express the depth box in the front frame, then blend centre and footprint with the keypoint box
                     // (keypoints see the front/back extent that the depth fit has to complete).
                     var size = (bestK & 1) == 1 ? new Vector3(box.Size.z, box.Size.y, box.Size.x) : box.Size;
-                    var w = KeypointWeight * Mathf.Clamp01(keypoints.Value.Quality / 0.6f) * r.Agreement;
+                    var w = KeypointWeight * Mathf.Clamp01(keypoints.Value.Quality / KeypointFullQuality) * r.Agreement;
                     var centre = Vector3.Lerp(box.BottomCenter, new Vector3(kp.BottomCenter.x, box.BottomCenter.y, kp.BottomCenter.z), w);
                     var kpSize = AlignedTo(kp, r.FrontYaw);
                     size.x = Mathf.Lerp(size.x, kpSize.x, w);
                     size.z = Mathf.Lerp(size.z, kpSize.z, w);
                     // Height: depth (floor-anchored) unless the keypoints see a clearly taller object (thin top rails).
-                    if (kpSize.y > size.y + 0.04f)
+                    if (kpSize.y > size.y + TallerByAtLeast)
                     {
-                        size.y = Mathf.Lerp(size.y, kpSize.y, 0.5f * w / Mathf.Max(1e-3f, KeypointWeight));
+                        size.y = Mathf.Lerp(size.y, kpSize.y, HeightBlendShare * w / Mathf.Max(1e-3f, KeypointWeight));
                     }
 
                     // Heading: depth gives the shape axis, keypoints refine it (they see the front edge directly).
-                    var wy = YawWeight * Mathf.Clamp01(keypoints.Value.Quality / 0.6f) * r.Agreement;
+                    var wy = YawWeight * Mathf.Clamp01(keypoints.Value.Quality / KeypointFullQuality) * r.Agreement;
                     r.FrontYaw += wy * Mathf.DeltaAngle(r.FrontYaw * Mathf.Rad2Deg, kp.Yaw * Mathf.Rad2Deg) * Mathf.Deg2Rad;
                     box = new UprightBox(centre, r.FrontYaw, size);
                 }
@@ -186,15 +209,15 @@ namespace QuestDetect3D
             // Support: bottom on the floor (or the support surface the fitter used).
             r.Support = fit.UsedFloor || float.IsNaN(floorY)
                 ? 1f
-                : Mathf.Clamp01(1f - (Mathf.Abs(box.BottomCenter.y - floorY) - 0.05f) / 0.25f);
+                : Mathf.Clamp01(1f - (Mathf.Abs(box.BottomCenter.y - floorY) - SupportFreeGap) / SupportFalloff);
 
             // Free space: rays aimed at the box's solid core (seat/backrest region) that pass clearly behind the box
             // mean the box claims space the depth sensor sees as empty.
             FreeSpaceCheck(box, cam, depth, ref r);
             var ratio = r.FreeSpaceRays > 0 ? r.FreeSpaceViolations / (float)r.FreeSpaceRays : 0f;
-            r.FreeSpace = r.FreeSpaceRays >= 4 ? Mathf.Clamp01(1f - (ratio - 0.35f) / 0.45f) : 0.7f;
+            r.FreeSpace = r.FreeSpaceRays >= FreeSpaceMinRays ? Mathf.Clamp01(1f - (ratio - FreeSpaceAllowed) / FreeSpaceFalloff) : FreeSpaceUnknown;
 
-            r.Verification = Mathf.Clamp01(0.35f * r.Support + 0.40f * r.FreeSpace + 0.25f * r.Agreement);
+            r.Verification = Mathf.Clamp01(VerifySupportWeight * r.Support + VerifyFreeSpaceWeight * r.FreeSpace + VerifyAgreementWeight * r.Agreement);
             return r;
         }
 
@@ -207,27 +230,27 @@ namespace QuestDetect3D
 
             var right = box.Right;
             var fwd = box.Forward;
-            for (var i = 0; i < 16; i++)
+            for (var i = 0; i < FreeSpaceRays; i++)
             {
                 var a = (float)m_rng.NextDouble() - 0.5f;
                 var b = (float)m_rng.NextDouble() - 0.5f;
-                var h = 0.3f + 0.45f * (float)m_rng.NextDouble();
-                var target = box.BottomCenter + right * (a * 0.5f * box.Size.x) + fwd * (b * 0.5f * box.Size.z) + Vector3.up * (h * box.Size.y);
+                var h = FreeSpaceHeightLow + FreeSpaceHeightSpan * (float)m_rng.NextDouble();
+                var target = box.BottomCenter + right * (a * FreeSpaceCoreShare * box.Size.x) + fwd * (b * FreeSpaceCoreShare * box.Size.z) + Vector3.up * (h * box.Size.y);
                 var dir = target - cam.Position;
                 var dist = dir.magnitude;
-                if (dist < 0.3f || !cam.WorldToViewport(target, out var vp) || vp.x < 0f || vp.x > 1f || vp.y < 0f || vp.y > 1f)
+                if (dist < FreeSpaceMinDistance || !cam.WorldToViewport(target, out var vp) || vp.x < 0f || vp.x > 1f || vp.y < 0f || vp.y > 1f)
                 {
                     continue;
                 }
 
-                if (!depth.Raycast(new Ray(cam.Position, dir / dist), dist + 3f, out var hit, out _))
+                if (!depth.Raycast(new Ray(cam.Position, dir / dist), dist + FreeSpaceRayBeyond, out var hit, out _))
                 {
                     continue;
                 }
 
                 r.FreeSpaceRays++;
                 // Behind the whole box along this ray → the ray crossed the box without hitting anything.
-                var exit = dist + 0.5f * Mathf.Max(box.Size.x, box.Size.z) + 0.10f;
+                var exit = dist + 0.5f * Mathf.Max(box.Size.x, box.Size.z) + FreeSpaceBehindMargin;
                 if (Vector3.Distance(cam.Position, hit) > exit)
                 {
                     r.FreeSpaceViolations++;

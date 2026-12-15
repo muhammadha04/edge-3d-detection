@@ -23,6 +23,8 @@ namespace QuestDetect3D
         public const float Voxel = 0.02f;
         private const float Cell = 0.25f;
         public int Capacity = 80000;
+        /// <summary>Points kept: at least this far above the floor and within this range of the camera (m).</summary>
+        public const float AboveFloor = 0.04f, MaxRange = 5f;
 
         private readonly List<Vector3> m_points = new List<Vector3>();
         private readonly List<Vector3> m_sources = new List<Vector3>();
@@ -50,7 +52,7 @@ namespace QuestDetect3D
             for (var i = 0; i < hits.Count && m_points.Count < Capacity; i++)
             {
                 var p = hits[i];
-                if (p.y < floorY + 0.04f || (p - cameraPosition).sqrMagnitude > 25f)
+                if (p.y < floorY + AboveFloor || (p - cameraPosition).sqrMagnitude > MaxRange * MaxRange)
                 {
                     continue;
                 }
@@ -73,24 +75,48 @@ namespace QuestDetect3D
             }
         }
 
-        /// <summary>Indices of stored points whose (x, z) lies within the axis-aligned square around centre (ascending = oldest first).</summary>
-        public void Query(Vector3 centre, float radius, List<int> result)
+        /// <summary>
+        /// Indices (age order = index order) of stored points in the cells overlapping the square around centre,
+        /// every stride-th one so that at most about maxCount are returned. Returns the stride used.
+        /// </summary>
+        public int Query(Vector3 centre, float radius, List<int> result, int maxCount)
         {
             result.Clear();
             int x0 = Mathf.FloorToInt((centre.x - radius) / Cell), x1 = Mathf.FloorToInt((centre.x + radius) / Cell);
             int z0 = Mathf.FloorToInt((centre.z - radius) / Cell), z1 = Mathf.FloorToInt((centre.z + radius) / Cell);
+            var total = 0;
             for (var x = x0; x <= x1; x++)
             {
                 for (var z = z0; z <= z1; z++)
                 {
                     if (m_cells.TryGetValue(Key(x, 0, z), out var list))
                     {
-                        result.AddRange(list);
+                        total += list.Count;
                     }
                 }
             }
 
-            result.Sort();
+            var stride = Mathf.Max(1, (total + maxCount - 1) / maxCount);
+            var n = 0;
+            for (var x = x0; x <= x1; x++)
+            {
+                for (var z = z0; z <= z1; z++)
+                {
+                    if (!m_cells.TryGetValue(Key(x, 0, z), out var list))
+                    {
+                        continue;
+                    }
+
+                    for (var k = (stride - n % stride) % stride; k < list.Count; k += stride)
+                    {
+                        result.Add(list[k]);
+                    }
+
+                    n += list.Count;
+                }
+            }
+
+            return stride;
         }
 
         public Vector3 Point(int i) => m_points[i];
@@ -119,10 +145,11 @@ namespace QuestDetect3D
         public string Weakest;       // signal that pulls the score down most (null when none pulls by > 0.03)
         public PlacementSignals Signals;
 
-        public string FitWord => !Signals.Valid ? "measuring fit" : FitPart >= 0f ? "good fit" : FitPart >= -0.1f ? "fair fit" : "poor fit";
+        public string FitWord => !Signals.Valid ? "measuring fit" : FitPart >= 0f ? "good fit" : FitPart >= PlacementConfidence.FairFitPart ? "fair fit" : "poor fit";
 
         public string SeenWord => !Signals.Valid ? "" :
-            Signals.ViewSpreadDeg < 25f ? "seen from one side" : Signals.ViewSpreadDeg < 90f ? "seen from 2 sides" : "seen all round";
+            Signals.ViewSpreadDeg < PlacementConfidence.OneSideDeg ? "seen from one side" :
+            Signals.ViewSpreadDeg < PlacementConfidence.TwoSidesDeg ? "seen from 2 sides" : "seen all round";
     }
 
     public static class PlacementConfidence
@@ -130,6 +157,23 @@ namespace QuestDetect3D
         public const float SmoothingSec = 1.3f;
         private const float NearMargin = 0.35f, InsideMargin = 0.03f, ShellMargin = 0.25f;
         private const int MinPoints = 30;
+        /// <summary>At most this many candidate points are examined per box (stride sample): keeps one update well under 1 ms.</summary>
+        public const int MaxSamples = 1500;
+        // ---- Tuning constants (promoted from inline numbers 2026-12-08; values unchanged). See Docs/params.
+        /// <summary>Extra query radius (m) beyond the near margin.</summary>
+        private const float QueryExtraMargin = 0.05f;
+        /// <summary>Minimum sampled near points; minimum points for each extent / centre / top statistic.</summary>
+        private const int MinSampledPoints = 10, MinPointsPerStat = 20;
+        /// <summary>Robust extent percentiles (also the view-spread percentile) and the chair-top percentile.</summary>
+        private const float PctLow = 5f, PctHigh = 95f, TopPct = 98f;
+        /// <summary>Smallest box size used in ratios (m).</summary>
+        private const float MinSize = 0.05f;
+        /// <summary>A signal is named as "weakest" only if it pulls the score down by more than this.</summary>
+        private const float WeakestMinPull = 0.03f;
+        /// <summary>Presence check (ego misses): a depth hit within this of the box (m) means the chair is still there.</summary>
+        public const float PresenceMargin = 0.08f;
+        /// <summary>Label words: fit part thresholds (good ≥ 0, fair ≥ this) and view-spread thresholds for 1 / 2 sides (deg).</summary>
+        public const float FairFitPart = -0.1f, OneSideDeg = 25f, TwoSidesDeg = 90f;
 
         public const float Base = 0.4484f;
         private static readonly float[] InsideX = { 0.1869f, 0.3044f, 0.3787f, 0.4296f, 0.4624f, 0.4941f, 0.5222f, 0.5453f, 0.5647f, 0.5824f, 0.5974f, 0.6095f, 0.6205f, 0.6319f, 0.6451f, 0.6577f, 0.6681f, 0.6796f, 0.6928f, 0.7058f, 0.7195f, 0.7367f, 0.7543f, 0.7806f, 0.8287f };
@@ -163,19 +207,21 @@ namespace QuestDetect3D
             }
 
             var half = 0.5f * Mathf.Sqrt(box.Size.x * box.Size.x + box.Size.z * box.Size.z);
-            map.Query(box.Center, half + NearMargin + 0.05f, s_idx);
+            var stride = map.Query(box.Center, half + NearMargin + QueryExtraMargin, s_idx, MaxSamples);
             var right = box.Right;
             var fwd = box.Forward;
             var centre = box.Center;
             var top = box.BottomCenter.y + box.Size.y;
             int near = 0, inside = 0, shell = 0;
-            float refAz = float.NaN;
+            var oldest = int.MaxValue;
+            var refAz = 0f;
             s_a.Clear(); s_b.Clear(); s_c.Clear(); s_x.Clear(); s_z.Clear(); s_v.Clear();
             var shellX = s_x;
             var shellZ = s_z;
             var views = s_v;
-            foreach (var i in s_idx)
+            for (var k = 0; k < s_idx.Count; k++)
             {
+                var i = s_idx[k];
                 var p = map.Point(i);
                 var d = p - box.BottomCenter;
                 float lx = Vector3.Dot(d, right), ly = d.y, lz = Vector3.Dot(d, fwd);
@@ -187,12 +233,13 @@ namespace QuestDetect3D
                 near++;
                 var src = map.Source(i);
                 var az = Mathf.Atan2(src.x - centre.x, src.z - centre.z) * Mathf.Rad2Deg;
-                if (float.IsNaN(refAz))
+                views.Add(az); // made relative to the oldest near point's view after the loop
+                if (i < oldest)
                 {
-                    refAz = az; // oldest near point's view = reference
+                    oldest = i;
+                    refAz = az;
                 }
 
-                views.Add(Mathf.Abs(Mathf.DeltaAngle(refAz, az)));
                 if (!In(lx, ly, lz, box.Size, ShellMargin))
                 {
                     continue;
@@ -210,8 +257,8 @@ namespace QuestDetect3D
                 }
             }
 
-            s.Points = near;
-            if (near < MinPoints)
+            s.Points = near * stride; // approximate count of near points
+            if (near * stride < MinPoints || near < MinSampledPoints)
             {
                 return s;
             }
@@ -219,26 +266,33 @@ namespace QuestDetect3D
             s.Valid = true;
             s.Inside = inside / (float)Mathf.Max(1, shell);
             s.Coverage = float.NaN;
-            if (inside >= 20)
+            s_a.Sort(); s_b.Sort(); s_c.Sort(); s_x.Sort(); s_z.Sort();
+            if (inside >= MinPointsPerStat)
             {
-                var cx = (Pct(s_a, 95f) - Pct(s_a, 5f)) / Mathf.Max(0.05f, box.Size.x);
-                var cz = (Pct(s_b, 95f) - Pct(s_b, 5f)) / Mathf.Max(0.05f, box.Size.z);
+                var cx = (Pct(s_a, PctHigh) - Pct(s_a, PctLow)) / Mathf.Max(MinSize, box.Size.x);
+                var cz = (Pct(s_b, PctHigh) - Pct(s_b, PctLow)) / Mathf.Max(MinSize, box.Size.z);
                 s.Coverage = Mathf.Min(1f, Mathf.Min(cx, cz));
             }
 
             s.CentreOffset = float.NaN;
             s.TopGap = float.NaN;
-            if (shell >= 20)
+            if (shell >= MinPointsPerStat)
             {
-                var mx = 0.5f * (Pct(shellX, 5f) + Pct(shellX, 95f));
-                var mz = 0.5f * (Pct(shellZ, 5f) + Pct(shellZ, 95f));
+                var mx = 0.5f * (Pct(shellX, PctLow) + Pct(shellX, PctHigh));
+                var mz = 0.5f * (Pct(shellZ, PctLow) + Pct(shellZ, PctHigh));
                 var dx = mx - centre.x;
                 var dz = mz - centre.z;
-                s.CentreOffset = Mathf.Sqrt(dx * dx + dz * dz) / Mathf.Max(0.05f, Mathf.Sqrt(box.Size.x * box.Size.x + box.Size.z * box.Size.z));
-                s.TopGap = Mathf.Abs(Pct(s_c, 98f) - top);
+                s.CentreOffset = Mathf.Sqrt(dx * dx + dz * dz) / Mathf.Max(MinSize, Mathf.Sqrt(box.Size.x * box.Size.x + box.Size.z * box.Size.z));
+                s.TopGap = Mathf.Abs(Pct(s_c, TopPct) - top);
             }
 
-            s.ViewSpreadDeg = Pct(views, 95f);
+            for (var k = 0; k < views.Count; k++)
+            {
+                views[k] = Mathf.Abs(Mathf.DeltaAngle(refAz, views[k]));
+            }
+
+            views.Sort();
+            s.ViewSpreadDeg = Pct(views, PctHigh);
             return s;
         }
 
@@ -257,13 +311,56 @@ namespace QuestDetect3D
                          + Term(HitsX, HitsF, Mathf.Log(1f + track.Hits), "just found", ref worst, ref r.Weakest)
                          + Term(UncertaintyX, UncertaintyF, track.UncertaintyCm, "unsteady", ref worst, ref r.Weakest);
             r.Score = Mathf.Clamp01(Base + r.FitPart + r.SeenPart);
-            if (worst > -0.03f)
+            if (worst > -WeakestMinPull)
             {
                 r.Weakest = null;
             }
 
             return r;
         }
+
+        public const float MinIntervalSec = 0.25f;
+        public const int MaxTracksPerCall = 3;
+        private static readonly List<TrackedObject> s_due = new List<TrackedObject>();
+
+        /// <summary>
+        /// Re-scores at most MaxTracksPerCall tracks, those not updated for the longest time (each at most every
+        /// MinIntervalSec). Bounds the per-frame cost however many tracks and points there are.
+        /// </summary>
+        public static int UpdateSome(IReadOnlyList<TrackedObject> tracks, ChairPointMap map, Vector3 cameraPosition, float now)
+        {
+            s_due.Clear();
+            foreach (var t in tracks)
+            {
+                if (t.PlacementTime < 0f || now - t.PlacementTime >= MinIntervalSec)
+                {
+                    s_due.Add(t);
+                }
+            }
+
+            s_due.Sort((a, b) => a.PlacementTime.CompareTo(b.PlacementTime));
+            var n = Mathf.Min(MaxTracksPerCall, s_due.Count);
+            for (var i = 0; i < n; i++)
+            {
+                s_due[i].UpdatePlacement(map, cameraPosition, now);
+            }
+
+            return n;
+        }
+
+        /// <summary>Heights (fraction of box height) of the rays used to check that a chair is still physically there.</summary>
+        public static readonly float[] PresenceRayHeights = { 0.5f, 0.3f, 0.7f };
+
+        /// <summary>True when a depth hit lies on/inside the box (grown by margin): something is still at the chair's spot.</summary>
+        public static bool HitInsideBox(in UprightBox box, Vector3 hit, float margin = PresenceMargin)
+        {
+            var d = hit - box.BottomCenter;
+            return In(Vector3.Dot(d, box.Right), d.y, Vector3.Dot(d, box.Forward), box.Size, margin);
+        }
+
+        /// <summary>Ray target at a fraction of the box height above its bottom centre.</summary>
+        public static Vector3 PresenceTarget(in UprightBox box, float heightFraction) =>
+            box.BottomCenter + Vector3.up * (box.Size.y * heightFraction);
 
         /// <summary>Exponential smoothing with a time constant (frame-rate independent).</summary>
         public static float Smooth(float previous, float value, float dt) =>
@@ -308,7 +405,7 @@ namespace QuestDetect3D
         private static bool In(float lx, float ly, float lz, Vector3 size, float m) =>
             Mathf.Abs(lx) <= 0.5f * size.x + m && ly >= -m && ly <= size.y + m && Mathf.Abs(lz) <= 0.5f * size.z + m;
 
-        /// <summary>Percentile with linear interpolation (numpy default). Sorts the list in place.</summary>
+        /// <summary>Percentile with linear interpolation (numpy default) of an already sorted list.</summary>
         private static float Pct(List<float> v, float q)
         {
             if (v.Count == 0)
@@ -316,7 +413,6 @@ namespace QuestDetect3D
                 return float.NaN;
             }
 
-            v.Sort();
             var pos = q / 100f * (v.Count - 1);
             var lo = Mathf.FloorToInt(pos);
             var hi = Mathf.Min(v.Count - 1, lo + 1);

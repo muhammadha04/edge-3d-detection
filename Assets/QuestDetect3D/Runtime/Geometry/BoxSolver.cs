@@ -54,6 +54,16 @@ namespace QuestDetect3D
         private const float BehindPenaltyPx = 300f;
         private const float MinDim = 0.02f;
         private const float SupportPriorPx = 6f;
+        // Promoted from inline numbers 2026-12-08; values unchanged. See Docs/params.
+        /// <summary>Minimum keypoints; support σ floor (m); inlier px floor as a multiple of the Huber floor; LM retries per step.</summary>
+        private const int MinKeypoints = 6, LmAttempts = 6;
+        private const float MinSupportSigma = 0.01f, InlierMinHuberShare = 1.5f;
+        /// <summary>Reject boxes larger than this in any dimension (m).</summary>
+        private const float MaxSize = 4f;
+        /// <summary>Bottom height may move ± (sigmas · support σ + slack) from the measured support (m).</summary>
+        private const float SupportSigmas = 3f, SupportSlack = 0.01f;
+        /// <summary>Shortest usable bottom edge for yaw (m); top-keypoint ray parameter range; floor-ray parameter range (m).</summary>
+        private const float MinEdge = 0.02f, MinTopParam = 0.01f, MaxTopParam = 3f, MinRayParam = 0.05f, MaxRayParam = 10f;
         private const int MaxIterations = 25;
 
         public static BoxFitResult Fit(KeypointDetection det, in CameraModel cam, SupportEstimate support,
@@ -72,7 +82,7 @@ namespace QuestDetect3D
                 return result;
             }
 
-            if (det.ValidKeypointCount < 6)
+            if (det.ValidKeypointCount < MinKeypoints)
             {
                 result.FailReason = "too_few_keypoints";
                 return result;
@@ -87,7 +97,7 @@ namespace QuestDetect3D
             var layout = det.Layout;
             layout.SideHandedness = chi;
             var y0Meas = support.Y;
-            var sigmaY = Mathf.Max(0.01f, support.Sigma);
+            var sigmaY = Mathf.Max(MinSupportSigma, support.Sigma);
 
             var keypointCount = 0;
             for (var i = 0; i < KeypointDetection.KeypointCount; i++)
@@ -110,7 +120,7 @@ namespace QuestDetect3D
 
             var diagonalPx = KeypointDiagonalPx(det, cam);
             var huberPx = Mathf.Max(MinHuberPx, HuberFraction * diagonalPx);
-            var inlierPx = Mathf.Max(1.5f * MinHuberPx, InlierFraction * diagonalPx);
+            var inlierPx = Mathf.Max(InlierMinHuberShare * MinHuberPx, InlierFraction * diagonalPx);
             var errors = new float[KeypointDetection.KeypointCount];
             ComputeErrors(det, layout, cam, theta, errors);
             result.InitialRmsPx = Rms(det, errors);
@@ -184,7 +194,7 @@ namespace QuestDetect3D
                 }
 
                 var improved = false;
-                for (var attempt = 0; attempt < 6; attempt++)
+                for (var attempt = 0; attempt < LmAttempts; attempt++)
                 {
                     if (!SolveDamped(jtj, jtr, lambda, delta))
                     {
@@ -264,7 +274,7 @@ namespace QuestDetect3D
                 result.KeypointsWorld[i] = KeypointWorld(box, layout, i);
             }
 
-            if (box.Size.x > 4f || box.Size.y > 4f || box.Size.z > 4f)
+            if (box.Size.x > MaxSize || box.Size.y > MaxSize || box.Size.z > MaxSize)
             {
                 result.Valid = false;
                 result.FailReason = "implausible_size";
@@ -406,7 +416,7 @@ namespace QuestDetect3D
             t[3] = Mathf.Max(MinDim, t[3]);
             t[4] = Mathf.Max(MinDim, t[4]);
             t[5] = Mathf.Max(MinDim, t[5]);
-            var maxDy = 3f * sigmaY + 0.01f;
+            var maxDy = SupportSigmas * sigmaY + SupportSlack;
             t[6] = Mathf.Clamp(t[6], y0Meas - maxDy, y0Meas + maxDy);
         }
 
@@ -473,7 +483,7 @@ namespace QuestDetect3D
             var bottom = 0.25f * (pts[0, 0] + pts[0, 1] + pts[1, 0] + pts[1, 1]);
 
             float yaw;
-            if (frontVec.magnitude > 0.02f)
+            if (frontVec.magnitude > MinEdge)
             {
                 yaw = Mathf.Atan2(frontVec.x, frontVec.z);
             }
@@ -481,7 +491,7 @@ namespace QuestDetect3D
             {
                 yaw = Mathf.Atan2(det.ModelFrontWorld.x, det.ModelFrontWorld.z);
             }
-            else if (sideVec.magnitude > 0.02f)
+            else if (sideVec.magnitude > MinEdge)
             {
                 // Front is perpendicular to side; sign resolved by the optimiser.
                 yaw = Mathf.Atan2(sideVec.x, sideVec.z) - Mathf.PI * 0.5f;
@@ -493,7 +503,7 @@ namespace QuestDetect3D
             }
 
             var right = new Vector3(Mathf.Cos(yaw), 0f, -Mathf.Sin(yaw));
-            if (sideVec.magnitude > 0.02f)
+            if (sideVec.magnitude > MinEdge)
             {
                 chi = Vector3.Dot(sideVec, right) >= 0f ? 1 : -1;
             }
@@ -526,7 +536,7 @@ namespace QuestDetect3D
                 var fi = layout.FrontSign(i) > 0 ? 1 : 0;
                 var si = layout.SideSign(i) > 0 ? 1 : 0;
                 var ray = cam.ViewportToRay(det.Viewport[i]);
-                if (ClosestParamOnVertical(pts[fi, si], ray, out var t) && t > 0.01f && t < 3f)
+                if (ClosestParamOnVertical(pts[fi, si], ray, out var t) && t > MinTopParam && t < MaxTopParam)
                 {
                     heightSum += t;
                     heightN++;
@@ -539,7 +549,7 @@ namespace QuestDetect3D
                 height = heightSum / heightN;
             }
             else if (det.Has[0] && ClosestParamOnVertical(bottom, cam.ViewportToRay(det.Viewport[0]), out var tc) &&
-                     tc > 0.01f)
+                     tc > MinTopParam)
             {
                 height = 2f * tc;
             }
@@ -562,7 +572,7 @@ namespace QuestDetect3D
             }
 
             var t = (y - ray.origin.y) / dy;
-            if (t < 0.05f || t > 10f)
+            if (t < MinRayParam || t > MaxRayParam)
             {
                 return false;
             }
