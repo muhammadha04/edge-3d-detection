@@ -153,6 +153,24 @@ namespace QuestDetect3D
         private readonly List<Vector3> m_hitNormals = new List<Vector3>(256);
         private readonly List<float> m_range = new List<float>(256);
         private readonly List<int> m_order = new List<int>(256);
+        private readonly List<int> m_hitCell = new List<int>(256);
+        private int[] m_cellPoint = new int[0];
+        private int[] m_parent = new int[0];
+        private float[] m_compScore = new float[0];
+
+        // ---- Object segmentation inside the range cluster (experiment, 2026-12-18). See Docs/params.
+        /// <summary>Split the range cluster along the ray grid: neighbouring rays stay together only if their hits are close.</summary>
+        public static bool GridSplit = false;
+        /// <summary>Grid split: neighbours link if their 3-D distance &lt; max(min, rel · expected ray spacing at that range).</summary>
+        public static float GridLinkMin = 0.05f, GridLinkRel = 2.5f;
+        /// <summary>Grid split: the kept component must hold at least this share of the cluster, else the cluster is kept whole.</summary>
+        public const float GridMinKeepShare = 0.25f;
+        /// <summary>Exclusion: another chair counts as this box's target (not excluded) when its centre projects into this middle share of the box width.</summary>
+        public const float ExcludeCentreShare = 0.5f;
+        /// <summary>Exclusion: points within this margin (m) inside another chair's box are dropped.</summary>
+        public const float ExcludeMargin = 0.0f;
+        /// <summary>Diagnostics: points removed by segmentation in the last fit (grid split, exclusion).</summary>
+        public int LastGridRemoved, LastExcludeRemoved;
         private readonly List<float> m_tmp = new List<float>(256);
         private readonly List<float> m_tmp2 = new List<float>(256);
         private readonly float[] m_areaCurve = new float[YawSteps];
@@ -167,7 +185,158 @@ namespace QuestDetect3D
         public float NoiseAt(float z) => NoiseA + NoiseB * z * z;
 
         /// <summary>All depth hits of the last Fit call's ray grid (valid when that result has Hits &gt; 0).</summary>
+        private int Find(int a)
+        {
+            while (m_parent[a] != a)
+            {
+                m_parent[a] = m_parent[m_parent[a]];
+                a = m_parent[a];
+            }
+
+            return a;
+        }
+
+        /// <summary>Keeps the part of the range cluster that belongs to the box's object: drops points inside other known chairs (exclusion),
+        /// then splits along the ray grid and keeps the component nearest the box centre (grid split).</summary>
+        private void Segment(int[] idx, int start, int end, Rect viewport, in CameraModel cam, IReadOnlyList<UprightBox> exclude,
+            List<Vector3> pts, ref DepthFitResult r)
+        {
+            LastGridRemoved = LastExcludeRemoved = 0;
+            var n = Grid * Grid;
+            if (m_cellPoint.Length != n)
+            {
+                m_cellPoint = new int[n];
+                m_parent = new int[n];
+                m_compScore = new float[n];
+            }
+
+            for (var c = 0; c < n; c++)
+            {
+                m_cellPoint[c] = -1;
+            }
+
+            // exclusion: boxes of other chairs whose centre is not in the middle of this 2D box
+            for (var k = start; k < end; k++)
+            {
+                var h = m_order[idx[k]];
+                var p = m_hits[h];
+                if (exclude != null && InsideOther(p, viewport, cam, exclude))
+                {
+                    LastExcludeRemoved++;
+                    continue;
+                }
+
+                m_cellPoint[m_hitCell[h]] = h;
+            }
+
+            var kept = end - start - LastExcludeRemoved;
+            if (!GridSplit || kept < MinPoints)
+            {
+                for (var c = 0; c < n; c++)
+                {
+                    if (m_cellPoint[c] >= 0) pts.Add(m_hits[m_cellPoint[c]]);
+                }
+
+                return;
+            }
+
+            // expected spacing between neighbouring rays at 1 m: angle between two adjacent cell centres
+            var a0 = cam.ViewportToRay(viewport.center).direction;
+            var a1 = cam.ViewportToRay(viewport.center + new Vector2(viewport.width * (1f - 2f * Inset) / Grid, 0f)).direction;
+            var spacingPerM = Vector3.Angle(a0, a1) * Mathf.Deg2Rad;
+            for (var c = 0; c < n; c++)
+            {
+                m_parent[c] = c;
+            }
+
+            for (var i = 0; i < Grid; i++)
+            {
+                for (var j = 0; j < Grid; j++)
+                {
+                    var c = i * Grid + j;
+                    var hc = m_cellPoint[c];
+                    if (hc < 0) continue;
+                    var pc = m_hits[hc];
+                    var range = Vector3.Distance(cam.Position, pc);
+                    var link = Mathf.Max(GridLinkMin, GridLinkRel * spacingPerM * range);
+                    // right, down, and both diagonals forward: each pair is visited once
+                    for (var d = 0; d < 4; d++)
+                    {
+                        var ni = i + (d == 0 ? 1 : d == 1 ? 0 : 1);
+                        var nj = j + (d == 0 ? 0 : d == 1 ? 1 : d == 2 ? 1 : -1);
+                        if (ni >= Grid || nj < 0 || nj >= Grid) continue;
+                        var hn = m_cellPoint[ni * Grid + nj];
+                        if (hn < 0) continue;
+                        if ((m_hits[hn] - pc).sqrMagnitude < link * link)
+                        {
+                            m_parent[Find(c)] = Find(ni * Grid + nj);
+                        }
+                    }
+                }
+            }
+
+            // score: points weighted toward the centre column of the box, so the object YOLO is centred on wins
+            for (var c = 0; c < n; c++)
+            {
+                m_compScore[c] = 0f;
+            }
+
+            var mid = (Grid - 1) * 0.5f;
+            for (var c = 0; c < n; c++)
+            {
+                if (m_cellPoint[c] < 0) continue;
+                var col = c / Grid;
+                m_compScore[Find(c)] += 1f - 0.5f * Mathf.Abs(col - mid) / Mathf.Max(1f, mid);
+            }
+
+            var best = -1;
+            for (var c = 0; c < n; c++)
+            {
+                if (m_compScore[c] > 0f && (best < 0 || m_compScore[c] > m_compScore[best])) best = c;
+            }
+
+            var count = 0;
+            for (var c = 0; c < n; c++)
+            {
+                if (m_cellPoint[c] >= 0 && Find(c) == best) count++;
+            }
+
+            var keepAll = count < Mathf.Max(MinPoints, GridMinKeepShare * kept);
+            for (var c = 0; c < n; c++)
+            {
+                if (m_cellPoint[c] < 0) continue;
+                if (keepAll || Find(c) == best) pts.Add(m_hits[m_cellPoint[c]]);
+                else LastGridRemoved++;
+            }
+        }
+
+        private static bool InsideOther(Vector3 p, Rect viewport, in CameraModel cam, IReadOnlyList<UprightBox> exclude)
+        {
+            for (var b = 0; b < exclude.Count; b++)
+            {
+                var box = exclude[b];
+                if (cam.WorldToViewport(box.Center, out var vc) &&
+                    Mathf.Abs(vc.x - viewport.center.x) < 0.5f * ExcludeCentreShare * viewport.width &&
+                    vc.y > viewport.yMin && vc.y < viewport.yMax)
+                {
+                    continue; // probably this box's own object
+                }
+
+                var local = Quaternion.Inverse(box.Rotation) * (p - box.BottomCenter);
+                if (Mathf.Abs(local.x) < 0.5f * box.Size.x - ExcludeMargin && Mathf.Abs(local.z) < 0.5f * box.Size.z - ExcludeMargin &&
+                    local.y > 0f && local.y < box.Size.y)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         public IReadOnlyList<Vector3> LastHits => m_hits;
+        /// <summary>Diagnostics: the object points the last fit used (after range clustering and wall rejection).</summary>
+        public IReadOnlyList<Vector3> LastObjectPoints => m_objectPoints;
+        private readonly List<Vector3> m_objectPoints = new List<Vector3>(256);
 
         /// <param name="floorY">Floor height from the floor model, or NaN when unknown.</param>
         /// <param name="objectPoints">Optional output: the object's depth points (for the debug overlay).</param>
@@ -177,7 +346,8 @@ namespace QuestDetect3D
             in CategoryInfo info,
             IDepthRaycaster depth,
             float floorY,
-            List<Vector3> objectPoints = null)
+            List<Vector3> objectPoints = null,
+            IReadOnlyList<UprightBox> exclude = null)
         {
             var r = new DepthFitResult();
             objectPoints?.Clear();
@@ -190,6 +360,7 @@ namespace QuestDetect3D
             // ---- 1. rays
             m_hits.Clear();
             m_hitNormals.Clear();
+            m_hitCell.Clear();
             for (var i = 0; i < Grid; i++)
             {
                 for (var j = 0; j < Grid; j++)
@@ -201,6 +372,7 @@ namespace QuestDetect3D
                     {
                         m_hits.Add(p);
                         m_hitNormals.Add(n);
+                        m_hitCell.Add(i * Grid + j);
                     }
                 }
             }
@@ -290,9 +462,16 @@ namespace QuestDetect3D
             }
 
             var pts = new List<Vector3>(chosenEnd - chosenStart);
-            for (var k = chosenStart; k < chosenEnd; k++)
+            if (GridSplit || exclude != null)
             {
-                pts.Add(m_hits[m_order[idx[k]]]);
+                Segment(idx, chosenStart, chosenEnd, viewport, cam, exclude, pts, ref r);
+            }
+            else
+            {
+                for (var k = chosenStart; k < chosenEnd; k++)
+                {
+                    pts.Add(m_hits[m_order[idx[k]]]);
+                }
             }
 
             // ---- 3b. wall rejection
@@ -312,6 +491,8 @@ namespace QuestDetect3D
                 pts = kept;
             }
 
+            m_objectPoints.Clear();
+            m_objectPoints.AddRange(pts);
             r.ObjectPoints = pts.Count;
             r.ClusterFraction = pts.Count / (float)m_order.Count;
             if (pts.Count < MinPoints)

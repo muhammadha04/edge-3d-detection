@@ -33,7 +33,7 @@ JSON_DLL="$(ls "$ROOT"/Library/PackageCache/com.unity.nuget.newtonsoft-json@*/Ru
 cp -f "$JSON_DLL" "$OUTDIR/"
 
 REFS=(-r:"$(P "$OUTDIR/Newtonsoft.Json.dll")")
-[ -z "$NETSTD" ] && NETSTD=""
+[ -z "$NETSTD" ] && [ -f /usr/lib/mono/4.5/Facades/netstandard.dll ] && NETSTD=/usr/lib/mono/4.5/Facades/netstandard.dll
 if [ -n "$NETSTD" ]; then REFS+=(-r:"$(P "$NETSTD")"); fi
 
 # Pure sources shared by the tests and the replay (no UnityEngine).

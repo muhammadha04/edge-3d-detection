@@ -37,6 +37,12 @@ public static class ReplayRunner
         var hybrid = mode == "hybrid" || (mode == "auto" && Path.GetFileName(detPath).Contains("hybrid"));
         TrackedObject.EgoFusion = Array.IndexOf(args, "--ego-fusion") >= 0;
         PresenceCheck = Array.IndexOf(args, "--no-presence") < 0;
+        DepthBoxFitter.GridSplit = Array.IndexOf(args, "--grid-split") >= 0;
+        DepthBoxFitter.GridLinkMin = float.Parse(Arg(args, "--grid-link-min", "0.05"), System.Globalization.CultureInfo.InvariantCulture);
+        DepthBoxFitter.GridLinkRel = float.Parse(Arg(args, "--grid-link-rel", "2.5"), System.Globalization.CultureInfo.InvariantCulture);
+        excludeOn = Array.IndexOf(args, "--exclude-known") >= 0;
+        var dumpPath = Arg(args, "--dump-points", "");
+        pointDump = dumpPath.Length > 0 ? new StreamWriter(dumpPath) : null;
         var rb = Arg(args, "--ray-bias", "0,0").Split(',');
         TrackedObject.RayBiasSlope = float.Parse(rb[0], System.Globalization.CultureInfo.InvariantCulture);
         TrackedObject.RayBiasOffset = float.Parse(rb[1], System.Globalization.CultureInfo.InvariantCulture);
@@ -149,6 +155,8 @@ public static class ReplayRunner
                 }
                 var fits = new List<DetectorFit>();
                 var observations = new List<BoxObservation>();
+                excludeBoxes.Clear();
+                if (excludeOn) foreach (var tr in tracker.Tracks) if (tr.State == TrackState.Confirmed && tr.Category == ObjectCategory.Chair) excludeBoxes.Add(tr.Estimate);
                 foreach (JObject d in line["detections"])
                 {
                     if (!Enum.TryParse<ObjectCategory>(d["category"]?.ToString(), out var category))
@@ -236,7 +244,17 @@ public static class ReplayRunner
                         Viewport = Rect.MinMaxRect((float)vp[0], (float)vp[1], (float)vp[2], (float)vp[3]),
                     };
                     var info = Categories.Get(category);
-                    var fit = raycaster.IsAvailable ? fitter.Fit(det.Viewport, cam, info, raycaster, floorY) : new DepthFitResult { FailReason = "no depth" };
+                    var fitSw = System.Diagnostics.Stopwatch.StartNew();
+                    var fit = raycaster.IsAvailable ? fitter.Fit(det.Viewport, cam, info, raycaster, floorY, null, excludeOn ? excludeBoxes : null) : new DepthFitResult { FailReason = "no depth" };
+                    fitTicks += fitSw.ElapsedTicks; nTimed++;
+                    gridRemoved += fitter.LastGridRemoved; exclRemoved += fitter.LastExcludeRemoved;
+                    if (pointDump != null && fit.Valid)
+                    {
+                        var sb = new System.Text.StringBuilder();
+                        foreach (var dp in fitter.LastObjectPoints) sb.Append($"[{dp.x:F3},{dp.y:F3},{dp.z:F3}],");
+                        pointDump.WriteLine($"{{\"frame_id\":{fid},\"viewport\":[{det.Viewport.xMin:F4},{det.Viewport.yMin:F4},{det.Viewport.xMax:F4},{det.Viewport.yMax:F4}],\"points\":[{sb.ToString().TrimEnd(',')}]}}");
+                    }
+
                     if (det.Category == ObjectCategory.Chair && fit.Hits > 0)
                     {
                         pointMap.AddFrame(fitter.LastHits, cam.Position, floorY);
@@ -306,6 +324,8 @@ public static class ReplayRunner
             Console.WriteLine($"hybrid: {nHybridKp}/{nFits} depth fits had keypoints in the box, {nHybridFront} gave the front, mean verification {(nFits > 0 ? sumV / nFits : 0):F2}");
         }
 
+        pointDump?.Dispose();
+        Console.WriteLine($"fit cost: {fitTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / Math.Max(1, nTimed):F3} ms per fit (n={nTimed}); removed by grid split {gridRemoved}, by exclusion {exclRemoved}");
         Console.WriteLine($"replay {source}: {nFrames} frames, {nFits + nKpFits} fits ({nKpFits} keypoint), {nFail + nKpFail} failed fits, {noDepth} frames without depth, " +
                           $"{tracker.Tracks.Count} tracks, {raycaster.Rays} rays, {(DateTime.UtcNow - t0).TotalSeconds:F1} s -> {outPath}");
         return 0;
@@ -313,6 +333,11 @@ public static class ReplayRunner
 
     /// <summary>Same rule as Detect3DApp.IsExpectedVisible (missing a visible track counts against it).</summary>
     private static bool PresenceCheck = true;
+
+    private static bool excludeOn;
+    private static readonly List<UprightBox> excludeBoxes = new List<UprightBox>();
+    private static long fitTicks, nTimed, gridRemoved, exclRemoved;
+    private static StreamWriter pointDump;
 
     private static bool ExpectedVisible(TrackedObject track, CameraModel cam, IDepthRaycaster depth)
     {
