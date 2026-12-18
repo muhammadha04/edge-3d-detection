@@ -34,6 +34,8 @@ namespace QuestDetect3D
         [SerializeField] private EnvironmentRaycastManager m_raycast;
         [SerializeField] private ObjectronDetector m_detector;
         [SerializeField] private ModelAsset m_yoloModel;
+        /// <summary>YOLO11n-seg (boxes + masks), used by the "Depth points: Mask" options.</summary>
+        [SerializeField] private ModelAsset m_yoloSegModel;
         [SerializeField] private TextAsset m_yoloLabels;
         [SerializeField] private Shader m_overlayShader;
         [SerializeField] private bool m_useSpatialAnchors = true;
@@ -60,6 +62,7 @@ namespace QuestDetect3D
         private const float LocalSupportSigma = 0.03f;
         /// <summary>Diagnostics: FPS EMA weight per frame; per-frame decay of the shown placement-cost peak.</summary>
         private const float FpsSmoothing = 0.05f, PlacementMsDecay = 0.95f;
+        private int m_maskFits, m_framesProcessedFits;
         /// <summary>Hybrid scheduling: YOLO targets older than this are stale (s); crops per target before moving on.</summary>
         private const float HybridTargetsMaxAge = 0.4f;
         private const int HybridDwellCrops = 3;
@@ -163,9 +166,9 @@ namespace QuestDetect3D
             }
 
             m_depth = new EnvironmentDepthRaycaster(m_raycast);
-            if (m_yoloModel != null)
+            if (YoloModelFor(m_settings) != null)
             {
-                m_yolo = new YoloDetector(m_yoloModel, m_yoloLabels);
+                m_yolo = new YoloDetector(YoloModelFor(m_settings), m_yoloLabels);
                 m_yoloInit = StartCoroutine(m_yolo.Initialize(ToBackend(m_settings.Backend)));
             }
             else
@@ -196,6 +199,21 @@ namespace QuestDetect3D
                      $"c=({intrinsics.PrincipalPoint.x:F1},{intrinsics.PrincipalPoint.y:F1}) " +
                      $"sensor={intrinsics.SensorResolution.x}x{intrinsics.SensorResolution.y}");
         }
+
+        /// <summary>The segmentation model when a Mask option is chosen (falls back to the box model if it is missing).</summary>
+        /// <summary>Disposes the old detector once its in-flight inference (GPU readback) has finished, then warms up the new one.</summary>
+        private static IEnumerator SwapDetector(YoloDetector previous, YoloDetector next, BackendType backend)
+        {
+            while (previous.IsBusy)
+            {
+                yield return null;
+            }
+
+            previous.Dispose();
+            yield return next.Initialize(backend);
+        }
+
+        private ModelAsset YoloModelFor(AppSettings s) => s.UseMasks && m_yoloSegModel != null ? m_yoloSegModel : m_yoloModel;
 
         private static BackendType ToBackend(InferenceBackend b) => b == InferenceBackend.Cpu ? BackendType.CPU : BackendType.GPUCompute;
 
@@ -264,7 +282,20 @@ namespace QuestDetect3D
                 return;
             }
 
-            if (m_yolo != null && UseYolo && m_yolo.Backend != ToBackend(m_settings.Backend))
+            var wantSeg = m_settings.UseMasks && m_yoloSegModel != null;
+            if (m_yolo != null && m_yolo.HasMasks != wantSeg)
+            {
+                // Depth-points option changed the model: rebuild the worker (warm-up takes a few seconds; HUD shows it).
+                if (m_yoloInit != null)
+                {
+                    StopCoroutine(m_yoloInit);
+                }
+
+                var previous = m_yolo;
+                m_yolo = new YoloDetector(YoloModelFor(m_settings), m_yoloLabels);
+                m_yoloInit = StartCoroutine(SwapDetector(previous, m_yolo, ToBackend(m_settings.Backend)));
+            }
+            else if (m_yolo != null && UseYolo && m_yolo.Backend != ToBackend(m_settings.Backend))
             {
                 if (m_yoloInit != null)
                 {
@@ -280,11 +311,21 @@ namespace QuestDetect3D
             m_kpEvidence.Clear();
             m_hybridCrops = m_hybridKeypoints = m_hybridFronts = 0;
             m_backrest.Clear();
+            m_maskFits = m_framesProcessedFits = 0;
             m_debug.Enabled = m_settings.ShowScan; // scan mode shows the cyan fitted keypoints
             m_debug.Clear();
             m_hud.SetVisible(m_hudVisible);
             TrackedObject.EgoFusion = m_settings.EgoTracking;
-            Log.Info($"session_start {m_settings}");
+            DepthBoxFitter.MaskMode = m_settings.Points == DepthPoints.MaskAim ? MaskUse.Aim
+                : m_settings.Points == DepthPoints.MaskFilter ? MaskUse.Filter : MaskUse.Off;
+            DepthBoxFitter.MaskDepthWindow = m_settings.Points == DepthPoints.MaskAim ? DepthBoxFitter.MaskAimDepthWindow : 0f;
+            if (m_yolo != null)
+            {
+                m_yolo.WantMasks = DepthBoxFitter.MaskMode != MaskUse.Off;
+            }
+
+            Log.Info($"session_start {m_settings} mask_mode={DepthBoxFitter.MaskMode} mask_window={DepthBoxFitter.MaskDepthWindow:F2} " +
+                     $"seg_model={(m_yoloSegModel != null ? "yes" : "missing")}");
         }
 
         private void EnterAnnotate()
@@ -544,7 +585,13 @@ namespace QuestDetect3D
             foreach (var det in frame.Detections)
             {
                 var info = Categories.Get(det.Category);
-                var fit = m_fitter.Fit(det.Viewport, cam, info, m_depth, floorY, m_debug.Enabled ? m_fitPoints : null);
+                var fit = m_fitter.Fit(det.Viewport, cam, info, m_depth, floorY, m_debug.Enabled ? m_fitPoints : null, null, det.Mask);
+                m_framesProcessedFits++;
+                if (m_fitter.LastMaskUsed)
+                {
+                    m_maskFits++;
+                }
+
                 if (det.Category == ObjectCategory.Chair && fit.Hits > 0)
                 {
                     m_pointMap.AddFrame(m_fitter.LastHits, cam.Position, floorY);
@@ -652,7 +699,8 @@ namespace QuestDetect3D
             }
 
             Log.Info($"placement_perf map={m_pointMap.Count} tracks={m_tracker.Tracks.Count} peak_ms={m_placementMs:F2} fps={m_fps:F0} " +
-                     $"misses_excused={m_missesExcused}");
+                     $"misses_excused={m_missesExcused} mask_mode={DepthBoxFitter.MaskMode} mask_fits={m_maskFits}/{m_framesProcessedFits} " +
+                     $"mask_ms={(m_yolo != null ? m_yolo.LastMaskMs : 0f):F2} yolo_ms={(m_yolo != null ? m_yolo.LastInferenceMs : 0f):F0}");
         }
 
         // ------------------------------------------------------------------ hybrid: Objectron inside YOLO boxes
@@ -1025,7 +1073,8 @@ namespace QuestDetect3D
                 m_hudText.Append(m_yolo == null
                     ? "YOLO model missing\n"
                     : m_yolo.IsReady
-                        ? $"YOLO11n {m_yolo.InferenceHz:F1} Hz · {m_yolo.LastInferenceMs:F0} ms · {(m_yolo.Backend == BackendType.CPU ? "CPU" : "GPU")}\n"
+                        ? $"{m_yolo.ShortName} {m_yolo.InferenceHz:F1} Hz · {m_yolo.LastInferenceMs:F0} ms · {(m_yolo.Backend == BackendType.CPU ? "CPU" : "GPU")}" +
+                          (m_yolo.HasMasks ? $" · masks {m_yolo.LastMaskMs:F1} ms, {DepthBoxFitter.MaskMode} ({m_maskFits}/{m_framesProcessedFits} fits)\n" : " · box rays\n")
                         : $"YOLO: {m_yolo.Status}\n");
                 if (UseHybrid)
                 {

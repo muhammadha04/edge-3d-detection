@@ -17,6 +17,8 @@ namespace QuestDetect3D
         public CameraModel Camera;
         public float CaptureRealtime;
         public float InferenceMs;
+        /// <summary>CPU time spent building masks for this frame (segmentation model only).</summary>
+        public float MaskMs;
         public int LayerFrames;
         public readonly List<Detection2D> Detections = new List<Detection2D>();
     }
@@ -41,13 +43,20 @@ namespace QuestDetect3D
             m_labels = labels != null
                 ? labels.text.Replace("\r", "").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries)
                 : Array.Empty<string>();
+            HasMasks = m_model.outputs.Count >= 5;
             Status = "loaded";
-            Log.Info($"yolo_model input={InputSize.x}x{InputSize.y} outputs={m_model.outputs.Count} labels={m_labels.Length}");
+            Log.Info($"yolo_model input={InputSize.x}x{InputSize.y} outputs={m_model.outputs.Count} masks={HasMasks} labels={m_labels.Length}");
         }
 
         public Vector2Int InputSize { get; }
         public IReadOnlyList<string> Labels => m_labels;
-        public string ModelName => "YOLO11n@320 (Inference Engine)";
+        public string ModelName => HasMasks ? "YOLO11n-seg@320 (Inference Engine)" : "YOLO11n@320 (Inference Engine)";
+        public string ShortName => HasMasks ? "YOLO11n-seg" : "YOLO11n";
+        /// <summary>The model also outputs mask coefficients + prototypes (YOLO-seg).</summary>
+        public bool HasMasks { get; }
+        /// <summary>Build masks for the kept boxes (only when the fitter will use them).</summary>
+        public bool WantMasks { get; set; } = true;
+        public float LastMaskMs { get; private set; }
         public bool IsReady { get; private set; }
         public bool IsBusy { get; private set; }
         public string Status { get; private set; }
@@ -125,11 +134,15 @@ namespace QuestDetect3D
                     m_worker.Schedule(input);
                 }
 
-                // Request all three readbacks together and wait once (was three sequential waits).
+                // Request all readbacks together and wait once (was three sequential waits).
                 var boxesAwaiter = (m_worker.PeekOutput(0) as Tensor<float>).ReadbackAndCloneAsync().GetAwaiter();
                 var classesAwaiter = (m_worker.PeekOutput(1) as Tensor<int>).ReadbackAndCloneAsync().GetAwaiter();
                 var scoresAwaiter = (m_worker.PeekOutput(2) as Tensor<float>).ReadbackAndCloneAsync().GetAwaiter();
-                while (!boxesAwaiter.IsCompleted || !classesAwaiter.IsCompleted || !scoresAwaiter.IsCompleted)
+                var masks = HasMasks && WantMasks;
+                var coeffAwaiter = masks ? (m_worker.PeekOutput(3) as Tensor<float>).ReadbackAndCloneAsync().GetAwaiter() : default;
+                var protoAwaiter = masks ? (m_worker.PeekOutput(4) as Tensor<float>).ReadbackAndCloneAsync().GetAwaiter() : default;
+                while (!boxesAwaiter.IsCompleted || !classesAwaiter.IsCompleted || !scoresAwaiter.IsCompleted ||
+                       (masks && (!coeffAwaiter.IsCompleted || !protoAwaiter.IsCompleted)))
                 {
                     frame.LayerFrames++;
                     yield return null;
@@ -142,6 +155,29 @@ namespace QuestDetect3D
                     var count = Mathf.Min(scores.shape[0], Mathf.Min(classes.shape[0], boxes.shape[0]));
                     YoloDecode.Decode(boxes.DownloadToArray(), classes.DownloadToArray(), scores.DownloadToArray(),
                         count, InputSize, m_labels, ScoreThreshold, IouThreshold, frame.Detections);
+                }
+
+                if (masks)
+                {
+                    using (var coeffs = coeffAwaiter.GetResult())
+                    using (var protos = protoAwaiter.GetResult())
+                    {
+                        var tm = Time.realtimeSinceStartup;
+                        var c = coeffs.DownloadToArray();
+                        var p = protos.DownloadToArray();
+                        var channels = coeffs.shape[1];
+                        var ph = protos.shape[protos.shape.rank - 2];
+                        var pw = protos.shape[protos.shape.rank - 1];
+                        foreach (var det in frame.Detections)
+                        {
+                            if (det.Anchor >= 0 && det.Category == ObjectCategory.Chair)
+                            {
+                                det.Mask = YoloSegDecode.MaskFor(det.Viewport, det.Anchor, c, p, channels, pw, ph);
+                            }
+                        }
+
+                        LastMaskMs = frame.MaskMs = (Time.realtimeSinceStartup - tm) * 1000f;
+                    }
                 }
 
                 var now = Time.realtimeSinceStartup;

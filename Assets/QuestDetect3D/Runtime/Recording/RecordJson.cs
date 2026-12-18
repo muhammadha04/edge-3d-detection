@@ -65,6 +65,11 @@ namespace QuestDetect3D.Recording
                     ["score"] = System.Math.Round(d.Score, 4),
                     ["viewport"] = new JArray(R(d.Viewport.xMin), R(d.Viewport.yMin), R(d.Viewport.xMax), R(d.Viewport.yMax)),
                 };
+                if (d.Mask != null)
+                {
+                    o["mask"] = new JObject { ["w"] = d.Mask.W, ["h"] = d.Mask.H, ["bits"] = d.Mask.ToHex(), ["fill"] = R(d.Mask.Fill) };
+                }
+
                 var fit = new JObject { ["valid"] = df.Fit.Valid };
                 if (df.Fit.Valid)
                 {

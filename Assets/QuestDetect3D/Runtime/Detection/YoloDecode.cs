@@ -20,6 +20,10 @@ namespace QuestDetect3D
         public float Score;
         /// <summary>Box in viewport coordinates of the camera image (origin bottom-left, 0..1).</summary>
         public Rect Viewport;
+        /// <summary>Index of the model anchor this box came from (used to look up its mask coefficients).</summary>
+        public int Anchor = -1;
+        /// <summary>Object mask over the box (segmentation model only; null with the box-only model).</summary>
+        public SegMask Mask;
 
         public override string ToString() =>
             $"{Label}({Category}) {Score:F2} vp=[{Viewport.xMin:F2},{Viewport.yMin:F2},{Viewport.xMax:F2},{Viewport.yMax:F2}]";
@@ -118,6 +122,7 @@ namespace QuestDetect3D
                     Category = category,
                     Score = scores[i],
                     Viewport = ToViewport(boxes, i, inputSize),
+                    Anchor = i,
                 };
                 if (det.Viewport.width < MinBoxViewport || det.Viewport.height < MinBoxViewport)
                 {

@@ -16,6 +16,10 @@ namespace QuestDetect3D.EditorTools
         public const string OnnxPath = "Assets/QuestDetect3D/Models/yolo11n_320.onnx";
         public const string ExportFolder = "Assets/QuestDetect3D/Models";
         public const string Fp16Path = ExportFolder + "/yolo11n_320_fp16.sentis";
+        // YOLO11n-seg (Ultralytics, AGPL-3.0) at 320×320, opset 15: same boxes/classes + 32 mask coefficients per box
+        // and 32 prototypes (80×80). Used by the "Depth points: Mask" options (masks keep rays on the chair).
+        public const string SegOnnxPath = "Assets/QuestDetect3D/Models/yolo11n_seg_320.onnx";
+        public const string SegFp16Path = ExportFolder + "/yolo11n_seg_320_fp16.sentis";
 
         public enum Precision
         {
@@ -62,19 +66,62 @@ namespace QuestDetect3D.EditorTools
             return final;
         }
 
+        /// <summary>Segmentation graph (outputs: corners N×4, classIds N, scores N, mask coeffs N×32, prototypes 32×80×80).</summary>
+        public static Model BuildSeg(Precision precision)
+        {
+            var onnx = AssetDatabase.LoadAssetAtPath<ModelAsset>(SegOnnxPath);
+            if (onnx == null)
+            {
+                throw new System.Exception($"QuestDetect3D: ONNX model missing at {SegOnnxPath}");
+            }
+
+            var model = ModelLoader.Load(onnx);
+            var graph = new FunctionalGraph();
+            var input = graph.AddInput(model, 0);
+            var centersToCorners = Functional.Constant(new TensorShape(4, 4), new[]
+            {
+                1f, 0f, 1f, 0f,
+                0f, 1f, 0f, 1f,
+                -0.5f, 0f, 0.5f, 0f,
+                0f, -0.5f, 0f, 0.5f,
+            });
+            var outputs = Functional.Forward(model, input);
+            var output = outputs[0];                                      // (1, 4 + 80 + 32, N)
+            var protos = outputs[1][0];                                   // (32, 80, 80)
+            var boxCoords = output[0, ..4, ..].Transpose(0, 1);           // (N, 4)
+            var allScores = output[0, 4..84, ..].Transpose(0, 1);         // (N, 80)
+            var coeffs = output[0, 84.., ..].Transpose(0, 1);             // (N, 32)
+            var scores = Functional.ReduceMax(allScores, 1);
+            var classIds = Functional.ArgMax(allScores, 1);
+            var corners = Functional.MatMul(boxCoords, centersToCorners);
+            var final = graph.Compile(corners, classIds, scores, coeffs, protos);
+            if (precision == Precision.Fp16)
+            {
+                ModelQuantizer.QuantizeWeights(QuantizationType.Float16, ref final);
+            }
+
+            return final;
+        }
+
         /// <summary>Write the FP16 model used by the app (re-exported when the ONNX is newer).</summary>
         [MenuItem("QuestDetect3D/Export YOLO FP16 Model")]
         public static void EnsureExported()
         {
-            if (File.Exists(Fp16Path) && File.GetLastWriteTimeUtc(Fp16Path) >= File.GetLastWriteTimeUtc(OnnxPath))
+            Directory.CreateDirectory(ExportFolder);
+            if (!(File.Exists(Fp16Path) && File.GetLastWriteTimeUtc(Fp16Path) >= File.GetLastWriteTimeUtc(OnnxPath)))
             {
-                return;
+                ModelWriter.Save(Fp16Path, Build(Precision.Fp16));
+                AssetDatabase.ImportAsset(Fp16Path, ImportAssetOptions.ForceUpdate);
+                Debug.Log($"QuestDetect3D: exported {Fp16Path} ({new FileInfo(Fp16Path).Length / 1024} KB)");
             }
 
-            Directory.CreateDirectory(ExportFolder);
-            ModelWriter.Save(Fp16Path, Build(Precision.Fp16));
-            AssetDatabase.ImportAsset(Fp16Path, ImportAssetOptions.ForceUpdate);
-            Debug.Log($"QuestDetect3D: exported {Fp16Path} ({new FileInfo(Fp16Path).Length / 1024} KB)");
+            if (File.Exists(SegOnnxPath) &&
+                !(File.Exists(SegFp16Path) && File.GetLastWriteTimeUtc(SegFp16Path) >= File.GetLastWriteTimeUtc(SegOnnxPath)))
+            {
+                ModelWriter.Save(SegFp16Path, BuildSeg(Precision.Fp16));
+                AssetDatabase.ImportAsset(SegFp16Path, ImportAssetOptions.ForceUpdate);
+                Debug.Log($"QuestDetect3D: exported {SegFp16Path} ({new FileInfo(SegFp16Path).Length / 1024} KB)");
+            }
         }
     }
 }

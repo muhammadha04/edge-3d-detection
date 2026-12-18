@@ -154,6 +154,21 @@ namespace QuestDetect3D
         private readonly List<float> m_range = new List<float>(256);
         private readonly List<int> m_order = new List<int>(256);
         private readonly List<int> m_hitCell = new List<int>(256);
+        private readonly List<int> m_maskCells = new List<int>(1024);
+
+        // ---- Segmentation masks (2026-12-18). See Docs/params.
+        /// <summary>How masks are used when a detection has one (menu: Depth points).</summary>
+        public static MaskUse MaskMode = MaskUse.Off;
+        /// <summary>Drop the mask's outline cells first (depth on the outline mixes object and background).</summary>
+        public static bool MaskErode = false;
+        /// <summary>Masks with fewer object cells than this are ignored (box rays are used).</summary>
+        public const int MaskMinCells = 12;
+        /// <summary>With a mask: keep only hits within this range span (m) holding the most hits; 0 = off.</summary>
+        public static float MaskDepthWindow = 0f;
+        /// <summary>MaskDepthWindow used with "Depth points: Mask aim" (offline optimum 0.6–0.7 m, 2026-12-18).</summary>
+        public const float MaskAimDepthWindow = 0.7f;
+        /// <summary>Diagnostics: the last fit used a mask.</summary>
+        public bool LastMaskUsed;
         private int[] m_cellPoint = new int[0];
         private int[] m_parent = new int[0];
         private float[] m_compScore = new float[0];
@@ -347,7 +362,8 @@ namespace QuestDetect3D
             IDepthRaycaster depth,
             float floorY,
             List<Vector3> objectPoints = null,
-            IReadOnlyList<UprightBox> exclude = null)
+            IReadOnlyList<UprightBox> exclude = null,
+            SegMask mask = null)
         {
             var r = new DepthFitResult();
             objectPoints?.Clear();
@@ -361,12 +377,48 @@ namespace QuestDetect3D
             m_hits.Clear();
             m_hitNormals.Clear();
             m_hitCell.Clear();
-            for (var i = 0; i < Grid; i++)
+            LastMaskUsed = false;
+            if (mask != null && MaskMode != MaskUse.Off && mask.Count >= MaskMinCells)
+            {
+                if (MaskErode)
+                {
+                    var e = mask.Eroded();
+                    if (e.Count >= MaskMinCells) mask = e;
+                }
+
+                LastMaskUsed = true;
+                if (MaskMode == MaskUse.Aim)
+                {
+                    // spread Grid² rays over the object cells (stratified along the row-major cell list, jittered in the cell)
+                    mask.Cells(m_maskCells);
+                    var n = Grid * Grid;
+                    for (var k = 0; k < n; k++)
+                    {
+                        var cell = m_maskCells[Mathf.Min(m_maskCells.Count - 1, (int)((k + (float)m_rng.NextDouble()) * m_maskCells.Count / n))];
+                        var col = cell % mask.W + (float)m_rng.NextDouble();
+                        var row = cell / mask.W + (float)m_rng.NextDouble();
+                        r.Rays++;
+                        if (depth.Raycast(cam.ViewportToRay(SegMask.CellToViewport(viewport, col, row, mask.W, mask.H)), MaxRange, out var ph, out var nh))
+                        {
+                            m_hits.Add(ph);
+                            m_hitNormals.Add(nh);
+                            m_hitCell.Add(k);
+                        }
+                    }
+                }
+            }
+
+            for (var i = 0; i < Grid && !(LastMaskUsed && MaskMode == MaskUse.Aim); i++)
             {
                 for (var j = 0; j < Grid; j++)
                 {
                     var u = viewport.xMin + viewport.width * (Inset + (1f - 2f * Inset) * (i + (float)m_rng.NextDouble()) / Grid);
                     var v = viewport.yMin + viewport.height * (InsetY + (1f - 2f * InsetY) * (j + (float)m_rng.NextDouble()) / Grid);
+                    if (LastMaskUsed && !mask.Contains(viewport, new Vector2(u, v)))
+                    {
+                        continue; // Filter: not on the object, not cast
+                    }
+
                     r.Rays++;
                     if (depth.Raycast(cam.ViewportToRay(new Vector2(u, v)), MaxRange, out var p, out var n))
                     {
@@ -459,6 +511,31 @@ namespace QuestDetect3D
             {
                 chosenStart = bestStart;
                 chosenEnd = bestEnd;
+            }
+
+            // with a mask every ray aims at the object: keep the object-deep range window holding the most hits
+            // (rays through thin parts return the depth of what is behind; the coarse depth map can't resolve them)
+            if (LastMaskUsed && MaskDepthWindow > 0f)
+            {
+                int bestA = chosenStart, bestB = chosenEnd, b = chosenStart;
+                var bestN = -1;
+                for (var a = chosenStart; a < chosenEnd; a++)
+                {
+                    if (b < a) b = a;
+                    while (b < chosenEnd && m_range[idx[b]] - m_range[idx[a]] <= MaskDepthWindow) b++;
+                    if (b - a > bestN)
+                    {
+                        bestN = b - a;
+                        bestA = a;
+                        bestB = b;
+                    }
+                }
+
+                if (bestN >= MinPoints)
+                {
+                    chosenStart = bestA;
+                    chosenEnd = bestB;
+                }
             }
 
             var pts = new List<Vector3>(chosenEnd - chosenStart);

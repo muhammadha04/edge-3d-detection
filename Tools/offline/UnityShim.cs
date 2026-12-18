@@ -33,6 +33,7 @@ namespace UnityEngine
         public static float Round(float f) => (float)Math.Round(f);
         public static int RoundToInt(float f) => (int)Math.Round(f);
         public static int FloorToInt(float f) => (int)Math.Floor(f);
+        public static int CeilToInt(float f) => (int)Math.Ceiling(f);
         public static float Sign(float f) => f >= 0f ? 1f : -1f;
         public static float Repeat(float t, float length) => Clamp(t - (float)Math.Floor(t / length) * length, 0f, length);
         public static float DeltaAngle(float current, float target)

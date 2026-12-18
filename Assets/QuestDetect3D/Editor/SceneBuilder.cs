@@ -167,6 +167,13 @@ namespace QuestDetect3D.EditorTools
             }
 
             aso.FindProperty("m_yoloModel").objectReferenceValue = yoloModel;
+            var segModel = AssetDatabase.LoadAssetAtPath<ModelAsset>(YoloModelExport.SegFp16Path);
+            if (segModel == null)
+            {
+                Debug.LogWarning($"QuestDetect3D: segmentation model missing ({YoloModelExport.SegFp16Path}); the Mask options will fall back to boxes");
+            }
+
+            aso.FindProperty("m_yoloSegModel").objectReferenceValue = segModel;
             aso.FindProperty("m_yoloLabels").objectReferenceValue = yoloLabels;
             aso.FindProperty("m_overlayShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>(ShaderPath);
             aso.FindProperty("m_annotate").objectReferenceValue = BuildAnnotateMode();

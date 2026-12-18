@@ -15,7 +15,7 @@ namespace QuestDetect3D
         private const float StickThreshold = 0.6f;
         private const float RepeatDelay = 0.35f;
         private const float RepeatRate = 0.12f;
-        private const int RowCount = 7;
+        private const int RowCount = 8;
 
         private Transform m_head;
         private TextMesh m_title;
@@ -46,10 +46,10 @@ namespace QuestDetect3D
             menu.m_head = head;
             menu.m_settings = settings;
             menu.m_block = new MaterialPropertyBlock();
-            menu.m_plate = MeshUtil.CreateMeshObject(go.transform, "Plate", MeshUtil.CreateRect(0.66f, 0.62f), material,
+            menu.m_plate = MeshUtil.CreateMeshObject(go.transform, "Plate", MeshUtil.CreateRect(0.66f, 0.70f), material,
                 new Vector3(0f, 0f, 0.004f));
             MeshUtil.SetColor(menu.m_plate, menu.m_block, new Color(0.03f, 0.04f, 0.06f, 0.86f));
-            menu.m_title = MeshUtil.CreateText(go.transform, "Title", font, 0.03f, new Vector3(0f, 0.27f, 0f),
+            menu.m_title = MeshUtil.CreateText(go.transform, "Title", font, 0.03f, new Vector3(0f, 0.31f, 0f),
                 Color.white);
             menu.m_body = MeshUtil.CreateText(go.transform, "Body", font, 0.019f, new Vector3(-0.30f, -0.03f, 0f),
                 Color.white, TextAnchor.MiddleLeft);
@@ -95,7 +95,7 @@ namespace QuestDetect3D
             if (OVRInput.GetDown(OVRInput.Button.One, OVRInput.Controller.RTouch) ||
                 OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger, OVRInput.Controller.RTouch))
             {
-                if (m_row < 5)
+                if (m_row < 6)
                 {
                     Navigate(new Vector2Int(1, 0));
                 }
@@ -133,6 +133,9 @@ namespace QuestDetect3D
                         m_settings.EgoTracking = !m_settings.EgoTracking;
                         break;
                     case 5:
+                        m_settings.Points = (DepthPoints)(((int)m_settings.Points + (dir.x > 0 ? 1 : 2)) % 3);
+                        break;
+                    case 6:
                         m_settings.StepMinConfidence(dir.x);
                         break;
                 }
@@ -208,13 +211,23 @@ namespace QuestDetect3D
                     : "previous tracker (recent views, weighted mean)")
                 .Append(hintClose);
 
+            var pts = m_settings.Points;
+            m_sb.Append(m_row == 5 ? sel : off).Append("Depth points:  <b>< ")
+                .Append(pts == DepthPoints.MaskAim ? "Mask aim (new)" : pts == DepthPoints.MaskFilter ? "Mask filter (new)" : "Box (previous)")
+                .Append(" ></b></color>\n");
+            m_sb.Append(hintOpen)
+                .Append(pts == DepthPoints.MaskAim ? "YOLO11n-seg: all depth rays inside the chair's silhouette + 0.7 m depth window"
+                    : pts == DepthPoints.MaskFilter ? "YOLO11n-seg: rays off the chair are skipped (fewest rays)"
+                    : "YOLO11n: rays over the whole 2D box (also hits what is behind/next to the chair)")
+                .Append(hintClose);
+
             var pct = Mathf.RoundToInt(m_settings.MinConfidence * 100f);
-            m_sb.Append(m_row == 5 ? sel : off).Append("Show boxes from:  <b>< ").Append(pct).Append("% ></b></color>\n");
+            m_sb.Append(m_row == 6 ? sel : off).Append("Show boxes from:  <b>< ").Append(pct).Append("% ></b></color>\n");
             m_sb.Append(hintOpen)
                 .Append(pct >= 55 ? "only confirmed objects (confirmation at 55%)" : "also shows unconfirmed candidates")
                 .Append(hintClose);
 
-            m_sb.Append(m_row == 6 ? sel : off).Append(annotate ? "<b>Start annotating</b></color>\n" : "<b>Start</b></color>\n");
+            m_sb.Append(m_row == 7 ? sel : off).Append(annotate ? "<b>Start annotating</b></color>\n" : "<b>Start</b></color>\n");
             m_sb.Append("<size=40><color=#8A96A3>Stick: select / change    A: change / start    In session, A: this menu</color></size>");
             m_body.text = m_sb.ToString();
         }

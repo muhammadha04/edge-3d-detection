@@ -37,6 +37,9 @@ public static class ReplayRunner
         var hybrid = mode == "hybrid" || (mode == "auto" && Path.GetFileName(detPath).Contains("hybrid"));
         TrackedObject.EgoFusion = Array.IndexOf(args, "--ego-fusion") >= 0;
         PresenceCheck = Array.IndexOf(args, "--no-presence") < 0;
+        DepthBoxFitter.MaskMode = (MaskUse)Enum.Parse(typeof(MaskUse), Arg(args, "--mask", "Off"), true);
+        DepthBoxFitter.MaskErode = Array.IndexOf(args, "--mask-erode") >= 0;
+        DepthBoxFitter.MaskDepthWindow = float.Parse(Arg(args, "--mask-window", "0"), System.Globalization.CultureInfo.InvariantCulture);
         DepthBoxFitter.GridSplit = Array.IndexOf(args, "--grid-split") >= 0;
         DepthBoxFitter.GridLinkMin = float.Parse(Arg(args, "--grid-link-min", "0.05"), System.Globalization.CultureInfo.InvariantCulture);
         DepthBoxFitter.GridLinkRel = float.Parse(Arg(args, "--grid-link-rel", "2.5"), System.Globalization.CultureInfo.InvariantCulture);
@@ -245,7 +248,7 @@ public static class ReplayRunner
                     };
                     var info = Categories.Get(category);
                     var fitSw = System.Diagnostics.Stopwatch.StartNew();
-                    var fit = raycaster.IsAvailable ? fitter.Fit(det.Viewport, cam, info, raycaster, floorY, null, excludeOn ? excludeBoxes : null) : new DepthFitResult { FailReason = "no depth" };
+                    var fit = raycaster.IsAvailable ? fitter.Fit(det.Viewport, cam, info, raycaster, floorY, null, excludeOn ? excludeBoxes : null, ParseMask(d)) : new DepthFitResult { FailReason = "no depth" };
                     fitTicks += fitSw.ElapsedTicks; nTimed++;
                     gridRemoved += fitter.LastGridRemoved; exclRemoved += fitter.LastExcludeRemoved;
                     if (pointDump != null && fit.Valid)
@@ -337,6 +340,13 @@ public static class ReplayRunner
     private static bool excludeOn;
     private static readonly List<UprightBox> excludeBoxes = new List<UprightBox>();
     private static long fitTicks, nTimed, gridRemoved, exclRemoved;
+    private static SegMask ParseMask(JToken d)
+    {
+        var m = d["mask"];
+        if (m == null || m.Type == JTokenType.Null) return null;
+        return SegMask.FromHex((int)m["w"], (int)m["h"], m["bits"].ToString());
+    }
+
     private static StreamWriter pointDump;
 
     private static bool ExpectedVisible(TrackedObject track, CameraModel cam, IDepthRaycaster depth)

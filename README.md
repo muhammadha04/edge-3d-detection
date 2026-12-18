@@ -22,6 +22,7 @@ MediaPipe Objectron (chair keypoints + least-squares box solver, the v2 pipeline
 | Detector | **YOLO + depth** (chair, sofa, bench, table, bed, toilet, plant, screen, fridge, bag) / Objectron (chairs) |
 | Inference | GPU / CPU (YOLO backend; switch if the GPU misbehaves) |
 | Display | Box (inflated and softened while uncertain) / lab-chair 3D scan + debug points |
+| Depth points | **Mask aim** (default) / Mask filter / Box: which depth rays a chair's box is fitted from (see "Segmentation masks" below) |
 | Show boxes from | 30–95 % (default 55 % = confirmed objects only) |
 
 Each session starts with an empty room; only the menu settings are remembered.
@@ -31,7 +32,9 @@ Each session starts with an empty room; only the menu settings are remembered.
 **Before walking around:** run `GuardianOff.bat` to turn the boundary off (`GuardianOff.bat on` turns it back on). Glance at the floor for a second after starting, keep objects 0.5–3.5 m away, and walk around them to raise confidence.
 
 ## How a box is made (`Runtime/Geometry/DepthBoxFitter.cs`)
-1. **Depth rays:** an 11×11 jittered grid of depth rays inside the YOLO box.
+1. **Depth rays:** an 11×11 jittered grid of depth rays inside the YOLO box. With a segmentation mask (menu "Depth points"),
+   *Mask filter* skips the grid rays that miss the chair, and *Mask aim* places all 121 rays on the chair's mask cells and then
+   keeps the 0.7 m range window holding the most hits.
 2. **Support removal:** floor and table-top hits are dropped, using the floor model from `FloorEstimator`.
 3. **Object/background separation:** hits are sorted by range and split at gaps; the nearest cluster that holds a substantial share of the hits is the object.
 4. **Wall rejection:** probe rays just outside the 2D box find walls behind the object. Points on or behind a wall are removed, and the wall also caps the box's back.
@@ -41,6 +44,25 @@ Each session starts with an empty room; only the menu settings are remembered.
 8. **Uncertainty:** depth noise σ(z) = 0.8 cm + 0.45 cm·z², averaged over the points, plus the amount of completion. Each term is logged.
 
 **Tracking** (`Runtime/Tracking`): association within a category group (seating, table, …). The label is a weighted vote, so chair/bench confusion settles. Yaw is fused modulo 90° with an x/z size swap. **Confidence** = evidence × fit quality × cross-view consistency × agreement × view diversity × presence; a box is confirmed at ≥ 55 % with ≥ 4 hits.
+
+## Segmentation masks (2026-12-18)
+Root cause found by the systematic debugging pass (project doc `debug-depth-fitter-contamination`): on the real lobby walk
+only 77 % of a fit's depth points were on the chair. 18 % went through it (legs, under the seat, past the backrest) to the
+background, and 5 % hit a neighbouring chair. The fit's centre error follows the background share (Spearman 0.72). Two
+geometry-only fixes failed: splitting the cluster on the ray grid broke the chair apart, and excluding known chairs made it
+worse. **YOLO11n-seg** masks fix it at the source: rays are cast only where the chair is.
+
+| Lobby walk, 544 frames, ego fusion (`Tools/offline` replay + `evaluate.py`) | points on chair | track AP25 | track AP50 | track size err |
+|---|---|---|---|---|
+| Box (original) | 77 % | 0.687 | 0.563 | 7.7 cm |
+| Mask filter | 86 % | 0.775 | 0.650 | 8.0 cm |
+| **Mask aim + 0.7 m window** | 87 % | **0.810** | **0.696** | **6.5 cm** |
+
+The gain holds on both halves of the walk (AP50 0.37 → 0.58 and 0.74 → 0.80). Synthetic crowded row of chairs
+(`Editor/Tests/MaskTests.cs`): centre error 19.9 cm → 5.3 (filter) / 5.5 cm (aim). Costs: the seg model is about 1.6× the
+detection model, and per inference it reads back ~1 MB of prototypes (32 × 80 × 80) plus 32 coefficients per anchor. Mask
+decoding runs only for chairs, and only over the prototype cells under each box. Fit cost in the offline replay (mono on a PC): Box 4.5 ms, Filter 3.6 ms, Aim 4.7 ms per fit.
+Still open: heights and depths are 5–15 cm short, and one chair's yaw is 23° off.
 
 ## Field results
 `Docs/field-test-2026-11-12.md`:
@@ -77,6 +99,8 @@ The FP16 model is 4.3 MB. Its boxes match FP32 with IoU ≥ 0.999.
 | 20 s walk-around: 2 chairs, table, sofa; 15 % missed detections, 20 % chair→bench mislabels | all 4 confirmed with the correct label, centre error 2–8 cm, size error 7–16 %, 0 false / 0 duplicate boxes |
 | Backrest side used to orient the scan | 5 / 5 correct |
 | YOLO FP16 in Unity vs onnxruntime | 4 / 4 match |
+| YOLO11n-seg FP16 in Unity vs onnxruntime: chair box and mask IoU > 0.85 | self-test section 2a |
+| Mask decode, encoding, fitter Off/Filter/Aim on a crowded synthetic row | `MaskTests`: 12 checks |
 
 ## Ground-truth annotation: QD3D Annotate (Mode: Annotate)
 Manual, marker-free ground truth and recordings for the thesis. **One-page guide: [`Docs/annotation-quickstart.md`](Docs/annotation-quickstart.md)** (spec: [`Docs/annotation-platform-plan.md`](Docs/annotation-platform-plan.md); QR / marker parts not implemented).
@@ -123,7 +147,8 @@ Requirements: Unity 6000.2.13f1, Meta MRUK 85, Meta Interaction SDK 85, Newtonso
 ## Code map
 ```
 Runtime/Detect3DApp.cs            menu → capture → detect → fit → track → render; HUD; logs
-Runtime/Detection/                YoloDetector (Inference Engine), YoloDecode (NMS), ObjectronDetector, PCA frame source
+Runtime/Detection/                YoloDetector (Inference Engine), YoloDecode (NMS), YoloSegDecode + SegMask (chair masks),
+                                  ObjectronDetector, PCA frame source
 Runtime/Geometry/                 DepthBoxFitter, BoxSolver (Objectron), Floor/SupportPlane, BackrestEstimator, IDepthRaycaster
 Runtime/Tracking/                 TrackedObject, ObjectTracker, ConfidenceModel
 Runtime/Visuals/                  BoxVisual (uncertainty-scaled box, scan), SessionMenu, HudPanel, DebugOverlay

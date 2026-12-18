@@ -105,7 +105,10 @@ def scan():
                 nums = [] if skip else inline_numbers(line)
                 if nums:
                     found.append((ln, nums))
-                doc = "" if line.strip() and not line.strip().startswith("[") else doc
+                # keep the summary only across blank or attribute-only lines ("[Tooltip(...)]"), not across an
+                # unparsed declaration such as "[SerializeField] private ModelAsset m_model;"
+                st = line.strip()
+                doc = doc if not st or (st.startswith("[") and st.endswith("]")) else ""
                 continue
             gd = d.groupdict()
             name, mods = gd["name"], (gd.get("mods") or "").strip()

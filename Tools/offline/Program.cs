@@ -16,8 +16,10 @@ public static class Program
 
         var pipeline = QuestDetect3D.Tests.PipelineTests.RunAll();
         Console.Write(pipeline.ToString());
+        var masks = QuestDetect3D.Tests.MaskTests.RunAll();
+        Console.Write(masks.ToString());
         var annotation = QuestDetect3D.Tests.AnnotationTests.RunAll();
         Console.Write(annotation.ToString());
-        return pipeline.Failed + annotation.Failed == 0 ? 0 : 1;
+        return pipeline.Failed + masks.Failed + annotation.Failed == 0 ? 0 : 1;
     }
 }

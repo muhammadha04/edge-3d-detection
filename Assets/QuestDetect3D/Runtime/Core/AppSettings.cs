@@ -30,6 +30,17 @@ namespace QuestDetect3D
         Annotate,
     }
 
+    /// <summary>Where the depth rays for a detection go (and which YOLO model runs).</summary>
+    public enum DepthPoints
+    {
+        /// <summary>YOLO11n boxes; rays over the whole 2D box (the previous behaviour).</summary>
+        Box,
+        /// <summary>YOLO11n-seg; same ray grid, rays off the chair's mask are skipped (cheapest).</summary>
+        MaskFilter,
+        /// <summary>YOLO11n-seg; all rays placed on the chair's mask, then the chair-deep depth window (most accurate offline).</summary>
+        MaskAim,
+    }
+
     public enum InferenceBackend
     {
         Gpu,
@@ -49,6 +60,12 @@ namespace QuestDetect3D
         private const string KeyBackend = "qd3d.backend";
         private const string KeyAppMode = "qd3d.appMode";
         private const string KeyEgo = "qd3d.egoTracking";
+        private const string KeyPoints = "qd3d.depthPoints";
+
+        /// <summary>Depth-point mode (menu row "Depth points"). Default from the 2026-12-18 offline comparison.</summary>
+        public DepthPoints Points = DepthPoints.MaskAim;
+
+        public bool UseMasks => Points != DepthPoints.Box;
 
         public AppMode AppMode = AppMode.Detect;
 
@@ -76,6 +93,7 @@ namespace QuestDetect3D
                 Backend = (InferenceBackend)Mathf.Clamp(PlayerPrefs.GetInt(KeyBackend, 0), 0, 1),
                 AppMode = (AppMode)Mathf.Clamp(PlayerPrefs.GetInt(KeyAppMode, 0), 0, 1),
                 EgoTracking = PlayerPrefs.GetInt(KeyEgo, 1) != 0,
+                Points = (DepthPoints)Mathf.Clamp(PlayerPrefs.GetInt(KeyPoints, (int)DepthPoints.MaskAim), 0, 2),
             };
             s.MinConfidence = Snap(s.MinConfidence);
             return s;
@@ -89,6 +107,7 @@ namespace QuestDetect3D
             PlayerPrefs.SetInt(KeyBackend, (int)Backend);
             PlayerPrefs.SetInt(KeyAppMode, (int)AppMode);
             PlayerPrefs.SetInt(KeyEgo, EgoTracking ? 1 : 0);
+            PlayerPrefs.SetInt(KeyPoints, (int)Points);
             PlayerPrefs.Save();
         }
 
@@ -103,6 +122,6 @@ namespace QuestDetect3D
             return Mathf.Round(v / MinConfidenceStep) * MinConfidenceStep;
         }
 
-        public override string ToString() => $"app_mode={AppMode} detector={Detector} backend={Backend} mode={Mode} min_conf={MinConfidence:F2} ego_tracking={EgoTracking}";
+        public override string ToString() => $"app_mode={AppMode} detector={Detector} backend={Backend} mode={Mode} min_conf={MinConfidence:F2} ego_tracking={EgoTracking} depth_points={Points}";
     }
 }

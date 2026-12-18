@@ -72,10 +72,18 @@ namespace QuestDetect3D.EditorTools
                 }
             }
 
+            sb.AppendLine("--- 2a. YOLO11n-seg@320 FP16 (Inference Engine CPU) masks on photos vs onnxruntime FP32 ---");
+            var (segPassed, segFailed, segText) = SegOnPhotos();
+            sb.Append(segText);
+            sb.AppendLine($"== seg-fp16: {segPassed} passed, {segFailed} failed  (Depth points: Mask filter / Mask aim) ==");
+            failed += segFailed;
+            sb.AppendLine("--- 2b. Segmentation masks (decode + depth fitter modes) ---");
+            var masks = MaskTests.RunAll();
+            sb.Append(masks);
             sb.AppendLine("--- 3. QD3D Annotate logic ---");
             var annotation = AnnotationTests.RunAll();
             sb.Append(annotation);
-            var total = pipeline.Failed + failed + annotation.Failed;
+            var total = pipeline.Failed + masks.Failed + failed + annotation.Failed;
             sb.AppendLine(total == 0 ? "SELFTEST OK" : $"SELFTEST FAILED ({total} failures)");
             return sb.ToString();
         }
@@ -172,6 +180,130 @@ namespace QuestDetect3D.EditorTools
             }
 
             return (passed, failed, sb.ToString());
+        }
+
+        /// <summary>
+        /// The deployed segmentation graph (FP16, same export as the build) on the test photos: chair boxes and masks
+        /// decoded exactly as YoloDetector does, compared with onnxruntime FP32 (expected_seg.txt, Tools/annotation/run_seg.py).
+        /// </summary>
+        private static (int, int, string) SegOnPhotos()
+        {
+            var sb = new StringBuilder();
+            var passed = 0;
+            var failed = 0;
+            if (!File.Exists(YoloModelExport.SegOnnxPath))
+            {
+                return (0, 0, $"  (skipped: {YoloModelExport.SegOnnxPath} missing)\n");
+            }
+
+            var labelsAsset = AssetDatabase.LoadAssetAtPath<TextAsset>(SceneBuilder.YoloLabelsPath);
+            var labels = labelsAsset.text.Replace("\r", "").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
+            var model = YoloModelExport.BuildSeg(YoloModelExport.Precision.Fp16);
+            var w = model.inputs[0].shape.Get(3);
+            var h = model.inputs[0].shape.Get(2);
+            var expected = new Dictionary<string, List<(Rect box, float score, SegMask mask)>>();
+            foreach (var raw in File.ReadAllLines(Path.Combine(ImageFolder, "expected_seg.txt")))
+            {
+                var line = raw.Trim();
+                if (line.Length == 0 || line.StartsWith("#")) continue;
+                var f = line.Split('|');
+                var score = float.Parse(f[2], System.Globalization.CultureInfo.InvariantCulture);
+                if (score < 0.5f) continue; // marginal detections may flip between FP16 and FP32
+                var box = Rect.MinMaxRect(P(f[3]), P(f[4]), P(f[5]), P(f[6]));
+                if (!expected.TryGetValue(f[0], out var list)) expected[f[0]] = list = new List<(Rect, float, SegMask)>();
+                list.Add((box, score, SegMask.FromHex(int.Parse(f[7]), int.Parse(f[8]), f[9])));
+            }
+
+            using (var worker = new Worker(model, BackendType.CPU))
+            {
+                foreach (var image in expected.Keys)
+                {
+                    var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                    tex.LoadImage(File.ReadAllBytes(Path.Combine(ImageFolder, image + ".jpg")));
+                    var data = StretchToTensor(tex, w, h);
+                    UnityEngine.Object.DestroyImmediate(tex);
+                    var sw = Stopwatch.StartNew();
+                    float[] boxes, scores, coeffs, protos;
+                    int[] classes;
+                    int channels, pw, ph;
+                    using (var input = new Tensor<float>(new TensorShape(1, 3, h, w), data))
+                    {
+                        worker.Schedule(input);
+                        using (var b = (worker.PeekOutput(0) as Tensor<float>).ReadbackAndClone())
+                        using (var c = (worker.PeekOutput(1) as Tensor<int>).ReadbackAndClone())
+                        using (var s = (worker.PeekOutput(2) as Tensor<float>).ReadbackAndClone())
+                        using (var k = (worker.PeekOutput(3) as Tensor<float>).ReadbackAndClone())
+                        using (var pr = (worker.PeekOutput(4) as Tensor<float>).ReadbackAndClone())
+                        {
+                            boxes = b.DownloadToArray();
+                            classes = c.DownloadToArray();
+                            scores = s.DownloadToArray();
+                            coeffs = k.DownloadToArray();
+                            protos = pr.DownloadToArray();
+                            channels = k.shape[1];
+                            ph = pr.shape[pr.shape.rank - 2];
+                            pw = pr.shape[pr.shape.rank - 1];
+                        }
+                    }
+
+                    var dets = new List<Detection2D>();
+                    YoloDecode.Decode(boxes, classes, scores, scores.Length, new Vector2Int(w, h), labels, 0.25f, 0.55f, dets);
+                    var ms = sw.ElapsedMilliseconds;
+                    foreach (var exp in expected[image])
+                    {
+                        Detection2D match = null;
+                        var bestIou = 0f;
+                        foreach (var d in dets)
+                        {
+                            var iou = IoU(d.Viewport, exp.box);
+                            if (d.Category == ObjectCategory.Chair && iou > bestIou)
+                            {
+                                bestIou = iou;
+                                match = d;
+                            }
+                        }
+
+                        var maskIou = 0f;
+                        var fill = 0f;
+                        if (match != null && match.Anchor >= 0)
+                        {
+                            var m = YoloSegDecode.MaskFor(match.Viewport, match.Anchor, coeffs, protos, channels, pw, ph);
+                            fill = m.Fill;
+                            maskIou = MaskIoU(m, match.Viewport, exp.mask, exp.box);
+                        }
+
+                        var ok = match != null && bestIou > 0.85f && maskIou > 0.85f;
+                        if (ok) passed++;
+                        else failed++;
+                        sb.AppendLine($"  [{(ok ? "PASS" : "FAIL")}] seg {image}/chair: {ms} ms, " +
+                                      (match == null ? "no match" : $"box IoU {bestIou:F3}, mask IoU {maskIou:F3} (fill {fill:P0} vs {exp.mask.Fill:P0}), channels {channels}, protos {pw}×{ph}"));
+                    }
+                }
+            }
+
+            return (passed, failed, sb.ToString());
+        }
+
+        private static float P(string v) => float.Parse(v, System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>Mask IoU in viewport space (the two masks may sit on slightly different boxes).</summary>
+        private static float MaskIoU(SegMask a, Rect boxA, SegMask b, Rect boxB)
+        {
+            var union = Rect.MinMaxRect(Mathf.Min(boxA.xMin, boxB.xMin), Mathf.Min(boxA.yMin, boxB.yMin),
+                Mathf.Max(boxA.xMax, boxB.xMax), Mathf.Max(boxA.yMax, boxB.yMax));
+            const int N = 96;
+            int inter = 0, uni = 0;
+            for (var y = 0; y < N; y++)
+            for (var x = 0; x < N; x++)
+            {
+                var vp = new Vector2(union.xMin + (x + 0.5f) / N * union.width, union.yMin + (y + 0.5f) / N * union.height);
+                var ia = boxA.Contains(vp) && a.Contains(boxA, vp);
+                var ib = boxB.Contains(vp) && b.Contains(boxB, vp);
+                if (ia && ib) inter++;
+                if (ia || ib) uni++;
+            }
+
+            return uni == 0 ? 0f : inter / (float)uni;
         }
 
         /// <summary>Bilinear stretch to the network input, CHW, [0,1], row 0 = image TOP (TextureConverter default).</summary>
