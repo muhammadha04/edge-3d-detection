@@ -23,6 +23,7 @@ namespace QuestDetect3D.EditorTools
         public const string ScenePath = "Assets/QuestDetect3D/Scenes/Detect3D.unity";
         private const string TemplatePath = "Assets/PassthroughCameraApiSamples/MultiObjectDetection/MultiObjectDetection.unity";
         private const string ShaderPath = "Assets/QuestDetect3D/Shaders/QD3D_UnlitTransparent.shader";
+        private const string DepthOnlyShaderPath = "Assets/QuestDetect3D/Shaders/QD3D_DepthOnly.shader";
         private const string GraphFolder = "Assets/MediaPipeUnity/Samples/Scenes/Objectron/";
         /// <summary>Model the app ships: our FP16 export of the sample's YOLOv9-t ONNX (see YoloModelExport).</summary>
         public const string YoloModelPath = YoloModelExport.Fp16Path;
@@ -176,6 +177,7 @@ namespace QuestDetect3D.EditorTools
             aso.FindProperty("m_yoloSegModel").objectReferenceValue = segModel;
             aso.FindProperty("m_yoloLabels").objectReferenceValue = yoloLabels;
             aso.FindProperty("m_overlayShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>(ShaderPath);
+            aso.FindProperty("m_depthOnlyShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>(DepthOnlyShaderPath);
             aso.FindProperty("m_annotate").objectReferenceValue = BuildAnnotateMode();
             aso.ApplyModifiedPropertiesWithoutUndo();
 

@@ -10,6 +10,17 @@ namespace QuestDetect3D
     public sealed class BoxVisual : MonoBehaviour
     {
         private const float EdgeHalfThickness = 0.0025f;
+        /// <summary>Depth-only material for the "Solid" look (QuestDetect3D/Depth Only); null = no shell.</summary>
+        public static Material DepthShellMaterial;
+        /// <summary>Menu "Box look": Solid = each box writes its shell to depth first (nearer boxes hide farther ones).</summary>
+        public static bool SolidLook = true;
+        /// <summary>Label fade speed (1/s) when the box goes behind / comes out from a real surface.</summary>
+        private const float LabelFadeRate = 4f;
+
+        private MeshRenderer m_shell;
+        private float m_labelVisibility = 1f;
+        /// <summary>1 = label visible, 0 = its box is behind a real surface (set by the app's depth check).</summary>
+        public float LabelVisibilityTarget = 1f;
         private const float BracketHalfThickness = 0.0055f;
 
         private Material m_material;
@@ -93,6 +104,10 @@ namespace QuestDetect3D
             m_content.SetParent(transform, false);
             m_edges = MeshUtil.CreateMeshObject(m_content, "Edges", m_edgeMesh, material, Vector3.zero);
             m_faces = MeshUtil.CreateMeshObject(m_content, "Faces", m_faceMesh, material, Vector3.zero);
+            if (DepthShellMaterial != null)
+            {
+                m_shell = MeshUtil.CreateMeshObject(m_content, "Shell", m_faceMesh, DepthShellMaterial, Vector3.zero);
+            }
             var scanMesh = ScanModel.Get();
             if (scanMesh != null)
             {
@@ -357,6 +372,11 @@ namespace QuestDetect3D
             }
 
             var scanVisible = m_scan != null && m_scan.enabled;
+            if (m_shell != null)
+            {
+                m_shell.enabled = SolidLook && !scanVisible; // the shell would hide the scan inside the box
+            }
+
             // LOD: the more uncertain (inflated), the softer the outline.
             var u = Mathf.Clamp01(m_shownInflation / 0.2f);
             alpha *= 1f - 0.45f * u;
@@ -372,12 +392,32 @@ namespace QuestDetect3D
                 MeshUtil.SetColor(m_scan, m_block, cyan);
             }
 
-            MeshUtil.SetColor(m_plate, m_block, new Color(0.04f, 0.05f, 0.07f, 0.72f));
-            MeshUtil.SetColor(m_barBack, m_block, new Color(1f, 1f, 1f, 0.16f));
+            m_labelVisibility = Mathf.MoveTowards(m_labelVisibility, LabelVisibilityTarget, LabelFadeRate * Time.deltaTime);
+            var lv = m_labelVisibility;
+            MeshUtil.SetColor(m_plate, m_block, new Color(0.04f, 0.05f, 0.07f, 0.72f * lv));
+            MeshUtil.SetColor(m_barBack, m_block, new Color(1f, 1f, 1f, 0.16f * lv));
+            SetTextAlpha(m_title, lv);
+            SetTextAlpha(m_detail, lv);
+            SetTextAlpha(m_reason, lv);
             var bar = baseColor;
-            bar.a = 0.95f;
+            bar.a = 0.95f * lv;
             MeshUtil.SetColor(m_barFill, m_block, bar);
             m_barFill.transform.localScale = new Vector3(Mathf.Max(0.002f, 0.21f * m_shownConfidence), 1f, 1f);
+        }
+
+        private static void SetTextAlpha(TextMesh text, float alpha)
+        {
+            if (text == null)
+            {
+                return;
+            }
+
+            var c = text.color;
+            if (!Mathf.Approximately(c.a, alpha))
+            {
+                c.a = alpha;
+                text.color = c;
+            }
         }
 
         private void UpdateLabel()

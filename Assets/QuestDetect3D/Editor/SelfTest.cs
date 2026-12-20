@@ -83,6 +83,18 @@ namespace QuestDetect3D.EditorTools
             sb.AppendLine("--- 2c. Tracker in a crowded room (table + 10 chairs, simulated YOLO mistakes) ---");
             var trackerTests = TrackerTests.RunAll(quick: true);
             sb.Append(trackerTests);
+            sb.AppendLine("--- 2d. Shaders compile (box overlay with Depth API occlusion, depth-only shell) ---");
+            foreach (var path in new[] { "Assets/QuestDetect3D/Shaders/QD3D_UnlitTransparent.shader", "Assets/QuestDetect3D/Shaders/QD3D_DepthOnly.shader" })
+            {
+                var shader = AssetDatabase.LoadAssetAtPath<Shader>(path);
+                var ok = shader != null && !ShaderUtil.ShaderHasError(shader) && shader.isSupported;
+                if (!ok) failed++;
+                var messages = shader != null ? ShaderUtil.GetShaderMessages(shader) : null;
+                sb.AppendLine($"[{(ok ? "PASS" : "FAIL")}] shader {System.IO.Path.GetFileName(path)}: " +
+                              (shader == null ? "missing" : $"errors={ShaderUtil.ShaderHasError(shader)} supported={shader.isSupported}" +
+                                  (messages != null && messages.Length > 0 ? " first: " + messages[0].message : "")));
+            }
+
             sb.AppendLine("--- 3. QD3D Annotate logic ---");
             var annotation = AnnotationTests.RunAll();
             sb.Append(annotation);

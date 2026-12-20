@@ -91,6 +91,10 @@ namespace QuestDetect3D.Recording
             return true;
         }
 
+        /// <summary>The depth manager in use (ours or one already in the scene), or null.</summary>
+        public static EnvironmentDepthManager Manager =>
+            s_ownManager != null ? s_ownManager : UnityEngine.Object.FindAnyObjectByType<EnvironmentDepthManager>(FindObjectsInactive.Include);
+
         /// <summary>Disables the depth manager this class created (Annotate mode exit), so Detect mode runs as before.</summary>
         public static void ReleaseManager()
         {

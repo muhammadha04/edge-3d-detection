@@ -38,6 +38,7 @@ namespace QuestDetect3D
         [SerializeField] private ModelAsset m_yoloSegModel;
         [SerializeField] private TextAsset m_yoloLabels;
         [SerializeField] private Shader m_overlayShader;
+        [SerializeField] private Shader m_depthOnlyShader;
         [SerializeField] private bool m_useSpatialAnchors = true;
         [SerializeField] private AnnotationMode m_annotate;
 
@@ -115,6 +116,16 @@ namespace QuestDetect3D
         private PcaFrameSource m_frames;
         private Transform m_head;
         private Material m_material;
+        private Material m_boxMaterial;
+        /// <summary>Relative depth bias of box occlusion (shader _EnvironmentDepthBias): the box is tested this share of its
+        /// distance closer to the camera, so the chair inside it does not hide its near faces. Calibrated offline on
+        /// recorded depth (Tools/annotation/occlusion_check.py, 2026-12-20).</summary>
+        private const float OcclusionDepthBias = 0.06f;
+        /// <summary>A label hides when a real surface is this much (m) in front of its box top.</summary>
+        private const float LabelOccluderMargin = 0.2f;
+        /// <summary>Seconds between depth checks of one label.</summary>
+        private const float LabelCheckInterval = 0.25f;
+        private float m_nextLabelCheck;
         private Font m_font;
         private HudPanel m_hud;
         private DebugOverlay m_debug;
@@ -149,6 +160,17 @@ namespace QuestDetect3D
             {
                 name = "QD3D_Overlay",
             };
+            // Boxes (and their labels) get their own material: occluded by real surfaces; menu and HUD never are.
+            m_boxMaterial = new Material(m_material) { name = "QD3D_Boxes" };
+            m_boxMaterial.SetFloat("_Occlude", 1f);
+            m_boxMaterial.SetFloat("_EnvironmentDepthBias", OcclusionDepthBias);
+            var depthOnly = m_depthOnlyShader != null ? m_depthOnlyShader : Shader.Find("QuestDetect3D/Depth Only");
+            BoxVisual.DepthShellMaterial = depthOnly != null ? new Material(depthOnly) { name = "QD3D_BoxShell" } : null;
+            if (depthOnly == null)
+            {
+                Log.Warn("depth_only_shader_missing: Box look Solid falls back to Glass");
+            }
+
             m_font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
             m_root = new GameObject("DetectedObjects").transform;
             m_hud = HudPanel.Create(m_material, m_font, m_head);
@@ -322,6 +344,8 @@ namespace QuestDetect3D
             ObjectTracker.PartialNoBirth = m_settings.CleanTracker;
             TrackedObject.PartialAsSighting = m_settings.CleanTracker;
             OverlapResolver.Enabled = m_settings.NoOverlap;
+            BoxVisual.SolidLook = m_settings.Look == BoxLook.Solid;
+            ApplyOcclusion(m_settings.Occlusion);
             DepthBoxFitter.MaskMode = m_settings.Points == DepthPoints.MaskAim ? MaskUse.Aim
                 : m_settings.Points == DepthPoints.MaskFilter ? MaskUse.Filter : MaskUse.Off;
             DepthBoxFitter.MaskDepthWindow = m_settings.Points == DepthPoints.MaskAim ? DepthBoxFitter.MaskAimDepthWindow : 0f;
@@ -905,7 +929,7 @@ namespace QuestDetect3D
                 if (!m_visuals.TryGetValue(track.Id, out var visual))
                 {
                     var parent = m_anchors.TryGetValue(track.Id, out var anchor) ? anchor : m_root;
-                    visual = BoxVisual.Create(parent, track.Id, m_material, m_font, m_head);
+                    visual = BoxVisual.Create(parent, track.Id, m_boxMaterial != null ? m_boxMaterial : m_material, m_font, m_head);
                     m_visuals[track.Id] = visual;
                 }
 
@@ -923,6 +947,71 @@ namespace QuestDetect3D
                 var side = m_backrest.TryGetValue(track.Id, out var est) && est.Decided ? est.QuarterTurns : -1;
                 visual.SetScan(m_settings.ShowScan && track.Category == ObjectCategory.Chair, side);
             }
+
+            UpdateLabelOcclusion();
+        }
+
+        /// <summary>Labels are text, which the occlusion shader cannot hide: a depth ray to each shown box's top decides
+        /// whether a real surface is in front of it (a few rays, a few times a second).</summary>
+        private void UpdateLabelOcclusion()
+        {
+            var now = Time.time;
+            if (now < m_nextLabelCheck)
+            {
+                return;
+            }
+
+            m_nextLabelCheck = now + LabelCheckInterval;
+            var occlusionOn = m_settings != null && m_settings.Occlusion != OcclusionMode.Off;
+            foreach (var track in m_tracker.Tracks)
+            {
+                if (!m_visuals.TryGetValue(track.Id, out var visual))
+                {
+                    continue;
+                }
+
+                if (!occlusionOn || m_head == null || m_raycast == null || !visual.Shown)
+                {
+                    visual.LabelVisibilityTarget = 1f;
+                    continue;
+                }
+
+                var box = track.Display;
+                var top = box.BottomCenter + Vector3.up * box.Size.y;
+                var to = top - m_head.position;
+                var distance = to.magnitude;
+                var hidden = distance > 0.3f && m_raycast.Raycast(new Ray(m_head.position, to / distance), out var hit, VisibilityRayRange) &&
+                             Vector3.Distance(m_head.position, hit.point) < distance - LabelOccluderMargin;
+                visual.LabelVisibilityTarget = hidden ? 0f : 1f;
+            }
+        }
+
+        /// <summary>Menu "Occlusion": run the Meta depth manager with the hard / soft occlusion keyword, or none.</summary>
+        private void ApplyOcclusion(OcclusionMode mode)
+        {
+            if (mode == OcclusionMode.Off)
+            {
+                var existing = DepthCapture.Manager;
+                if (existing != null)
+                {
+                    existing.OcclusionShadersMode = Meta.XR.EnvironmentDepth.OcclusionShadersMode.None;
+                }
+
+                Log.Info("occlusion mode=Off");
+                return;
+            }
+
+            if (!DepthCapture.EnsureManager(out var why))
+            {
+                Log.Warn($"occlusion unavailable: {why}");
+                return;
+            }
+
+            var manager = DepthCapture.Manager;
+            manager.OcclusionShadersMode = mode == OcclusionMode.Hard
+                ? Meta.XR.EnvironmentDepth.OcclusionShadersMode.HardOcclusion
+                : Meta.XR.EnvironmentDepth.OcclusionShadersMode.SoftOcclusion;
+            Log.Info($"occlusion mode={mode} bias={OcclusionDepthBias:F2}");
         }
 
         /// <summary>Scan mode: a few depth rays per frame decide which side of each shown chair is the backrest.</summary>
