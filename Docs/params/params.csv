@@ -329,7 +329,12 @@ Tracking,Tracking/ObjectTracker.cs,ObjectTracker,MergeGateShare,float,0.5f,const
 Tracking,Tracking/ObjectTracker.cs,ObjectTracker,TentativeTimeoutSec,float,4f,const,STATIC,,
 Tracking,Tracking/ObjectTracker.cs,ObjectTracker,LowConfidenceRemoveSec,float,4f,const,STATIC,,
 Tracking,Tracking/ObjectTracker.cs,ObjectTracker,RemoveConfidence,float,0.18f,const,STATIC,,
-Tracking,Tracking/ObjectTracker.cs,ObjectTracker,FootprintMargin,float,0.10f,const,STATIC,Margin (m) around a footprint for association; small enough to keep chairs 45 cm apart separate.,
+Tracking,Tracking/ObjectTracker.cs,Pair,AssignByDistance,bool,true,switch,DYNAMIC,Association switches (2026-12-20 churn study; defaults are the measured best).,NEW
+Tracking,Tracking/ObjectTracker.cs,Pair,SkipSameFrameDuplicates,bool,true,switch,DYNAMIC,Association switches (2026-12-20 churn study; defaults are the measured best).,NEW
+Tracking,Tracking/ObjectTracker.cs,Pair,PartialNoBirth,bool,true,switch,DYNAMIC,Association switches (2026-12-20 churn study; defaults are the measured best).,NEW
+Tracking,Tracking/ObjectTracker.cs,Pair,DuplicateOverlap,float,0.30f,const,STATIC,share (of the smaller footprint) is that object seen twice.</summary>,NEW
+Tracking,Tracking/ObjectTracker.cs,Pair,OversizeShare,float,1.25f,const,STATIC,Observation wider or deeper than this × the category's largest long side covers two objects.,NEW
+Tracking,Tracking/ObjectTracker.cs,Pair,FootprintMargin,float,0.10f,const,STATIC,Margin (m) around a footprint for association; small enough to keep chairs 45 cm apart separate.,NEW
 Tracking,Tracking/PlacementConfidence.cs,ChairPointMap,Voxel,float,0.02f,const,STATIC,,
 Tracking,Tracking/PlacementConfidence.cs,ChairPointMap,Cell,float,0.25f,const,STATIC,,
 Tracking,Tracking/PlacementConfidence.cs,ChairPointMap,Capacity,int,80000,default,STATIC,,
@@ -407,6 +412,7 @@ Tracking,Tracking/TrackedObject.cs,TrackedObject,YawResultantExact,float,0.999f,
 Tracking,Tracking/TrackedObject.cs,TrackedObject,HuberK,float,2f,switch,DYNAMIC,Mahalanobis distance beyond which an observation is down-weighted (Huber) / ignored for size and yaw.,
 Tracking,Tracking/TrackedObject.cs,TrackedObject,OutlierGate,float,3f,switch,DYNAMIC,Mahalanobis distance beyond which an observation is down-weighted (Huber) / ignored for size and yaw.,
 Tracking,Tracking/TrackedObject.cs,TrackedObject,ViewBins,int,12,const,STATIC,30° azimuth bins for the view-diverse memory,
+Tracking,Tracking/TrackedObject.cs,TrackedObject,PartialAsSighting,bool,true,switch,DYNAMIC,from its top part alone would drag the estimate up and back (2026-12-20 table-room study). Switch for comparison.</summary>,NEW
 Visuals,Visuals/BoxVisual.cs,BoxVisual,EdgeHalfThickness,float,0.0025f,const,STATIC,,
 Visuals,Visuals/BoxVisual.cs,BoxVisual,BracketHalfThickness,float,0.0055f,const,STATIC,,
 Visuals,Visuals/DebugOverlay.cs,DebugOverlay,Width,float,0.004f,const,STATIC,,
@@ -421,3 +427,4 @@ Visuals,Visuals/SessionMenu.cs,SessionMenu,StickThreshold,float,0.6f,const,STATI
 Visuals,Visuals/SessionMenu.cs,SessionMenu,RepeatDelay,float,0.35f,const,STATIC,,
 Visuals,Visuals/SessionMenu.cs,SessionMenu,RepeatRate,float,0.12f,const,STATIC,,
 Visuals,Visuals/SessionMenu.cs,SessionMenu,RowCount,int,8,const,STATIC,,CHANGED (was 7)
+Tracking,Tracking/ObjectTracker.cs,ObjectTracker,FootprintMargin,float,0.10f,const,STATIC,Margin (m) around a footprint for association; small enough to keep chairs 45 cm apart separate.,REMOVED

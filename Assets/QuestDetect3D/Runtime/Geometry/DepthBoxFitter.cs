@@ -45,6 +45,9 @@ namespace QuestDetect3D
         public float SigmaSizeRel;
         public float Distance;
         public bool UsedFloor;
+        /// <summary>Floor-standing object whose lowest points are far above the known floor: only its top part was
+        /// boxed (a detection on the backrest, or the lower part hidden behind a table). Position and size unreliable.</summary>
+        public bool Floating;
         /// <summary>Points removed as a background wall (0 when no wall was found).</summary>
         public int WallPoints;
         /// <summary>Where the heading came from: "backrest" (chairs: line fit to the top slab) or "footprint".</summary>
@@ -614,6 +617,8 @@ namespace QuestDetect3D
             {
                 bottom = yLow;
             }
+
+            r.Floating = hasFloor && info.Support == SupportSurface.Floor && !r.UsedFloor;
 
             var centroid = Vector3.zero;
             m_tmp2.Clear();

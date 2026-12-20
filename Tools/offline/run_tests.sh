@@ -65,6 +65,6 @@ fi
 
 OUT="$OUTDIR/qd3d_offline.exe"
 compile "$OUT" "${CORE[@]}" "$ROOT/Tools/offline/Program.cs" \
-  "$ED/Tests/SyntheticRoom.cs" "$ED/Tests/PipelineTests.cs" "$ED/Tests/AnnotationTests.cs" "$ED/Tests/AnnotationLogicTests.cs" "$ED/Tests/MaskTests.cs"
+  "$ED/Tests/SyntheticRoom.cs" "$ED/Tests/PipelineTests.cs" "$ED/Tests/AnnotationTests.cs" "$ED/Tests/AnnotationLogicTests.cs" "$ED/Tests/MaskTests.cs" "$ED/Tests/TrackerTests.cs"
 cd "$ROOT"
 "$MONO" "$(P "$OUT")" "$@"

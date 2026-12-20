@@ -36,6 +36,12 @@ public static class ReplayRunner
         var mode = Arg(args, "--mode", "auto"); // auto: keypoints → Objectron path, boxes → YOLO+depth; hybrid: YOLO+depth fused with keypoints found inside the box
         var hybrid = mode == "hybrid" || (mode == "auto" && Path.GetFileName(detPath).Contains("hybrid"));
         TrackedObject.EgoFusion = Array.IndexOf(args, "--ego-fusion") >= 0;
+        Log.Verbose = Array.IndexOf(args, "--verbose") >= 0;
+        // tracker association switches (churn study 2026-12-20): --assign-quality, --no-dup-skip, --partial-birth
+        ObjectTracker.AssignByDistance = Array.IndexOf(args, "--assign-quality") < 0;
+        ObjectTracker.SkipSameFrameDuplicates = Array.IndexOf(args, "--no-dup-skip") < 0;
+        ObjectTracker.PartialNoBirth = Array.IndexOf(args, "--partial-birth") < 0;
+        QuestDetect3D.TrackedObject.PartialAsSighting = Array.IndexOf(args, "--partial-geometry") < 0; // tracker events (track_new why=…, merges) to stdout
         PresenceCheck = Array.IndexOf(args, "--no-presence") < 0;
         DepthBoxFitter.MaskMode = (MaskUse)Enum.Parse(typeof(MaskUse), Arg(args, "--mask", "Off"), true);
         DepthBoxFitter.MaskErode = Array.IndexOf(args, "--mask-erode") >= 0;
@@ -309,6 +315,7 @@ public static class ReplayRunner
                         Score = det.Score,
                         SigmaPos = fit.SigmaPos,
                         Distance = fit.Distance,
+                        Partial = fit.Floating,
                     });
                 }
 

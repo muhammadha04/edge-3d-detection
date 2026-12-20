@@ -646,6 +646,7 @@ namespace QuestDetect3D
                     Score = det.Score,
                     SigmaPos = fit.SigmaPos,
                     Distance = fit.Distance,
+                    Partial = fit.Floating,
                 });
                 if (m_debug.Enabled)
                 {
@@ -695,10 +696,11 @@ namespace QuestDetect3D
 
                 var pi = t.PlacementInfo;
                 Log.Info($"placement id={t.Id} state={t.State} P={t.Placement:F2} raw={pi.Score:F2} fit={pi.FitPart:+0.00;-0.00} " +
-                         $"seen={pi.SeenPart:+0.00;-0.00} weakest={pi.Weakest ?? "-"} {pi.Signals} C={t.Confidence:F2}");
+                         $"seen={pi.SeenPart:+0.00;-0.00} weakest={pi.Weakest ?? "-"} {pi.Signals} C={t.Confidence:F2} " +
+                         $"box={t.Estimate} hits={t.Hits}"); // position every second: duplicates / overlaps measurable from the log
             }
 
-            Log.Info($"placement_perf map={m_pointMap.Count} tracks={m_tracker.Tracks.Count} peak_ms={m_placementMs:F2} fps={m_fps:F0} " +
+            Log.Info($"placement_perf map={m_pointMap.Count} tracks={m_tracker.Tracks.Count} skipped_births={m_tracker.SkippedBirths} peak_ms={m_placementMs:F2} fps={m_fps:F0} " +
                      $"misses_excused={m_missesExcused} mask_mode={DepthBoxFitter.MaskMode} mask_fits={m_maskFits}/{m_framesProcessedFits} " +
                      $"mask_ms={(m_yolo != null ? m_yolo.LastMaskMs : 0f):F2} yolo_ms={(m_yolo != null ? m_yolo.LastInferenceMs : 0f):F0}");
         }

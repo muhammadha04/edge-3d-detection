@@ -84,24 +84,21 @@ namespace QuestDetect3D
             CategoryGroup? onlyGroup = null)
         {
             var assigned = new HashSet<TrackedObject>();
-
-            m_order.Clear();
+            m_matchOf.Clear();
+            m_pairs.Clear();
             for (var i = 0; i < observations.Count; i++)
             {
-                m_order.Add(i);
+                m_matchOf.Add(null);
             }
 
-            m_order.Sort((a, b) => observations[b].Quality.CompareTo(observations[a].Quality));
-
-            foreach (var index in m_order)
+            // 1. Candidate (observation, track) pairs inside the association gate.
+            for (var i = 0; i < observations.Count; i++)
             {
-                var obs = observations[index];
+                var obs = observations[i];
                 var group = Categories.Get(obs.Category).Group;
-                TrackedObject best = null;
-                var bestDistance = float.MaxValue;
                 foreach (var track in m_tracks)
                 {
-                    if (track.Group != group || assigned.Contains(track))
+                    if (track.Group != group)
                     {
                         continue;
                     }
@@ -115,26 +112,83 @@ namespace QuestDetect3D
                     var overlaps = obs.YawPeriodDeg > 0f && obs.YawPeriodDeg < 359f &&
                                    (InsideFootprint(obs.Box.BottomCenter, track.Estimate, FootprintMargin) ||
                                     InsideFootprint(track.Estimate.BottomCenter, obs.Box, FootprintMargin));
-                    if ((d < gate || overlaps) && d < bestDistance)
+                    if (d < gate || overlaps)
                     {
-                        best = track;
-                        bestDistance = d;
+                        m_pairs.Add(new Pair { Obs = i, Track = track, Distance = d, Quality = obs.Quality });
                     }
                 }
+            }
 
+            // 2. One observation per track and frame. Nearest pairs first (2026-12-20: quality order let a strong
+            // observation of one chair take its neighbour's track, and the neighbour's own observation started a
+            // new one); the old order is kept behind the switch for comparison.
+            if (AssignByDistance)
+            {
+                m_pairs.Sort((a, b) => a.Distance.CompareTo(b.Distance));
+            }
+            else
+            {
+                m_pairs.Sort((a, b) => a.Quality != b.Quality ? b.Quality.CompareTo(a.Quality) : a.Distance.CompareTo(b.Distance));
+            }
+
+            foreach (var p in m_pairs)
+            {
+                if (m_matchOf[p.Obs] != null || assigned.Contains(p.Track) || (!AssignByDistance && ObsTaken(p.Obs)))
+                {
+                    continue;
+                }
+
+                m_matchOf[p.Obs] = p.Track;
+                assigned.Add(p.Track);
+            }
+
+            // 3. Update matched tracks; unmatched observations may start tracks (best quality first).
+            m_order.Clear();
+            for (var i = 0; i < observations.Count; i++)
+            {
+                m_order.Add(i);
+            }
+
+            m_order.Sort((a, b) => observations[b].Quality.CompareTo(observations[a].Quality));
+            foreach (var index in m_order)
+            {
+                var obs = observations[index];
+                var best = m_matchOf[index];
                 if (best == null)
                 {
-                    if (m_tracks.Count >= MaxTracks || obs.Quality < NewTrackMinQuality)
+                    var group = Categories.Get(obs.Category).Group;
+                    var nearest = Nearest(group, obs.Box.BottomCenter, out var nearestDistance);
+                    var taken = nearest != null && assigned.Contains(nearest);
+                    var info = Categories.Get(obs.Category);
+                    var oversize = Mathf.Max(obs.Box.Size.x, obs.Box.Size.z) > OversizeShare * info.LongSide.y;
+                    // A second observation of an object already matched in this frame (a box on part of it, or a box
+                    // over it and its neighbour): it overlaps that track's box, so it is not a new object.
+                    var sameFrameDuplicate = SkipSameFrameDuplicates && taken &&
+                                             (InsideFootprint(obs.Box.BottomCenter, nearest.Estimate, FootprintMargin) ||
+                                              InsideFootprint(nearest.Estimate.BottomCenter, obs.Box, FootprintMargin) ||
+                                              Overlap(obs.Box, nearest.Estimate) > DuplicateOverlap);
+                    var partial = PartialNoBirth && (obs.Partial || oversize);
+                    if (m_tracks.Count >= MaxTracks || obs.Quality < NewTrackMinQuality || sameFrameDuplicate || partial)
                     {
+                        if (sameFrameDuplicate || partial)
+                        {
+                            SkippedBirths++;
+                        }
+
                         continue;
                     }
 
                     best = new TrackedObject(obs.Category, now, obs.YawPeriodDeg > 0f ? obs.YawPeriodDeg : 360f);
                     m_tracks.Add(best);
-                    Log.Info($"track_new id={best.Id} {obs.Category} {obs.Box} q={obs.Quality:F2}");
+                    // Why no existing track took it: "taken" = the nearest track already has an observation from this
+                    // frame, "gate" = the nearest free track is out of reach, "none" = nothing of this group nearby.
+                    var why = nearest == null || nearestDistance > 2f ? "none" : taken ? "taken" : "gate";
+                    Log.Info($"track_new id={best.Id} {obs.Category} {obs.Box} q={obs.Quality:F2} why={why}" +
+                             (nearest != null ? $" near={nearest.Id} d={nearestDistance * 100f:F0}cm gate={nearest.AssociationGate() * 100f:F0}cm near_state={nearest.State}" : "") +
+                             $" frame_obs={observations.Count}");
+                    assigned.Add(best);
                 }
 
-                assigned.Add(best);
                 best.AddObservation(obs, Categories.Get(best.Category), now);
                 MaybeConfirm(best, now);
             }
@@ -155,6 +209,74 @@ namespace QuestDetect3D
             MergeDuplicates(now);
             Prune(now);
         }
+
+        private bool ObsTaken(int obs) => m_matchOf[obs] != null;
+
+        private TrackedObject Nearest(CategoryGroup group, Vector3 p, out float distance)
+        {
+            TrackedObject nearest = null;
+            distance = float.MaxValue;
+            foreach (var t in m_tracks)
+            {
+                if (t.Group != group)
+                {
+                    continue;
+                }
+
+                var d = HorizontalDistance(t.Estimate.BottomCenter, p);
+                if (d < distance)
+                {
+                    distance = d;
+                    nearest = t;
+                }
+            }
+
+            return nearest;
+        }
+
+        /// <summary>Overlap of two footprints as a share of the smaller one (8 × 8 samples).</summary>
+        public static float Overlap(in UprightBox a, in UprightBox b)
+        {
+            var aSmaller = a.Size.x * a.Size.z <= b.Size.x * b.Size.z;
+            var small = aSmaller ? a : b;
+            var other = aSmaller ? b : a;
+            var inside = 0;
+            for (var i = 0; i < 8; i++)
+            {
+                for (var j = 0; j < 8; j++)
+                {
+                    var p = small.BottomCenter + small.Right * (((i + 0.5f) / 8f - 0.5f) * small.Size.x) +
+                            small.Forward * (((j + 0.5f) / 8f - 0.5f) * small.Size.z);
+                    if (InsideFootprint(p, other, 0f))
+                    {
+                        inside++;
+                    }
+                }
+            }
+
+            return inside / 64f;
+        }
+
+        private struct Pair
+        {
+            public int Obs;
+            public TrackedObject Track;
+            public float Distance;
+            public float Quality;
+        }
+
+        private readonly List<Pair> m_pairs = new List<Pair>();
+        private readonly List<TrackedObject> m_matchOf = new List<TrackedObject>();
+
+        /// <summary>Association switches (2026-12-20 churn study; defaults are the measured best).</summary>
+        public static bool AssignByDistance = true, SkipSameFrameDuplicates = true, PartialNoBirth = true;
+        /// <summary>Unmatched observation overlapping the footprint of a track matched in the same frame by more than this
+        /// share (of the smaller footprint) is that object seen twice.</summary>
+        private const float DuplicateOverlap = 0.30f;
+        /// <summary>Observation wider or deeper than this × the category's largest long side covers two objects.</summary>
+        private const float OversizeShare = 1.25f;
+        /// <summary>Observations that did not start a track (same-frame duplicate, partial or oversize). Diagnostics.</summary>
+        public int SkippedBirths;
 
         private void MaybeConfirm(TrackedObject track, float now)
         {

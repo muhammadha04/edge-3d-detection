@@ -35,6 +35,9 @@ namespace QuestDetect3D
         public float FrontYaw;
         /// <summary>Hybrid mode: depth verification score in [0,1] (support, free space, agreement); 1 if unused.</summary>
         public float Verification;
+        /// <summary>Part of an object only (floating above the floor, see DepthFitResult.Floating) or wider than the
+        /// category allows (one box over two objects). May feed a track it matches but never starts one.</summary>
+        public bool Partial;
     }
 
     public sealed class TrackedObject
@@ -152,8 +155,22 @@ namespace QuestDetect3D
             return Mathf.Max(GateFootprintShare * footprint, GateMinRadius) + GateSigmas * PositionSigma + GateMargin;
         }
 
+        /// <summary>Partial observations (see BoxObservation.Partial) only count as sightings: the object is there, but a box
+        /// from its top part alone would drag the estimate up and back (2026-12-20 table-room study). Switch for comparison.</summary>
+        public static bool PartialAsSighting = true;
+
         public void AddObservation(in BoxObservation observation, in CategoryInfo info, float now)
         {
+            if (observation.Partial && PartialAsSighting && Observations.Count > 0)
+            {
+                Vote(observation);
+                LastSeenTime = now;
+                Hits++;
+                Misses = Mathf.Max(0f, Misses * MissDecayOnHit - MissReliefOnHit);
+                Recompute(info, now);
+                return;
+            }
+
             if (Observations.Count >= MaxObservations && EgoFusion)
             {
                 // Keep every viewpoint: drop the oldest observation of the most crowded 30° view-azimuth bin.

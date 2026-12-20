@@ -250,9 +250,13 @@ UI colours are in params.csv only.
 | status | kind | class.name | value | meaning | change |
 |---|---|---|---|---|---|
 | DYNAMIC | switch | ConfidenceModel.UseCalibration | `(default)` | Hybrid mode: show calibrated confidence = P(box is correct, 3D IoU ≥ 0.25) instead of the raw track score. Isotonic fit on 5 sessions / 2 rooms incl. false posi |  |
+| DYNAMIC | switch | Pair.AssignByDistance | `true` | Association switches (2026-12-20 churn study; defaults are the measured best). | NEW |
+| DYNAMIC | switch | Pair.PartialNoBirth | `true` | Association switches (2026-12-20 churn study; defaults are the measured best). | NEW |
+| DYNAMIC | switch | Pair.SkipSameFrameDuplicates | `true` | Association switches (2026-12-20 churn study; defaults are the measured best). | NEW |
 | DYNAMIC | switch | TrackedObject.EgoFusion | `(default)` | L1 (Weiszfeld) heading median instead of the quality-weighted mean with time decay.</summary> |  |
 | DYNAMIC | switch | TrackedObject.HuberK | `2f` | Mahalanobis distance beyond which an observation is down-weighted (Huber) / ignored for size and yaw. |  |
 | DYNAMIC | switch | TrackedObject.OutlierGate | `3f` | Mahalanobis distance beyond which an observation is down-weighted (Huber) / ignored for size and yaw. |  |
+| DYNAMIC | switch | TrackedObject.PartialAsSighting | `true` | from its top part alone would drag the estimate up and back (2026-12-20 table-room study). Switch for comparison.</summary> | NEW |
 | DYNAMIC | switch | TrackedObject.SigmaAlong | `0.10f` | Single-frame error along the camera→object ray and across it (m), measured against ground truth. |  |
 | DYNAMIC | switch | TrackedObject.SigmaLateral | `0.05f` | Single-frame error along the camera→object ray and across it (m), measured against ground truth. |  |
 | STATIC | const | ChairPointMap.AboveFloor | `0.04f` | Points kept: at least this far above the floor and within this range of the camera (m). |  |
@@ -305,13 +309,16 @@ UI colours are in params.csv only.
 | STATIC | const | ConfidenceModel.ViewsFloor | `0.85f` | Views W = floor + gain · min(1, view spread / full spread). |  |
 | STATIC | const | ConfidenceModel.ViewsFullSpreadDeg | `25f` | Views W = floor + gain · min(1, view spread / full spread). |  |
 | STATIC | const | ConfidenceModel.ViewsGain | `0.15f` | Views W = floor + gain · min(1, view spread / full spread). |  |
-| STATIC | const | ObjectTracker.FootprintMargin | `0.10f` | Margin (m) around a footprint for association; small enough to keep chairs 45 cm apart separate. |  |
+| STATIC | const | ObjectTracker.FootprintMargin | `0.10f` | Margin (m) around a footprint for association; small enough to keep chairs 45 cm apart separate. | REMOVED |
 | STATIC | const | ObjectTracker.LowConfidenceRemoveSec | `4f` |  |  |
 | STATIC | const | ObjectTracker.MaxTracks | `16` |  |  |
 | STATIC | const | ObjectTracker.MergeGateShare | `0.5f` | Two tracks merge when their centres are closer than this share of the smaller association gate. |  |
 | STATIC | const | ObjectTracker.NewTrackMinQuality | `0.05f` | An unmatched observation starts a new track only above this quality. |  |
 | STATIC | const | ObjectTracker.RemoveConfidence | `0.18f` |  |  |
 | STATIC | const | ObjectTracker.TentativeTimeoutSec | `4f` |  |  |
+| STATIC | const | Pair.DuplicateOverlap | `0.30f` | share (of the smaller footprint) is that object seen twice.</summary> | NEW |
+| STATIC | const | Pair.FootprintMargin | `0.10f` | Margin (m) around a footprint for association; small enough to keep chairs 45 cm apart separate. | NEW |
+| STATIC | const | Pair.OversizeShare | `1.25f` | Observation wider or deeper than this × the category's largest long side covers two objects. | NEW |
 | STATIC | const | PlacementConfidence.Base | `0.4484f` |  |  |
 | STATIC | readonly | PlacementConfidence.CentreOffsetF | `table[25] -0.0571..0.0214` |  |  |
 | STATIC | readonly | PlacementConfidence.CentreOffsetX | `table[25] 0.0277..0.4088` |  |  |

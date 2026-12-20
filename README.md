@@ -43,7 +43,13 @@ Each session starts with an empty room; only the menu settings are remembered.
 7. **Completion:** one view only sees the front of an object, so the depth axis is extended away from the camera, by at most min(visible width, the category's typical depth). Multi-view fusion then replaces this guess.
 8. **Uncertainty:** depth noise σ(z) = 0.8 cm + 0.45 cm·z², averaged over the points, plus the amount of completion. Each term is logged.
 
-**Tracking** (`Runtime/Tracking`): association within a category group (seating, table, …). The label is a weighted vote, so chair/bench confusion settles. Yaw is fused modulo 90° with an x/z size swap. **Confidence** = evidence × fit quality × cross-view consistency × agreement × view diversity × presence; a box is confirmed at ≥ 55 % with ≥ 4 hits.
+**Tracking** (`Runtime/Tracking`): association within a category group (seating, table, …), nearest pairs first, one
+observation per track per frame. A second observation that overlaps a chair already matched in that frame (a box on its
+backrest, or one box over two touching chairs) does not start a track. Partial fits (floating above the floor, or wider
+than a chair) never start a track and only count as sightings of the track they match: they no longer drag boxes up and
+back (2026-12-20, synthetic table room in `Editor/Tests/TrackerTests.cs`: 24–25 → 11 tracks for 10 chairs, false boxes
+25 % → 0 % of frames, jumps 6 → 0–2; lobby walk AP50 0.696 → 0.704). Each `track_new` log line says why it started
+(`why=taken|gate|none`), and the once-a-second `placement` lines carry every track's box. The label is a weighted vote, so chair/bench confusion settles. Yaw is fused modulo 90° with an x/z size swap. **Confidence** = evidence × fit quality × cross-view consistency × agreement × view diversity × presence; a box is confirmed at ≥ 55 % with ≥ 4 hits.
 
 ## Segmentation masks (2026-12-18)
 Root cause found by the systematic debugging pass (project doc `debug-depth-fitter-contamination`): on the real lobby walk

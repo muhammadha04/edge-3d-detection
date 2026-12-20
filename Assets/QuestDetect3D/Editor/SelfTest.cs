@@ -80,10 +80,13 @@ namespace QuestDetect3D.EditorTools
             sb.AppendLine("--- 2b. Segmentation masks (decode + depth fitter modes) ---");
             var masks = MaskTests.RunAll();
             sb.Append(masks);
+            sb.AppendLine("--- 2c. Tracker in a crowded room (table + 10 chairs, simulated YOLO mistakes) ---");
+            var trackerTests = TrackerTests.RunAll(quick: true);
+            sb.Append(trackerTests);
             sb.AppendLine("--- 3. QD3D Annotate logic ---");
             var annotation = AnnotationTests.RunAll();
             sb.Append(annotation);
-            var total = pipeline.Failed + masks.Failed + failed + annotation.Failed;
+            var total = pipeline.Failed + masks.Failed + trackerTests.Failed + failed + annotation.Failed;
             sb.AppendLine(total == 0 ? "SELFTEST OK" : $"SELFTEST FAILED ({total} failures)");
             return sb.ToString();
         }
