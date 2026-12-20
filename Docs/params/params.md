@@ -15,6 +15,7 @@ UI colours are in params.csv only.
 | STATIC | const | Detect3DApp.HybridDwellCrops | `3` |  |  |
 | STATIC | const | Detect3DApp.HybridTargetsMaxAge | `0.4f` | Hybrid scheduling: YOLO targets older than this are stale (s); crops per target before moving on. |  |
 | STATIC | const | Detect3DApp.LabelCheckInterval | `0.25f` | Seconds between depth checks of one label. | NEW |
+| STATIC | const | Detect3DApp.LabelCheckMinDistance | `0.3f` | Labels closer than this (m) are never depth-checked (the ray would start inside the object). | NEW |
 | STATIC | const | Detect3DApp.LabelOccluderMargin | `0.2f` | A label hides when a real surface is this much (m) in front of its box top. | NEW |
 | STATIC | const | Detect3DApp.LocalSupportSigma | `0.03f` | Support σ (m) when the box sits on a local surface instead of the floor model. |  |
 | STATIC | const | Detect3DApp.MaxHeadSpeedForCapture | `120f` | deg/s: skip motion-blurred frames |  |
@@ -483,9 +484,7 @@ UI colours are in params.csv only.
 Decimal literals still written inside pipeline formulas (plain maths ignored). Promote each to a named
 constant with a one-line `/// <summary>` so it appears in the tables above and in phase diffs.
 
-| file | count | lines (literals) |
-|---|---|---|
-| Detect3DApp.cs | 1 | 985: 0.3 |
+None.
 
 Data tables (tracked as a whole): Core/ObjectCategory.cs: per-category size priors (CategoryInfo.Get); static readonly curves (see the readonly rows above).
 

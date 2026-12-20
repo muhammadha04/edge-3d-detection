@@ -124,6 +124,8 @@ namespace QuestDetect3D
         private const float OcclusionOffset = 0.15f, OcclusionDepthBias = 0f;
         /// <summary>A label hides when a real surface is this much (m) in front of its box top.</summary>
         private const float LabelOccluderMargin = 0.2f;
+        /// <summary>Labels closer than this (m) are never depth-checked (the ray would start inside the object).</summary>
+        private const float LabelCheckMinDistance = 0.3f;
         /// <summary>Seconds between depth checks of one label.</summary>
         private const float LabelCheckInterval = 0.25f;
         private float m_nextLabelCheck;
@@ -982,7 +984,7 @@ namespace QuestDetect3D
                 var top = box.BottomCenter + Vector3.up * box.Size.y;
                 var to = top - m_head.position;
                 var distance = to.magnitude;
-                var hidden = distance > 0.3f && m_raycast.Raycast(new Ray(m_head.position, to / distance), out var hit, VisibilityRayRange) &&
+                var hidden = distance > LabelCheckMinDistance && m_raycast.Raycast(new Ray(m_head.position, to / distance), out var hit, VisibilityRayRange) &&
                              Vector3.Distance(m_head.position, hit.point) < distance - LabelOccluderMargin;
                 visual.LabelVisibilityTarget = hidden ? 0f : 1f;
             }

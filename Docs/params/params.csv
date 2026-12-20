@@ -85,6 +85,7 @@ App,Detect3DApp.cs,Detect3DApp,MaxHeadSpeedForCapture,float,120f,const,STATIC,de
 App,Detect3DApp.cs,Detect3DApp,OcclusionOffset,float,0.15f,const,STATIC,"_EnvironmentDepthBias, so the chair inside a box (which pokes out where the box runs small) does not hide the box's near edges. Offline optimum on recorded dept",NEW
 App,Detect3DApp.cs,Detect3DApp,OcclusionDepthBias,float,0f,const,STATIC,"_EnvironmentDepthBias, so the chair inside a box (which pokes out where the box runs small) does not hide the box's near edges. Offline optimum on recorded dept",NEW
 App,Detect3DApp.cs,Detect3DApp,LabelOccluderMargin,float,0.2f,const,STATIC,A label hides when a real surface is this much (m) in front of its box top.,NEW
+App,Detect3DApp.cs,Detect3DApp,LabelCheckMinDistance,float,0.3f,const,STATIC,Labels closer than this (m) are never depth-checked (the ray would start inside the object).,NEW
 App,Detect3DApp.cs,Detect3DApp,LabelCheckInterval,float,0.25f,const,STATIC,Seconds between depth checks of one label.,NEW
 Detection,Detection/ObjectronDetector.cs,ObjectronDetector,HzSmoothing,float,0.15f,const,STATIC,Smoothing of the shown inference rate (EMA weight per result).,
 Detection,Detection/ObjectronDetector.cs,ObjectronDetector,m_resultTimeoutSec,float,1.5f,inspector,STATIC,,
