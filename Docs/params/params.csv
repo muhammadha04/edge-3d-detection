@@ -47,6 +47,10 @@ Core,Core/AppSettings.cs,AppSettings,MinConfidenceLow,float,0.30f,const,STATIC,,
 Core,Core/AppSettings.cs,AppSettings,MinConfidenceHigh,float,0.95f,const,STATIC,,
 Core,Core/AppSettings.cs,AppSettings,MinConfidenceStep,float,0.05f,const,STATIC,,
 Core,Core/AppSettings.cs,AppSettings,DefaultMinConfidence,float,0.55f,const,STATIC,,
+Core,Core/AppSettings.cs,AppSettings,CleanTracker,bool,true,user setting,DYNAMIC,"never start tracks, partial fits only count as sightings. Off = the previous tracker.</summary>",NEW
+Core,Core/AppSettings.cs,AppSettings,Occlusion,OcclusionMode,OcclusionMode.Soft,user setting,DYNAMIC,,NEW
+Core,Core/AppSettings.cs,AppSettings,Look,BoxLook,BoxLook.Solid,user setting,DYNAMIC,,NEW
+Core,Core/AppSettings.cs,AppSettings,NoOverlap,bool,true,user setting,DYNAMIC,Confirmed boxes of floor-standing objects are pushed apart (or merged) so they never intersect.,NEW
 Core,Core/AppSettings.cs,AppSettings,Points,DepthPoints,DepthPoints.MaskAim,user setting,DYNAMIC,"Depth-point mode (menu row ""Depth points""). Default from the 2026-12-18 offline comparison.",NEW
 Core,Core/AppSettings.cs,AppSettings,UseMasks,bool,> Points != DepthPoints.Box,user setting,DYNAMIC,,NEW
 Core,Core/AppSettings.cs,AppSettings,AppMode,AppMode,AppMode.Detect,user setting,DYNAMIC,,
@@ -78,6 +82,10 @@ App,Detect3DApp.cs,Detect3DApp,BackrestProbeMinDistance,float,0.4f,const,STATIC,
 App,Detect3DApp.cs,Detect3DApp,BackrestProbeMaxDistance,float,4.5f,const,STATIC,Backrest probing: only chairs in this distance range (m) and roughly in front (cos of the angle).,
 App,Detect3DApp.cs,Detect3DApp,BackrestProbeMinFacing,float,0.5f,const,STATIC,Backrest probing: only chairs in this distance range (m) and roughly in front (cos of the angle).,
 App,Detect3DApp.cs,Detect3DApp,MaxHeadSpeedForCapture,float,120f,const,STATIC,deg/s: skip motion-blurred frames,
+App,Detect3DApp.cs,Detect3DApp,OcclusionOffset,float,0.15f,const,STATIC,"_EnvironmentDepthBias, so the chair inside a box (which pokes out where the box runs small) does not hide the box's near edges. Offline optimum on recorded dept",NEW
+App,Detect3DApp.cs,Detect3DApp,OcclusionDepthBias,float,0f,const,STATIC,"_EnvironmentDepthBias, so the chair inside a box (which pokes out where the box runs small) does not hide the box's near edges. Offline optimum on recorded dept",NEW
+App,Detect3DApp.cs,Detect3DApp,LabelOccluderMargin,float,0.2f,const,STATIC,A label hides when a real surface is this much (m) in front of its box top.,NEW
+App,Detect3DApp.cs,Detect3DApp,LabelCheckInterval,float,0.25f,const,STATIC,Seconds between depth checks of one label.,NEW
 Detection,Detection/ObjectronDetector.cs,ObjectronDetector,HzSmoothing,float,0.15f,const,STATIC,Smoothing of the shown inference rate (EMA weight per result).,
 Detection,Detection/ObjectronDetector.cs,ObjectronDetector,m_resultTimeoutSec,float,1.5f,inspector,STATIC,,
 Detection,Detection/ObjectronDetector.cs,ObjectronDetector,IsBusy,bool,> m_inFlight != null,default,STATIC,,
@@ -335,6 +343,11 @@ Tracking,Tracking/ObjectTracker.cs,Pair,PartialNoBirth,bool,true,switch,DYNAMIC,
 Tracking,Tracking/ObjectTracker.cs,Pair,DuplicateOverlap,float,0.30f,const,STATIC,share (of the smaller footprint) is that object seen twice.</summary>,NEW
 Tracking,Tracking/ObjectTracker.cs,Pair,OversizeShare,float,1.25f,const,STATIC,Observation wider or deeper than this × the category's largest long side covers two objects.,NEW
 Tracking,Tracking/ObjectTracker.cs,Pair,FootprintMargin,float,0.10f,const,STATIC,Margin (m) around a footprint for association; small enough to keep chairs 45 cm apart separate.,NEW
+Tracking,Tracking/OverlapResolver.cs,OverlapResolver,Gap,float,0.01f,const,STATIC,Gap (m) left between pushed-apart boxes.,NEW
+Tracking,Tracking/OverlapResolver.cs,OverlapResolver,MaxShift,float,0.25f,const,STATIC,Largest display shift (m) per box; deeper overlaps are left to the tracker's merge rule.,NEW
+Tracking,Tracking/OverlapResolver.cs,OverlapResolver,NeighbourRange,float,2.0f,const,STATIC,"Neighbours farther apart than this (m, centre to centre) are not considered.",NEW
+Tracking,Tracking/OverlapResolver.cs,OverlapResolver,Passes,int,3,const,STATIC,,NEW
+Tracking,Tracking/OverlapResolver.cs,OverlapResolver,Enabled,bool,true,switch,DYNAMIC,,NEW
 Tracking,Tracking/PlacementConfidence.cs,ChairPointMap,Voxel,float,0.02f,const,STATIC,,
 Tracking,Tracking/PlacementConfidence.cs,ChairPointMap,Cell,float,0.25f,const,STATIC,,
 Tracking,Tracking/PlacementConfidence.cs,ChairPointMap,Capacity,int,80000,default,STATIC,,
@@ -414,6 +427,8 @@ Tracking,Tracking/TrackedObject.cs,TrackedObject,OutlierGate,float,3f,switch,DYN
 Tracking,Tracking/TrackedObject.cs,TrackedObject,ViewBins,int,12,const,STATIC,30° azimuth bins for the view-diverse memory,
 Tracking,Tracking/TrackedObject.cs,TrackedObject,PartialAsSighting,bool,true,switch,DYNAMIC,from its top part alone would drag the estimate up and back (2026-12-20 table-room study). Switch for comparison.</summary>,NEW
 Visuals,Visuals/BoxVisual.cs,BoxVisual,EdgeHalfThickness,float,0.0025f,const,STATIC,,
+Visuals,Visuals/BoxVisual.cs,BoxVisual,SolidLook,bool,true,switch,DYNAMIC,"Menu ""Box look"": Solid = each box writes its shell to depth first (nearer boxes hide farther ones).",NEW
+Visuals,Visuals/BoxVisual.cs,BoxVisual,LabelFadeRate,float,4f,const,STATIC,Label fade speed (1/s) when the box goes behind / comes out from a real surface.,NEW
 Visuals,Visuals/BoxVisual.cs,BoxVisual,BracketHalfThickness,float,0.0055f,const,STATIC,,
 Visuals,Visuals/DebugOverlay.cs,DebugOverlay,Width,float,0.004f,const,STATIC,,
 Visuals,Visuals/HudPanel.cs,HudPanel,Distance,float,0.85f,const,STATIC,,
@@ -426,5 +441,5 @@ Visuals,Visuals/SessionMenu.cs,SessionMenu,RecenterAngle,float,35f,const,STATIC,
 Visuals,Visuals/SessionMenu.cs,SessionMenu,StickThreshold,float,0.6f,const,STATIC,,
 Visuals,Visuals/SessionMenu.cs,SessionMenu,RepeatDelay,float,0.35f,const,STATIC,,
 Visuals,Visuals/SessionMenu.cs,SessionMenu,RepeatRate,float,0.12f,const,STATIC,,
-Visuals,Visuals/SessionMenu.cs,SessionMenu,RowCount,int,8,const,STATIC,,CHANGED (was 7)
+Visuals,Visuals/SessionMenu.cs,SessionMenu,RowCount,int,12,const,STATIC,,CHANGED (was 7)
 Tracking,Tracking/ObjectTracker.cs,ObjectTracker,FootprintMargin,float,0.10f,const,STATIC,Margin (m) around a footprint for association; small enough to keep chairs 45 cm apart separate.,REMOVED

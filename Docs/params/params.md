@@ -14,9 +14,13 @@ UI colours are in params.csv only.
 | STATIC | const | Detect3DApp.FpsSmoothing | `0.05f` | Diagnostics: FPS EMA weight per frame; per-frame decay of the shown placement-cost peak. |  |
 | STATIC | const | Detect3DApp.HybridDwellCrops | `3` |  |  |
 | STATIC | const | Detect3DApp.HybridTargetsMaxAge | `0.4f` | Hybrid scheduling: YOLO targets older than this are stale (s); crops per target before moving on. |  |
+| STATIC | const | Detect3DApp.LabelCheckInterval | `0.25f` | Seconds between depth checks of one label. | NEW |
+| STATIC | const | Detect3DApp.LabelOccluderMargin | `0.2f` | A label hides when a real surface is this much (m) in front of its box top. | NEW |
 | STATIC | const | Detect3DApp.LocalSupportSigma | `0.03f` | Support σ (m) when the box sits on a local surface instead of the floor model. |  |
 | STATIC | const | Detect3DApp.MaxHeadSpeedForCapture | `120f` | deg/s: skip motion-blurred frames |  |
 | STATIC | const | Detect3DApp.OccluderMargin | `0.1f` | Visibility/presence rays reach this far (m); a hit this much in front of the box means occluded (m). |  |
+| STATIC | const | Detect3DApp.OcclusionDepthBias | `0f` | _EnvironmentDepthBias, so the chair inside a box (which pokes out where the box runs small) does not hide the box's near edges. Offline optimum on recorded dept | NEW |
+| STATIC | const | Detect3DApp.OcclusionOffset | `0.15f` | _EnvironmentDepthBias, so the chair inside a box (which pokes out where the box runs small) does not hide the box's near edges. Offline optimum on recorded dept | NEW |
 | STATIC | const | Detect3DApp.PlacementMsDecay | `0.95f` | Diagnostics: FPS EMA weight per frame; per-frame decay of the shown placement-cost peak. |  |
 | STATIC | const | Detect3DApp.ShowHysteresis | `0.03f` |  |  |
 | STATIC | const | Detect3DApp.VerifiedQualityFloor | `0.4f` | Hybrid: observation quality ×= floor + gain · verification. |  |
@@ -34,10 +38,14 @@ UI colours are in params.csv only.
 |---|---|---|---|---|---|
 | DYNAMIC | user setting | AppSettings.AppMode | `AppMode.Detect` |  |  |
 | DYNAMIC | user setting | AppSettings.Backend | `InferenceBackend.Gpu` |  |  |
+| DYNAMIC | user setting | AppSettings.CleanTracker | `true` | never start tracks, partial fits only count as sightings. Off = the previous tracker.</summary> | NEW |
 | DYNAMIC | user setting | AppSettings.Detector | `DetectorKind.YoloDepth` |  |  |
 | DYNAMIC | user setting | AppSettings.EgoTracking | `true` | down-weighting, every viewpoint kept, median heading (TrackedObject.EgoFusion).</summary> |  |
+| DYNAMIC | user setting | AppSettings.Look | `BoxLook.Solid` |  | NEW |
 | DYNAMIC | user setting | AppSettings.MinConfidence | `DefaultMinConfidence` | A box is drawn only while its track confidence is at least this value. |  |
 | DYNAMIC | user setting | AppSettings.Mode | `DisplayMode.Box` |  |  |
+| DYNAMIC | user setting | AppSettings.NoOverlap | `true` | Confirmed boxes of floor-standing objects are pushed apart (or merged) so they never intersect. | NEW |
+| DYNAMIC | user setting | AppSettings.Occlusion | `OcclusionMode.Soft` |  | NEW |
 | DYNAMIC | user setting | AppSettings.Points | `DepthPoints.MaskAim` | Depth-point mode (menu row "Depth points"). Default from the 2026-12-18 offline comparison. | NEW |
 | DYNAMIC | user setting | AppSettings.ShowScan | `> Mode == DisplayMode.ScanAndKeypoints` |  |  |
 | DYNAMIC | user setting | AppSettings.UseMasks | `> Points != DepthPoints.Box` |  | NEW |
@@ -250,6 +258,7 @@ UI colours are in params.csv only.
 | status | kind | class.name | value | meaning | change |
 |---|---|---|---|---|---|
 | DYNAMIC | switch | ConfidenceModel.UseCalibration | `(default)` | Hybrid mode: show calibrated confidence = P(box is correct, 3D IoU ≥ 0.25) instead of the raw track score. Isotonic fit on 5 sessions / 2 rooms incl. false posi |  |
+| DYNAMIC | switch | OverlapResolver.Enabled | `true` |  | NEW |
 | DYNAMIC | switch | Pair.AssignByDistance | `true` | Association switches (2026-12-20 churn study; defaults are the measured best). | NEW |
 | DYNAMIC | switch | Pair.PartialNoBirth | `true` | Association switches (2026-12-20 churn study; defaults are the measured best). | NEW |
 | DYNAMIC | switch | Pair.SkipSameFrameDuplicates | `true` | Association switches (2026-12-20 churn study; defaults are the measured best). | NEW |
@@ -316,6 +325,10 @@ UI colours are in params.csv only.
 | STATIC | const | ObjectTracker.NewTrackMinQuality | `0.05f` | An unmatched observation starts a new track only above this quality. |  |
 | STATIC | const | ObjectTracker.RemoveConfidence | `0.18f` |  |  |
 | STATIC | const | ObjectTracker.TentativeTimeoutSec | `4f` |  |  |
+| STATIC | const | OverlapResolver.Gap | `0.01f` | Gap (m) left between pushed-apart boxes. | NEW |
+| STATIC | const | OverlapResolver.MaxShift | `0.25f` | Largest display shift (m) per box; deeper overlaps are left to the tracker's merge rule. | NEW |
+| STATIC | const | OverlapResolver.NeighbourRange | `2.0f` | Neighbours farther apart than this (m, centre to centre) are not considered. | NEW |
+| STATIC | const | OverlapResolver.Passes | `3` |  | NEW |
 | STATIC | const | Pair.DuplicateOverlap | `0.30f` | share (of the smaller footprint) is that object seen twice.</summary> | NEW |
 | STATIC | const | Pair.FootprintMargin | `0.10f` | Margin (m) around a footprint for association; small enough to keep chairs 45 cm apart separate. | NEW |
 | STATIC | const | Pair.OversizeShare | `1.25f` | Observation wider or deeper than this × the category's largest long side covers two objects. | NEW |
@@ -390,8 +403,10 @@ UI colours are in params.csv only.
 
 | status | kind | class.name | value | meaning | change |
 |---|---|---|---|---|---|
+| DYNAMIC | switch | BoxVisual.SolidLook | `true` | Menu "Box look": Solid = each box writes its shell to depth first (nearer boxes hide farther ones). | NEW |
 | STATIC | const | BoxVisual.BracketHalfThickness | `0.0055f` |  |  |
 | STATIC | const | BoxVisual.EdgeHalfThickness | `0.0025f` |  |  |
+| STATIC | const | BoxVisual.LabelFadeRate | `4f` | Label fade speed (1/s) when the box goes behind / comes out from a real surface. | NEW |
 | STATIC | const | DebugOverlay.Width | `0.004f` |  |  |
 | STATIC | const | HudPanel.Distance | `0.85f` |  |  |
 | STATIC | const | HudPanel.DropBelowEyes | `0.28f` |  |  |
@@ -402,7 +417,7 @@ UI colours are in params.csv only.
 | STATIC | const | SessionMenu.RecenterAngle | `35f` |  |  |
 | STATIC | const | SessionMenu.RepeatDelay | `0.35f` |  |  |
 | STATIC | const | SessionMenu.RepeatRate | `0.12f` |  |  |
-| STATIC | const | SessionMenu.RowCount | `8` |  | CHANGED (was 7) |
+| STATIC | const | SessionMenu.RowCount | `12` |  | CHANGED (was 7) |
 | STATIC | const | SessionMenu.StickThreshold | `0.6f` |  |  |
 
 ## Recording
@@ -468,7 +483,9 @@ UI colours are in params.csv only.
 Decimal literals still written inside pipeline formulas (plain maths ignored). Promote each to a named
 constant with a one-line `/// <summary>` so it appears in the tables above and in phase diffs.
 
-None.
+| file | count | lines (literals) |
+|---|---|---|
+| Detect3DApp.cs | 1 | 985: 0.3 |
 
 Data tables (tracked as a whole): Core/ObjectCategory.cs: per-category size priors (CategoryInfo.Get); static readonly curves (see the readonly rows above).
 

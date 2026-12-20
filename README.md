@@ -23,9 +23,15 @@ MediaPipe Objectron (chair keypoints + least-squares box solver, the v2 pipeline
 | Inference | GPU / CPU (YOLO backend; switch if the GPU misbehaves) |
 | Display | Box (inflated and softened while uncertain) / lab-chair 3D scan + debug points |
 | Depth points | **Mask aim** (default) / Mask filter / Box: which depth rays a chair's box is fitted from (see "Segmentation masks" below) |
+| Track rules | **Clean** (default) / Previous: the 2026-12-20 association rules (see Tracking) |
+| Occlusion | **Soft** (default) / Hard / Off: walls, table, people and hands hide boxes behind them (Meta Depth API) |
+| Box look | **Solid** (default) / Glass: nearer boxes hide farther ones, a box hides its own back edges |
+| No overlap | **On** (default) / Off: two chair boxes never intersect on screen |
 | Show boxes from | 30–95 % (default 55 % = confirmed objects only) |
 
-Each session starts with an empty room; only the menu settings are remembered.
+Each session starts with an empty room; only the menu settings are remembered. Only the selected row shows its
+explanation; every new behaviour can be switched back to the previous one, and the session_start log line records all
+settings.
 
 **Buttons:** **B** shows the debug view (the 2D detection, plus the depth points used: cyan inside the box, yellow rejected). **Y** resets. **X** hides the HUD.
 
@@ -69,6 +75,24 @@ The gain holds on both halves of the walk (AP50 0.37 → 0.58 and 0.74 → 0.80)
 detection model, and per inference it reads back ~1 MB of prototypes (32 × 80 × 80) plus 32 coefficients per anchor. Mask
 decoding runs only for chairs, and only over the prototype cells under each box. Fit cost in the offline replay (mono on a PC): Box 4.5 ms, Filter 3.6 ms, Aim 4.7 ms per fit.
 Still open: heights and depths are 5–15 cm short, and one chair's yaw is 23° off.
+
+## Occlusion, box look, no overlap (2026-12-20)
+- **Occlusion** (`Shaders/QD3D_UnlitTransparent.shader`): Meta's `HARD_OCCLUSION` / `SOFT_OCCLUSION` keywords. Only the
+  box material has `_Occlude = 1`; the menu and HUD are never hidden. Each box point is tested **15 cm closer to the eye**
+  (`_OcclusionOffset`), because boxes run 5–20 cm small and the chair poking out would otherwise hide its own box.
+  Chosen offline by `Tools/annotation/occlusion_check.py`, which re-runs the shader's depth test on recorded depth:
+
+  | depth test | near edges hidden by their own chair | edges drawn through another surface |
+  |---|---|---|
+  | relative bias 0.05 (Meta default style) | 13.5 % / 9.1 % | 2.6 % / 3.5 % |
+  | **15 cm offset** | **10.0 % / 5.9 %** | **2.2 % / 2.1 %** |
+
+  (Dec 1 walk A / walk B; B was not used to choose.) Labels are text, so a depth ray to each box top fades them instead.
+- **Solid look** (`Shaders/QD3D_DepthOnly.shader`): each box writes its shell to the depth buffer just before the
+  transparent queue; nearer boxes hide farther ones and a box hides its own back edges. Glass = previous look.
+- **No overlap** (`Runtime/Tracking/OverlapResolver.cs`): confirmed seating boxes are pushed apart for display along the
+  axis of least overlap (separating-axis test), the less certain box moving more, and the uncertainty inflation is capped
+  at half the gap. Drawn boxes touching: table room 1.0 → 0 pairs/frame, real walks 0.034 / 0.009 → 0.
 
 ## Field results
 `Docs/field-test-2026-11-12.md`:
@@ -156,7 +180,7 @@ Runtime/Detect3DApp.cs            menu → capture → detect → fit → track 
 Runtime/Detection/                YoloDetector (Inference Engine), YoloDecode (NMS), YoloSegDecode + SegMask (chair masks),
                                   ObjectronDetector, PCA frame source
 Runtime/Geometry/                 DepthBoxFitter, BoxSolver (Objectron), Floor/SupportPlane, BackrestEstimator, IDepthRaycaster
-Runtime/Tracking/                 TrackedObject, ObjectTracker, ConfidenceModel
+Runtime/Tracking/                 TrackedObject, ObjectTracker, ConfidenceModel, OverlapResolver (no-overlap display)
 Runtime/Visuals/                  BoxVisual (uncertainty-scaled box, scan), SessionMenu, HudPanel, DebugOverlay
 Runtime/Annotation/               QD3D Annotate: AnnotationMode (operator guide in its header), Data/ (JSON model + store),
                                   Logic/ (room frame, touch box, editor ops, pivot calibration, repeatability – unit-tested),
