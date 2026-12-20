@@ -41,6 +41,27 @@ namespace QuestDetect3D
         MaskAim,
     }
 
+    /// <summary>How real surfaces (walls, table, people, hands) hide boxes: Meta Depth API occlusion keywords.</summary>
+    public enum OcclusionMode
+    {
+        /// <summary>Feathered edges (default; more GPU).</summary>
+        Soft,
+        /// <summary>Hard edges (cheaper, jaggier).</summary>
+        Hard,
+        /// <summary>Boxes drawn over everything (previous behaviour).</summary>
+        Off,
+    }
+
+    /// <summary>How boxes look against each other.</summary>
+    public enum BoxLook
+    {
+        /// <summary>Each box writes its shell to the depth buffer first: nearer boxes hide farther ones, and a box hides
+        /// its own back edges (reads as a solid object).</summary>
+        Solid,
+        /// <summary>See-through boxes that blend over each other (previous behaviour).</summary>
+        Glass,
+    }
+
     public enum InferenceBackend
     {
         Gpu,
@@ -61,6 +82,21 @@ namespace QuestDetect3D
         private const string KeyAppMode = "qd3d.appMode";
         private const string KeyEgo = "qd3d.egoTracking";
         private const string KeyPoints = "qd3d.depthPoints";
+        private const string KeyCleanTracker = "qd3d.cleanTracker";
+        private const string KeyOcclusion = "qd3d.occlusion";
+        private const string KeyLook = "qd3d.boxLook";
+        private const string KeyNoOverlap = "qd3d.noOverlap";
+
+        /// <summary>2026-12-20 tracker rules: nearest-first association, same-frame duplicates and partial / oversize fits
+        /// never start tracks, partial fits only count as sightings. Off = the previous tracker.</summary>
+        public bool CleanTracker = true;
+
+        public OcclusionMode Occlusion = OcclusionMode.Soft;
+
+        public BoxLook Look = BoxLook.Solid;
+
+        /// <summary>Confirmed boxes of floor-standing objects are pushed apart (or merged) so they never intersect.</summary>
+        public bool NoOverlap = true;
 
         /// <summary>Depth-point mode (menu row "Depth points"). Default from the 2026-12-18 offline comparison.</summary>
         public DepthPoints Points = DepthPoints.MaskAim;
@@ -94,6 +130,10 @@ namespace QuestDetect3D
                 AppMode = (AppMode)Mathf.Clamp(PlayerPrefs.GetInt(KeyAppMode, 0), 0, 1),
                 EgoTracking = PlayerPrefs.GetInt(KeyEgo, 1) != 0,
                 Points = (DepthPoints)Mathf.Clamp(PlayerPrefs.GetInt(KeyPoints, (int)DepthPoints.MaskAim), 0, 2),
+                CleanTracker = PlayerPrefs.GetInt(KeyCleanTracker, 1) != 0,
+                Occlusion = (OcclusionMode)Mathf.Clamp(PlayerPrefs.GetInt(KeyOcclusion, 0), 0, 2),
+                Look = (BoxLook)Mathf.Clamp(PlayerPrefs.GetInt(KeyLook, 0), 0, 1),
+                NoOverlap = PlayerPrefs.GetInt(KeyNoOverlap, 1) != 0,
             };
             s.MinConfidence = Snap(s.MinConfidence);
             return s;
@@ -108,6 +148,10 @@ namespace QuestDetect3D
             PlayerPrefs.SetInt(KeyAppMode, (int)AppMode);
             PlayerPrefs.SetInt(KeyEgo, EgoTracking ? 1 : 0);
             PlayerPrefs.SetInt(KeyPoints, (int)Points);
+            PlayerPrefs.SetInt(KeyCleanTracker, CleanTracker ? 1 : 0);
+            PlayerPrefs.SetInt(KeyOcclusion, (int)Occlusion);
+            PlayerPrefs.SetInt(KeyLook, (int)Look);
+            PlayerPrefs.SetInt(KeyNoOverlap, NoOverlap ? 1 : 0);
             PlayerPrefs.Save();
         }
 
@@ -122,6 +166,7 @@ namespace QuestDetect3D
             return Mathf.Round(v / MinConfidenceStep) * MinConfidenceStep;
         }
 
-        public override string ToString() => $"app_mode={AppMode} detector={Detector} backend={Backend} mode={Mode} min_conf={MinConfidence:F2} ego_tracking={EgoTracking} depth_points={Points}";
+        public override string ToString() => $"app_mode={AppMode} detector={Detector} backend={Backend} mode={Mode} min_conf={MinConfidence:F2} ego_tracking={EgoTracking} depth_points={Points} " +
+                                             $"clean_tracker={CleanTracker} occlusion={Occlusion} look={Look} no_overlap={NoOverlap}";
     }
 }

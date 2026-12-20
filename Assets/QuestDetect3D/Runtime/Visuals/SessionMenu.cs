@@ -15,7 +15,10 @@ namespace QuestDetect3D
         private const float StickThreshold = 0.6f;
         private const float RepeatDelay = 0.35f;
         private const float RepeatRate = 0.12f;
-        private const int RowCount = 8;
+        // Rows (top to bottom). Each row's explanation is shown only while it is selected, so the menu stays compact.
+        private const int RowMode = 0, RowDetector = 1, RowBackend = 2, RowDisplay = 3, RowTracking = 4, RowPoints = 5,
+            RowTracker = 6, RowOcclusion = 7, RowLook = 8, RowOverlap = 9, RowConfidence = 10, RowStart = 11;
+        private const int RowCount = 12;
 
         private Transform m_head;
         private TextMesh m_title;
@@ -95,7 +98,7 @@ namespace QuestDetect3D
             if (OVRInput.GetDown(OVRInput.Button.One, OVRInput.Controller.RTouch) ||
                 OVRInput.GetDown(OVRInput.Button.PrimaryIndexTrigger, OVRInput.Controller.RTouch))
             {
-                if (m_row < 6)
+                if (m_row < RowStart)
                 {
                     Navigate(new Vector2Int(1, 0));
                 }
@@ -117,25 +120,37 @@ namespace QuestDetect3D
             {
                 switch (m_row)
                 {
-                    case 0:
+                    case RowMode:
                         m_settings.AppMode = m_settings.AppMode == AppMode.Detect ? AppMode.Annotate : AppMode.Detect;
                         break;
-                    case 1:
+                    case RowDetector:
                         m_settings.Detector = (DetectorKind)(((int)m_settings.Detector + 1) % 3);
                         break;
-                    case 2:
+                    case RowBackend:
                         m_settings.Backend = m_settings.Backend == InferenceBackend.Gpu ? InferenceBackend.Cpu : InferenceBackend.Gpu;
                         break;
-                    case 3:
+                    case RowDisplay:
                         ToggleMode();
                         break;
-                    case 4:
+                    case RowTracking:
                         m_settings.EgoTracking = !m_settings.EgoTracking;
                         break;
-                    case 5:
+                    case RowPoints:
                         m_settings.Points = (DepthPoints)(((int)m_settings.Points + (dir.x > 0 ? 1 : 2)) % 3);
                         break;
-                    case 6:
+                    case RowTracker:
+                        m_settings.CleanTracker = !m_settings.CleanTracker;
+                        break;
+                    case RowOcclusion:
+                        m_settings.Occlusion = (OcclusionMode)(((int)m_settings.Occlusion + (dir.x > 0 ? 1 : 2)) % 3);
+                        break;
+                    case RowLook:
+                        m_settings.Look = m_settings.Look == BoxLook.Solid ? BoxLook.Glass : BoxLook.Solid;
+                        break;
+                    case RowOverlap:
+                        m_settings.NoOverlap = !m_settings.NoOverlap;
+                        break;
+                    case RowConfidence:
                         m_settings.StepMinConfidence(dir.x);
                         break;
                 }
@@ -167,10 +182,6 @@ namespace QuestDetect3D
 
         private void Refresh()
         {
-            const string sel = "<color=#4FE3FF>> ";
-            const string off = "<color=#C8D0DA>   ";
-            const string hintOpen = "<size=40><color=#8A96A3>      ";
-            const string hintClose = "</color></size>\n";
             m_sb.Clear();
             if (!string.IsNullOrEmpty(StatusLine))
             {
@@ -180,56 +191,57 @@ namespace QuestDetect3D
             var yolo = m_settings.Detector == DetectorKind.YoloDepth;
             var hybrid = m_settings.Detector == DetectorKind.Hybrid;
             var annotate = m_settings.AppMode == AppMode.Annotate;
-            m_sb.Append(m_row == 0 ? sel : off).Append("Mode:  <b>< ").Append(annotate ? "Annotate" : "Detect").Append(" ></b></color>\n");
-            m_sb.Append(hintOpen)
-                .Append(annotate ? "ground truth: rooms, objects, manual boxes, recording (rows below: Detect only)" : "live 3D detection")
-                .Append(hintClose);
-
-            m_sb.Append(m_row == 1 ? sel : off).Append("Detector:  <b>< ")
-                .Append(hybrid ? "Hybrid (YOLO + keypoints + depth)" : yolo ? "YOLO + depth" : "Objectron (chairs)").Append(" ></b></color>\n");
-            m_sb.Append(hintOpen)
-                .Append(hybrid ? "YOLO finds chairs, Objectron in each box gives the front, depth checks the box"
-                    : yolo ? "chairs, sofas, tables, beds, plants, screens... boxed from Quest depth"
-                    : "v2 baseline: chair keypoints + box solver")
-                .Append(hintClose);
-
-            m_sb.Append(m_row == 2 ? sel : off).Append("Inference:  <b>< ")
-                .Append(m_settings.Backend == InferenceBackend.Gpu ? "GPU" : "CPU").Append(" ></b></color>\n");
-            m_sb.Append(hintOpen).Append(yolo ? "YOLO backend (switch if GPU misbehaves)" : "not used by Objectron").Append(hintClose);
-
-            var modeName = m_settings.ShowScan ? "3D scan + keypoints" : "Box";
-            m_sb.Append(m_row == 3 ? sel : off).Append("Display:  <b>< ").Append(modeName).Append(" ></b></color>\n");
-            m_sb.Append(hintOpen)
-                .Append(m_settings.ShowScan ? "lab-chair scan in chair boxes + debug points/keypoints"
-                    : "3D box sized by uncertainty, with label")
-                .Append(hintClose);
-
-            m_sb.Append(m_row == 4 ? sel : off).Append("Tracking:  <b>< ")
-                .Append(m_settings.EgoTracking ? "Ego-motion (new)" : "Standard").Append(" ></b></color>\n");
-            m_sb.Append(hintOpen)
-                .Append(m_settings.EgoTracking ? "fuses all viewpoints by direction, drops outliers, median heading"
-                    : "previous tracker (recent views, weighted mean)")
-                .Append(hintClose);
-
+            Row(RowMode, "Mode", annotate ? "Annotate" : "Detect",
+                annotate ? "ground truth: rooms, objects, manual boxes, recording (rows below: Detect only)" : "live 3D detection");
+            Row(RowDetector, "Detector", hybrid ? "Hybrid (YOLO + keypoints + depth)" : yolo ? "YOLO + depth" : "Objectron (chairs)",
+                hybrid ? "YOLO finds chairs, Objectron in each box gives the front, depth checks the box"
+                : yolo ? "chairs, sofas, tables, beds, plants, screens... boxed from Quest depth"
+                : "v2 baseline: chair keypoints + box solver");
+            Row(RowBackend, "Inference", m_settings.Backend == InferenceBackend.Gpu ? "GPU" : "CPU",
+                yolo || hybrid ? "YOLO backend (switch if GPU misbehaves)" : "not used by Objectron");
+            Row(RowDisplay, "Display", m_settings.ShowScan ? "3D scan + keypoints" : "Box",
+                m_settings.ShowScan ? "lab-chair scan in chair boxes + debug points/keypoints" : "3D box sized by uncertainty, with label");
+            Row(RowTracking, "Tracking", m_settings.EgoTracking ? "Ego-motion" : "Standard",
+                m_settings.EgoTracking ? "fuses all viewpoints by direction, drops outliers, median heading"
+                : "previous tracker (recent views, weighted mean)");
             var pts = m_settings.Points;
-            m_sb.Append(m_row == 5 ? sel : off).Append("Depth points:  <b>< ")
-                .Append(pts == DepthPoints.MaskAim ? "Mask aim (new)" : pts == DepthPoints.MaskFilter ? "Mask filter (new)" : "Box (previous)")
-                .Append(" ></b></color>\n");
-            m_sb.Append(hintOpen)
-                .Append(pts == DepthPoints.MaskAim ? "YOLO11n-seg: all depth rays inside the chair's silhouette + 0.7 m depth window"
-                    : pts == DepthPoints.MaskFilter ? "YOLO11n-seg: rays off the chair are skipped (fewest rays)"
-                    : "YOLO11n: rays over the whole 2D box (also hits what is behind/next to the chair)")
-                .Append(hintClose);
-
+            Row(RowPoints, "Depth points", pts == DepthPoints.MaskAim ? "Mask aim" : pts == DepthPoints.MaskFilter ? "Mask filter" : "Box (previous)",
+                pts == DepthPoints.MaskAim ? "YOLO11n-seg: all depth rays inside the chair's silhouette + 0.7 m depth window"
+                : pts == DepthPoints.MaskFilter ? "YOLO11n-seg: rays off the chair are skipped (fewest rays)"
+                : "YOLO11n: rays over the whole 2D box (also hits what is behind/next to the chair)");
+            Row(RowTracker, "Track rules", m_settings.CleanTracker ? "Clean (new)" : "Previous",
+                m_settings.CleanTracker ? "nearest match first; a 2nd box on the same chair or a floating part-box never starts a new box"
+                : "previous association (more duplicate / jumping boxes in crowded rooms)");
+            var occ = m_settings.Occlusion;
+            Row(RowOcclusion, "Occlusion", occ == OcclusionMode.Soft ? "Soft (new)" : occ == OcclusionMode.Hard ? "Hard (new)" : "Off (previous)",
+                occ == OcclusionMode.Off ? "boxes drawn over everything, also through walls"
+                : "walls, table, people and hands hide boxes behind them (" + (occ == OcclusionMode.Soft ? "smooth edges, more GPU)" : "sharp edges, cheaper)"));
+            Row(RowLook, "Box look", m_settings.Look == BoxLook.Solid ? "Solid (new)" : "Glass (previous)",
+                m_settings.Look == BoxLook.Solid ? "nearer boxes hide farther ones; only each box's near faces show"
+                : "see-through boxes, back edges visible, boxes blend over each other");
+            Row(RowOverlap, "No overlap", m_settings.NoOverlap ? "On (new)" : "Off",
+                m_settings.NoOverlap ? "two chair boxes never intersect: pushed apart, or merged if mostly the same"
+                : "boxes may intersect (previous)");
             var pct = Mathf.RoundToInt(m_settings.MinConfidence * 100f);
-            m_sb.Append(m_row == 6 ? sel : off).Append("Show boxes from:  <b>< ").Append(pct).Append("% ></b></color>\n");
-            m_sb.Append(hintOpen)
-                .Append(pct >= 55 ? "only confirmed objects (confirmation at 55%)" : "also shows unconfirmed candidates")
-                .Append(hintClose);
+            Row(RowConfidence, "Show boxes from", pct + "%",
+                pct >= 55 ? "only confirmed objects (confirmation at 55%)" : "also shows unconfirmed candidates");
 
-            m_sb.Append(m_row == 7 ? sel : off).Append(annotate ? "<b>Start annotating</b></color>\n" : "<b>Start</b></color>\n");
+            m_sb.Append(m_row == RowStart ? Sel : Off).Append(annotate ? "<b>Start annotating</b></color>\n" : "<b>Start</b></color>\n");
             m_sb.Append("<size=40><color=#8A96A3>Stick: select / change    A: change / start    In session, A: this menu</color></size>");
             m_body.text = m_sb.ToString();
+        }
+
+        private const string Sel = "<color=#4FE3FF>> ";
+        private const string Off = "<color=#C8D0DA>   ";
+
+        private void Row(int row, string name, string value, string hint)
+        {
+            var selected = m_row == row;
+            m_sb.Append(selected ? Sel : Off).Append(name).Append(":  <b>< ").Append(value).Append(" ></b></color>\n");
+            if (selected)
+            {
+                m_sb.Append("<size=40><color=#8A96A3>      ").Append(hint).Append("</color></size>\n");
+            }
         }
 
         public void RefreshText() => Refresh();

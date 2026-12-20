@@ -316,6 +316,11 @@ namespace QuestDetect3D
             m_debug.Clear();
             m_hud.SetVisible(m_hudVisible);
             TrackedObject.EgoFusion = m_settings.EgoTracking;
+            // menu "Track rules": the 2026-12-20 association rules as one switch
+            ObjectTracker.AssignByDistance = m_settings.CleanTracker;
+            ObjectTracker.SkipSameFrameDuplicates = m_settings.CleanTracker;
+            ObjectTracker.PartialNoBirth = m_settings.CleanTracker;
+            TrackedObject.PartialAsSighting = m_settings.CleanTracker;
             DepthBoxFitter.MaskMode = m_settings.Points == DepthPoints.MaskAim ? MaskUse.Aim
                 : m_settings.Points == DepthPoints.MaskFilter ? MaskUse.Filter : MaskUse.Off;
             DepthBoxFitter.MaskDepthWindow = m_settings.Points == DepthPoints.MaskAim ? DepthBoxFitter.MaskAimDepthWindow : 0f;
