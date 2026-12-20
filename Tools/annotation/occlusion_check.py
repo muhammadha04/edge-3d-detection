@@ -132,6 +132,15 @@ def analyse(session: Path, tracks_file: str, biases, video: Path = None, every: 
     s = Session(session)
     recs = read_jsonl(session / tracks_file) if not Path(tracks_file).is_absolute() else read_jsonl(Path(tracks_file))
     by_frame = {r["frame_id"]: r for r in recs}
+    frame_ids = {f["frame_id"] for f in s.frames}
+    if recs and not any(r["frame_id"] in frame_ids for r in recs[:50]):
+        # device detections carry the headset's frame numbers: match each recorded frame to the nearest replay record
+        ts = np.array([r["t_realtime"] for r in recs])
+        by_frame = {}
+        for f in s.frames:
+            k = int(np.argmin(np.abs(ts - f["t_realtime"])))
+            if abs(ts[k] - f["t_realtime"]) < 0.1:
+                by_frame[f["frame_id"]] = recs[k]
     stats = {b: dict(front=0, self_n=0, self_hidden=0, other_n=0, leak=0) for b in biases}
     show_bias = (show or biases[len(biases) // 2]) if video else None
     writer = None

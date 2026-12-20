@@ -74,9 +74,23 @@ public static class ReplayRunner
         var sessionJson = JObject.Parse(File.ReadAllText(Path.Combine(session, "session.json")));
         var frames = ReadJsonl(Path.Combine(session, "frames.jsonl"));
         var depthById = new Dictionary<int, JObject>();
+        var depthMissing = 0;
         foreach (var d in ReadJsonl(Path.Combine(session, "depth.jsonl")))
         {
+            // partial copies of a session (every 2nd depth map) still replay: missing maps are filled from the nearest
+            // map within ±2 frames below
+            if (!File.Exists(Path.Combine(session, d["file"].ToString())))
+            {
+                depthMissing++;
+                continue;
+            }
+
             depthById[(int)d["frame_id"]] = d;
+        }
+
+        if (depthMissing > 0)
+        {
+            Console.WriteLine($"depth maps missing on disk: {depthMissing} (nearest map within ±2 frames used)");
         }
 
         var frameById = new Dictionary<int, JObject>();
@@ -119,6 +133,11 @@ public static class ReplayRunner
                 }
 
                 var depthId = frameRec?["depth_frame"]?.Type == JTokenType.Integer ? (int)frameRec["depth_frame"] : -1;
+                for (var k = 1; depthId >= 0 && !depthById.ContainsKey(depthId) && k <= 2; k++)
+                {
+                    if (depthById.ContainsKey(depthId - k)) depthId -= k;
+                    else if (depthById.ContainsKey(depthId + k)) depthId += k;
+                }
                 if (depthId < 0 || !depthById.ContainsKey(depthId))
                 {
                     raycaster.Clear();

@@ -33,6 +33,7 @@ namespace QuestDetect3D.Tests
         public static PipelineTests.Report RunAll(bool quick = false)
         {
             var r = new PipelineTests.Report();
+            TestPenetration(r);
             try
             {
                 var seeds = quick ? new[] { 21 } : new[] { 21, 22 };
@@ -57,6 +58,21 @@ namespace QuestDetect3D.Tests
             }
 
             return r;
+        }
+
+        /// <summary>Separating-axis overlap used by the no-overlap display (OverlapResolver).</summary>
+        private static void TestPenetration(PipelineTests.Report r)
+        {
+            var a = new UprightBox(Vector3.zero, 0f, new Vector3(0.5f, 0.9f, 0.5f));
+            var b = new UprightBox(new Vector3(0.4f, 0f, 0f), 0f, new Vector3(0.5f, 0.9f, 0.5f));
+            var c = new UprightBox(new Vector3(0.55f, 0f, 0f), 0f, new Vector3(0.5f, 0.9f, 0.5f));
+            var d = new UprightBox(new Vector3(0.6f, 0f, 0f), 45f * Mathf.Deg2Rad, new Vector3(0.5f, 0.9f, 0.5f));
+            var pab = OverlapResolver.Penetration(a, b, out var axis);
+            var pac = OverlapResolver.Penetration(a, c, out _);
+            var pad = OverlapResolver.Penetration(a, d, out _);
+            // rotated 45°: half-diagonal 0.354 + 0.25 = 0.604 > 0.6 → 0.4 cm overlap along x
+            r.Check("overlap.sat", Mathf.Abs(pab - 0.10f) < 1e-4f && axis.x > 0.99f && Mathf.Abs(pac + 0.05f) < 1e-4f && Mathf.Abs(pad - 0.0036f) < 2e-3f,
+                $"10 cm overlap → {pab:F3} along ({axis.x:F2},{axis.z:F2}); 5 cm apart → {pac:F3}; rotated corner → {pad:F4}");
         }
 
         public static SyntheticRoom BuildRoom(int seed)
