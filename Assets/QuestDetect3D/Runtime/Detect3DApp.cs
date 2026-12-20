@@ -117,10 +117,11 @@ namespace QuestDetect3D
         private Transform m_head;
         private Material m_material;
         private Material m_boxMaterial;
-        /// <summary>Relative depth bias of box occlusion (shader _EnvironmentDepthBias): the box is tested this share of its
-        /// distance closer to the camera, so the chair inside it does not hide its near faces. Calibrated offline on
-        /// recorded depth (Tools/annotation/occlusion_check.py, 2026-12-20).</summary>
-        private const float OcclusionDepthBias = 0.06f;
+        /// <summary>Box occlusion is tested this far (m) closer to the eye (shader _OcclusionOffset), plus the relative
+        /// _EnvironmentDepthBias, so the chair inside a box (which pokes out where the box runs small) does not hide the
+        /// box's near edges. Offline optimum on recorded depth (Tools/annotation/occlusion_check.py, 2026-12-20):
+        /// 15 cm + 0 → 10 % of near edges hidden by their own chair, 2 % drawn through other surfaces.</summary>
+        private const float OcclusionOffset = 0.15f, OcclusionDepthBias = 0f;
         /// <summary>A label hides when a real surface is this much (m) in front of its box top.</summary>
         private const float LabelOccluderMargin = 0.2f;
         /// <summary>Seconds between depth checks of one label.</summary>
@@ -164,6 +165,7 @@ namespace QuestDetect3D
             m_boxMaterial = new Material(m_material) { name = "QD3D_Boxes" };
             m_boxMaterial.SetFloat("_Occlude", 1f);
             m_boxMaterial.SetFloat("_EnvironmentDepthBias", OcclusionDepthBias);
+            m_boxMaterial.SetFloat("_OcclusionOffset", OcclusionOffset);
             var depthOnly = m_depthOnlyShader != null ? m_depthOnlyShader : Shader.Find("QuestDetect3D/Depth Only");
             BoxVisual.DepthShellMaterial = depthOnly != null ? new Material(depthOnly) { name = "QD3D_BoxShell" } : null;
             if (depthOnly == null)
@@ -1011,7 +1013,7 @@ namespace QuestDetect3D
             manager.OcclusionShadersMode = mode == OcclusionMode.Hard
                 ? Meta.XR.EnvironmentDepth.OcclusionShadersMode.HardOcclusion
                 : Meta.XR.EnvironmentDepth.OcclusionShadersMode.SoftOcclusion;
-            Log.Info($"occlusion mode={mode} bias={OcclusionDepthBias:F2}");
+            Log.Info($"occlusion mode={mode} offset={OcclusionOffset:F2} bias={OcclusionDepthBias:F2}");
         }
 
         /// <summary>Scan mode: a few depth rays per frame decide which side of each shown chair is the backrest.</summary>

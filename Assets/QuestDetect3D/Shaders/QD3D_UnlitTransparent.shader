@@ -3,15 +3,18 @@
 // Real-world occlusion (2026-12-20): materials with _Occlude = 1 (the 3D boxes and their labels) fade where the Quest
 // depth map sees a real surface in front of them (walls, table, people, hands). EnvironmentDepthManager enables the
 // global HARD_OCCLUSION / SOFT_OCCLUSION keyword (menu "Occlusion"); with neither keyword, or _Occlude = 0 (menu, HUD),
-// nothing changes. _EnvironmentDepthBias pulls the box towards the camera (relative to its distance) so the object a
-// box wraps does not hide the box's own near faces; calibrated on recorded depth (Tools/annotation/occlusion_check.py).
+// nothing changes. Before the depth test each box point is moved _OcclusionOffset metres towards the eye (and optionally
+// _EnvironmentDepthBias, relative), so the object a box wraps — which pokes out where the box runs 5-20 cm small — does
+// not hide the box's own near edges. Calibrated on recorded depth (Tools/annotation/occlusion_check.py, 2026-12-20):
+// 15 cm absolute, 0 relative → 10 % of near edges hidden by their own chair, 2 % drawn through other surfaces.
 Shader "QuestDetect3D/Unlit Transparent"
 {
     Properties
     {
         _Color ("Color", Color) = (1, 1, 1, 1)
         _Occlude ("Occluded by real surfaces (0/1)", Float) = 0
-        _EnvironmentDepthBias ("Environment depth bias (relative)", Float) = 0.06
+        _EnvironmentDepthBias ("Environment depth bias (relative)", Float) = 0
+        _OcclusionOffset ("Occlusion offset towards the eye (m)", Float) = 0.15
     }
 
     SubShader
@@ -41,6 +44,7 @@ Shader "QuestDetect3D/Unlit Transparent"
 
             float _Occlude;
             float _EnvironmentDepthBias;
+            float _OcclusionOffset;
 
             struct appdata
             {
@@ -68,6 +72,10 @@ Shader "QuestDetect3D/Unlit Transparent"
                 o.pos = UnityObjectToClipPos(v.vertex);
                 o.color = v.color * UNITY_ACCESS_INSTANCED_PROP(Props, _Color);
                 META_DEPTH_INITIALIZE_VERTEX_OUTPUT(o, v.vertex);
+            #if defined(HARD_OCCLUSION) || defined(SOFT_OCCLUSION)
+                // test the point a little closer to the eye (see header)
+                o.posWorld -= normalize(o.posWorld - _WorldSpaceCameraPos) * (_OcclusionOffset * _Occlude);
+            #endif
                 return o;
             }
 
