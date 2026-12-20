@@ -15,13 +15,15 @@ namespace QuestDetect3D.Tests
         {
             public int Frames, Detections, Created, MaxConfirmed, FinalConfirmed, Matched, Chairs;
             public float Duplicates, False, Overlaps; // per frame, over frames after warm-up
+            /// <summary>Pairs of DRAWN boxes (display shift + uncertainty inflation) whose footprints intersect, per frame.</summary>
+            public float DrawnOverlaps;
             public int Jumps;
             public float CentreErrCm;
 
             public override string ToString() =>
                 $"{Detections} detections in {Frames} frames, {Created} tracks created for {Chairs} chairs, confirmed at end {FinalConfirmed} " +
                 $"(max {MaxConfirmed}), chairs found {Matched}/{Chairs}, per frame: duplicates {Duplicates:F3}, false {False:F3}, " +
-                $"overlapping pairs {Overlaps:F3}; jumps > 15 cm {Jumps}; centre error median {CentreErrCm:F1} cm";
+                $"overlapping pairs {Overlaps:F3} (drawn {DrawnOverlaps:F3}); jumps > 15 cm {Jumps}; centre error median {CentreErrCm:F1} cm";
         }
 
         /// <summary>Print false boxes and tracker events while simulating (for diagnosis).</summary>
@@ -43,6 +45,7 @@ namespace QuestDetect3D.Tests
                     r.Check($"table-room.{name}.duplicates", x.Duplicates < 0.02f, $"{x.Duplicates:F3} duplicate boxes per frame");
                     r.Check($"table-room.{name}.false", x.False < 0.02f, $"{x.False:F3} false boxes per frame (0.25 before the 2026-12-20 tracker fixes)");
                     r.Check($"table-room.{name}.overlaps", x.Overlaps < 0.02f, $"{x.Overlaps:F3} overlapping box pairs per frame");
+                    r.Check($"table-room.{name}.drawn-overlaps", x.DrawnOverlaps < 0.02f, $"{x.DrawnOverlaps:F3} drawn box pairs touching per frame (with uncertainty inflation)");
                     r.Check($"table-room.{name}.churn", x.Created <= x.Chairs + x.Chairs / 2, $"{x.Created} tracks created for {x.Chairs} chairs (82 before)");
                     r.Check($"table-room.{name}.jumps", x.Jumps <= 3, $"{x.Jumps} jumps > 15 cm of confirmed boxes (6 before)");
                     r.Check($"table-room.{name}.centre", x.CentreErrCm < 5f, $"centre error median {x.CentreErrCm:F1} cm");
@@ -116,7 +119,7 @@ namespace QuestDetect3D.Tests
             var dets = new List<SimDet>();
             var owners = new List<int>();
             var last = new Dictionary<int, Vector3>();
-            int dupSum = 0, falseSum = 0, overlapSum = 0, scored = 0;
+            int dupSum = 0, falseSum = 0, overlapSum = 0, drawnSum = 0, scored = 0;
             var info = Categories.Get(ObjectCategory.Chair);
             const int N = 400;
             const float Dt = 0.125f;
@@ -221,13 +224,17 @@ namespace QuestDetect3D.Tests
                 foreach (var n in perChair) dupSum += Math.Max(0, n - 1);
                 for (var p = 0; p < confirmed.Count; p++)
                 for (var q = p + 1; q < confirmed.Count; q++)
+                {
                     if (FootprintOverlap(confirmed[p].Estimate, confirmed[q].Estimate) > 0.15f) overlapSum++;
+                    if (OverlapResolver.Penetration(Drawn(confirmed[p]), Drawn(confirmed[q]), out _) > 0.005f) drawnSum++;
+                }
             }
 
             stats.Created = tracker.Created; // every start, also tracks merged away in the same frame
             stats.Duplicates = dupSum / (float)Math.Max(1, scored);
             stats.False = falseSum / (float)Math.Max(1, scored);
             stats.Overlaps = overlapSum / (float)Math.Max(1, scored);
+            stats.DrawnOverlaps = drawnSum / (float)Math.Max(1, scored);
             var final = Confirmed(tracker);
             stats.FinalConfirmed = final.Count;
             var errs = new List<float>();
@@ -341,6 +348,14 @@ namespace QuestDetect3D.Tests
             if (w <= 0f || h <= 0f) return 0f;
             var i = w * h;
             return i / (a.width * a.height + b.width * b.height - i);
+        }
+
+        /// <summary>The box as BoxVisual draws it: display shift plus uncertainty inflation (per side, capped).</summary>
+        public static UprightBox Drawn(TrackedObject t)
+        {
+            var d = t.Display;
+            var infl = Mathf.Clamp(2f * t.UncertaintyCm / 100f, 0f, Mathf.Min(0.25f, t.InflationCap));
+            return new UprightBox(d.BottomCenter, d.Yaw, d.Size + new Vector3(2f * infl, infl, 2f * infl));
         }
 
         private static List<TrackedObject> Confirmed(ObjectTracker tracker)

@@ -321,6 +321,7 @@ namespace QuestDetect3D
             ObjectTracker.SkipSameFrameDuplicates = m_settings.CleanTracker;
             ObjectTracker.PartialNoBirth = m_settings.CleanTracker;
             TrackedObject.PartialAsSighting = m_settings.CleanTracker;
+            OverlapResolver.Enabled = m_settings.NoOverlap;
             DepthBoxFitter.MaskMode = m_settings.Points == DepthPoints.MaskAim ? MaskUse.Aim
                 : m_settings.Points == DepthPoints.MaskFilter ? MaskUse.Filter : MaskUse.Off;
             DepthBoxFitter.MaskDepthWindow = m_settings.Points == DepthPoints.MaskAim ? DepthBoxFitter.MaskAimDepthWindow : 0f;
@@ -983,7 +984,7 @@ namespace QuestDetect3D
             }
 
             var anchorGo = new GameObject($"Anchor_{track.Id}");
-            anchorGo.transform.SetPositionAndRotation(track.Estimate.BottomCenter, track.Estimate.Rotation);
+            anchorGo.transform.SetPositionAndRotation(track.Display.BottomCenter, track.Display.Rotation);
             anchorGo.AddComponent<OVRSpatialAnchor>();
             m_anchors[track.Id] = anchorGo.transform;
             if (m_visuals.TryGetValue(track.Id, out var visual))

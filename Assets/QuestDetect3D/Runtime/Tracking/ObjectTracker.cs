@@ -209,6 +209,7 @@ namespace QuestDetect3D
 
             MergeDuplicates(now);
             Prune(now);
+            OverlapResolver.Resolve(m_tracks);
         }
 
         private bool ObsTaken(int obs) => m_matchOf[obs] != null;

@@ -148,7 +148,7 @@ namespace QuestDetect3D
 
         public void Apply(TrackedObject track, in CategoryInfo info)
         {
-            var box = track.Estimate;
+            var box = track.Display; // estimate + no-overlap shift (OverlapResolver)
             var now = Time.time;
             var yawDeg = box.Yaw * Mathf.Rad2Deg;
             var boxSize = box.Size;
@@ -186,7 +186,7 @@ namespace QuestDetect3D
 
             m_targetConfidence = ShownScore(track);
             m_placementMode = UsesPlacement(track);
-            m_targetInflation = Mathf.Clamp(2f * track.UncertaintyCm / 100f, 0f, 0.25f);
+            m_targetInflation = Mathf.Clamp(2f * track.UncertaintyCm / 100f, 0f, Mathf.Min(0.25f, track.InflationCap));
             if (!m_hasTarget)
             {
                 m_positionFilter.Reset(box.BottomCenter, now);

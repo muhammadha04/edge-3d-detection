@@ -108,6 +108,8 @@ namespace QuestDetect3D.Recording
                         ["state"] = t.State.ToString(),
                         ["confidence"] = System.Math.Round(t.Confidence, 4),
                         ["box"] = Box(t.Estimate),
+                        ["box_display"] = Box(t.Display),
+                        ["inflation_cap"] = float.IsInfinity(t.InflationCap) ? -1f : t.InflationCap,
                         ["position_sigma"] = R(t.PositionSigma),
                         ["yaw_sigma_deg"] = R(t.YawSigmaDeg),
                         ["size_sigma_rel"] = R(t.SizeSigmaRel),
@@ -142,6 +144,7 @@ namespace QuestDetect3D.Recording
                     if (room.HasValue)
                     {
                         o["box_room"] = Box(room.Value.BoxToRoom(t.Estimate));
+                        o["box_room_display"] = Box(room.Value.BoxToRoom(t.Display));
                     }
 
                     trk.Add(o);

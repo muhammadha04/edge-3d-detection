@@ -101,6 +101,12 @@ namespace QuestDetect3D
 
         public TrackState State = TrackState.Tentative;
         public UprightBox Estimate;
+        /// <summary>Display-only shift that keeps confirmed seating boxes from intersecting (OverlapResolver).</summary>
+        public Vector3 DisplayOffset;
+        /// <summary>Largest uncertainty inflation (m per side) the display may add without touching a neighbour.</summary>
+        public float InflationCap = float.PositiveInfinity;
+        /// <summary>The box as drawn: the estimate moved by DisplayOffset.</summary>
+        public UprightBox Display => DisplayOffset == Vector3.zero ? Estimate : new UprightBox(Estimate.BottomCenter + DisplayOffset, Estimate.Yaw, Estimate.Size);
         public float Confidence;
         public ConfidenceBreakdown ConfidenceDetail;
         public float PositionSigma;
