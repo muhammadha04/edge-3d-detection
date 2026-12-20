@@ -43,7 +43,7 @@ namespace QuestDetect3D.Tests
                     r.Check($"table-room.{name}.duplicates", x.Duplicates < 0.02f, $"{x.Duplicates:F3} duplicate boxes per frame");
                     r.Check($"table-room.{name}.false", x.False < 0.02f, $"{x.False:F3} false boxes per frame (0.25 before the 2026-12-20 tracker fixes)");
                     r.Check($"table-room.{name}.overlaps", x.Overlaps < 0.02f, $"{x.Overlaps:F3} overlapping box pairs per frame");
-                    r.Check($"table-room.{name}.churn", x.Created <= x.Chairs + x.Chairs / 2, $"{x.Created} tracks created for {x.Chairs} chairs (24–25 before)");
+                    r.Check($"table-room.{name}.churn", x.Created <= x.Chairs + x.Chairs / 2, $"{x.Created} tracks created for {x.Chairs} chairs (82 before)");
                     r.Check($"table-room.{name}.jumps", x.Jumps <= 3, $"{x.Jumps} jumps > 15 cm of confirmed boxes (6 before)");
                     r.Check($"table-room.{name}.centre", x.CentreErrCm < 5f, $"centre error median {x.CentreErrCm:F1} cm");
                 }
@@ -224,7 +224,7 @@ namespace QuestDetect3D.Tests
                     if (FootprintOverlap(confirmed[p].Estimate, confirmed[q].Estimate) > 0.15f) overlapSum++;
             }
 
-            stats.Created = ids.Count;
+            stats.Created = tracker.Created; // every start, also tracks merged away in the same frame
             stats.Duplicates = dupSum / (float)Math.Max(1, scored);
             stats.False = falseSum / (float)Math.Max(1, scored);
             stats.Overlaps = overlapSum / (float)Math.Max(1, scored);

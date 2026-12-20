@@ -180,6 +180,7 @@ namespace QuestDetect3D
 
                     best = new TrackedObject(obs.Category, now, obs.YawPeriodDeg > 0f ? obs.YawPeriodDeg : 360f);
                     m_tracks.Add(best);
+                    Created++;
                     // Why no existing track took it: "taken" = the nearest track already has an observation from this
                     // frame, "gate" = the nearest free track is out of reach, "none" = nothing of this group nearby.
                     var why = nearest == null || nearestDistance > 2f ? "none" : taken ? "taken" : "gate";
@@ -277,6 +278,8 @@ namespace QuestDetect3D
         private const float OversizeShare = 1.25f;
         /// <summary>Observations that did not start a track (same-frame duplicate, partial or oversize). Diagnostics.</summary>
         public int SkippedBirths;
+        /// <summary>Tracks started since construction, including ones merged or removed in the same frame. Diagnostics.</summary>
+        public int Created;
 
         private void MaybeConfirm(TrackedObject track, float now)
         {
