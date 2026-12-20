@@ -82,17 +82,20 @@ Still open: heights and depths are 5–15 cm short, and one chair's yaw is 23° 
   (`_OcclusionOffset`), because boxes run 5–20 cm small and the chair poking out would otherwise hide its own box.
   Chosen offline by `Tools/annotation/occlusion_check.py`, which re-runs the shader's depth test on recorded depth:
 
-  | depth test | near edges hidden by their own chair | edges drawn through another surface |
+  | depth test | near edges hidden by their own chair | edges drawn through a surface 10+ cm in front |
   |---|---|---|
-  | relative bias 0.05 (Meta default style) | 13.5 % / 9.1 % | 2.6 % / 3.5 % |
-  | **15 cm offset** | **10.0 % / 5.9 %** | **2.2 % / 2.1 %** |
+  | relative bias 0.05 (Meta default style) | 12.4 % / 14.3 % | 2.6 % / 2.6 % |
+  | 10 cm offset | 11.5 % / 19.4 % | 0 % / 0 % (by definition) |
+  | **15 cm offset** | **7.6 % / 11.7 %** | **2.9 % / 1.9 %** |
+  | 20 cm offset | 6.6 % / 7.9 % | 6.1 % / 3.8 % |
 
-  (Dec 1 walk A / walk B; B was not used to choose.) Labels are text, so a depth ray to each box top fades them instead.
+  (Dec 1 lobby walk `20261201_050244`, first half / second half of the frames, 261 + 281 frames with depth; 15 cm is
+  best or near-best on both halves. A surface less than 10 cm in front of an edge is not counted as a leak.) Labels are text, so a depth ray to each box top fades them instead.
 - **Solid look** (`Shaders/QD3D_DepthOnly.shader`): each box writes its shell to the depth buffer just before the
   transparent queue; nearer boxes hide farther ones and a box hides its own back edges. Glass = previous look.
 - **No overlap** (`Runtime/Tracking/OverlapResolver.cs`): confirmed seating boxes are pushed apart for display along the
   axis of least overlap (separating-axis test), the less certain box moving more, and the uncertainty inflation is capped
-  at half the gap. Drawn boxes touching: table room 1.0 → 0 pairs/frame, real walks 0.034 / 0.009 → 0.
+  at half the gap. Drawn boxes touching: table room 1.0 → 0 pairs/frame, real walk 0.034 → 0.
 
 ## Field results
 `Docs/field-test-2026-11-12.md`:

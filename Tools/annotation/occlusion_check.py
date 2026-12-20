@@ -128,7 +128,7 @@ def env_points(depth_mm, rec, pts):
     return (h[:3] / h[3]).T
 
 
-def analyse(session: Path, tracks_file: str, biases, video: Path = None, every: int = 1, max_frames: int = 0, show=None):
+def analyse(session: Path, tracks_file: str, biases, video: Path = None, every: int = 1, max_frames: int = 0, show=None, skip_frames: int = 0):
     s = Session(session)
     recs = read_jsonl(session / tracks_file) if not Path(tracks_file).is_absolute() else read_jsonl(Path(tracks_file))
     by_frame = {r["frame_id"]: r for r in recs}
@@ -157,7 +157,9 @@ def analyse(session: Path, tracks_file: str, biases, video: Path = None, every: 
         if depth_mm is None:
             continue
         frames += 1
-        if max_frames and frames > max_frames:
+        if frames <= skip_frames:
+            continue
+        if max_frames and frames > skip_frames + max_frames:
             break
         cam = s.camera(rec)
         eye = np.asarray(cam.position, float)
@@ -240,10 +242,11 @@ def main(argv=None) -> int:
     ap.add_argument("--video", type=Path)
     ap.add_argument("--every", type=int, default=1)
     ap.add_argument("--max-frames", type=int, default=0)
+    ap.add_argument("--skip-frames", type=int, default=0, help="skip the first N usable frames (for held-out halves)")
     a = ap.parse_args(argv)
     biases = [tuple(float(v) for v in x.split(":")) if ":" in x else (float(x), 0.0) for x in a.bias.split(",")]
     show = tuple(float(v) for v in a.show.split(":")) if a.show else None
-    rows = analyse(a.session, a.tracks, biases, a.video, a.every, a.max_frames, show)
+    rows = analyse(a.session, a.tracks, biases, a.video, a.every, a.max_frames, show, a.skip_frames)
     print(json.dumps(rows, indent=1))
     return 0
 
