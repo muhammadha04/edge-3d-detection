@@ -168,9 +168,14 @@ namespace QuestDetect3D
                                               InsideFootprint(nearest.Estimate.BottomCenter, obs.Box, FootprintMargin) ||
                                               Overlap(obs.Box, nearest.Estimate) > DuplicateOverlap);
                     var partial = PartialNoBirth && (obs.Partial || oversize);
-                    if (m_tracks.Count >= MaxTracks || obs.Quality < NewTrackMinQuality || sameFrameDuplicate || partial)
+                    var weak = obs.Score < NewTrackMinScore;
+                    if (m_tracks.Count >= MaxTracks || obs.Quality < NewTrackMinQuality || sameFrameDuplicate || partial || weak)
                     {
-                        if (sameFrameDuplicate || partial)
+                        if (weak)
+                        {
+                            WeakSkippedBirths++;
+                        }
+                        else if (sameFrameDuplicate || partial)
                         {
                             SkippedBirths++;
                         }
@@ -272,6 +277,10 @@ namespace QuestDetect3D
 
         /// <summary>Association switches (2026-12-20 churn study; defaults are the measured best).</summary>
         public static bool AssignByDistance = true, SkipSameFrameDuplicates = true, PartialNoBirth = true;
+
+        /// <summary>A detection scoring below this can still update a box it matches, but never starts a new one
+        /// (menu: New boxes from). 0 = any detection the detector reports (previous).</summary>
+        public static float NewTrackMinScore;
         /// <summary>Unmatched observation overlapping the footprint of a track matched in the same frame by more than this
         /// share (of the smaller footprint) is that object seen twice.</summary>
         private const float DuplicateOverlap = 0.30f;
@@ -279,6 +288,9 @@ namespace QuestDetect3D
         private const float OversizeShare = 1.25f;
         /// <summary>Observations that did not start a track (same-frame duplicate, partial or oversize). Diagnostics.</summary>
         public int SkippedBirths;
+
+        /// <summary>Births refused because the detection was weaker than NewTrackMinScore.</summary>
+        public int WeakSkippedBirths;
         /// <summary>Tracks started since construction, including ones merged or removed in the same frame. Diagnostics.</summary>
         public int Created;
 

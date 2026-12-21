@@ -357,6 +357,7 @@ namespace QuestDetect3D
             TrackedObject.PartialAsSighting = m_settings.CleanTracker;
             OverlapResolver.Enabled = m_settings.NoOverlap;
             DepthBoxFitter.Fill = m_settings.Fill;
+            ObjectTracker.NewTrackMinScore = m_settings.BirthScore;
             BoxVisual.SolidLook = m_settings.Look == BoxLook.Solid;
             ApplyOcclusion(m_settings.Occlusion);
             DepthBoxFitter.MaskMode = m_settings.Points == DepthPoints.MaskAim ? MaskUse.Aim
@@ -744,7 +745,7 @@ namespace QuestDetect3D
                          $"box={t.Estimate} hits={t.Hits}"); // position every second: duplicates / overlaps measurable from the log
             }
 
-            Log.Info($"placement_perf map={m_pointMap.Count} tracks={m_tracker.Tracks.Count} skipped_births={m_tracker.SkippedBirths} peak_ms={m_placementMs:F2} fps={m_fps:F0} " +
+            Log.Info($"placement_perf map={m_pointMap.Count} tracks={m_tracker.Tracks.Count} skipped_births={m_tracker.SkippedBirths} weak_births={m_tracker.WeakSkippedBirths} peak_ms={m_placementMs:F2} fps={m_fps:F0} " +
                      $"misses_excused={m_missesExcused} mask_mode={DepthBoxFitter.MaskMode} mask_fits={m_maskFits}/{m_framesProcessedFits} " +
                      $"mask_ms={(m_yolo != null ? m_yolo.LastMaskMs : 0f):F2} yolo_ms={(m_yolo != null ? m_yolo.LastInferenceMs : 0f):F0}");
         }

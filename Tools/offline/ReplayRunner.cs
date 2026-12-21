@@ -41,6 +41,7 @@ public static class ReplayRunner
         ObjectTracker.AssignByDistance = Array.IndexOf(args, "--assign-quality") < 0;
         ObjectTracker.SkipSameFrameDuplicates = Array.IndexOf(args, "--no-dup-skip") < 0;
         ObjectTracker.PartialNoBirth = Array.IndexOf(args, "--partial-birth") < 0;
+        ObjectTracker.NewTrackMinScore = float.Parse(Arg(args, "--birth-score", "0"), System.Globalization.CultureInfo.InvariantCulture);
         QuestDetect3D.TrackedObject.PartialAsSighting = Array.IndexOf(args, "--partial-geometry") < 0;
         QuestDetect3D.OverlapResolver.Enabled = Array.IndexOf(args, "--allow-overlap") < 0;
         PresenceCheck = Array.IndexOf(args, "--no-presence") < 0;
@@ -359,7 +360,7 @@ public static class ReplayRunner
         pointDump?.Dispose();
         Console.WriteLine($"fit cost: {fitTicks * 1000.0 / System.Diagnostics.Stopwatch.Frequency / Math.Max(1, nTimed):F3} ms per fit (n={nTimed}); removed by grid split {gridRemoved}, by exclusion {exclRemoved}");
         Console.WriteLine($"replay {source}: {nFrames} frames, {nFits + nKpFits} fits ({nKpFits} keypoint), {nFail + nKpFail} failed fits, {noDepth} frames without depth, " +
-                          $"{tracker.Tracks.Count} tracks, {raycaster.Rays} rays, {(DateTime.UtcNow - t0).TotalSeconds:F1} s -> {outPath}");
+                          $"{tracker.Tracks.Count} tracks (created {tracker.Created}, weak births refused {tracker.WeakSkippedBirths}), {raycaster.Rays} rays, {(DateTime.UtcNow - t0).TotalSeconds:F1} s -> {outPath}");
         return 0;
     }
 
