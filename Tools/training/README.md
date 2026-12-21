@@ -54,3 +54,28 @@ End to end (run_seg.py -> ego-fusion replay, Mask aim, detections only on test f
 |---|---|---|---|
 | COCO seg (chair class only) | 0.103 / 0.015 | 0.330 / 0.217 | 4.4 cm |
 | fine-tuned seg | **0.614 / 0.203** | **0.777 / 0.596** | 6.7 cm (more, harder chairs found) |
+
+## Second room (3ddataset repo, 2026-12-21): what generalises and what does not
+
+Data: github.com/muhammadha04/3ddataset — lobbylab walks A (050244) and B (050354), mastersroom light 170137 and
+170445, mastersroom dark 170334 (6 identical office chairs). New-room labels: `make_labels.py` +
+`STEP=2 SRC=... DST=... sam_refine.py`. Training sets are built with `build_multi.py <out> <labels>... --coco`
+(adds coco128-seg as replay so general COCO knowledge is kept; joins a chair's SAM parts — backrest, seat, base — into
+ONE outline; using only the largest part taught the first model to split office chairs into seat and backrest).
+`train_seg2.py` = 20 epochs, freeze=10, last.pt. End to end: `e2e.sh <session> <tag> <onnx> --birth-score 0.35`.
+
+Tracked boxes AP50 (whole walk, Mask aim, new boxes from 35%), on walks NOT used for training:
+
+| model trained on | lobby walk B | mastersroom light 170445 | mastersroom dark 170334 |
+|---|---|---|---|
+| COCO (original) | 0.493 | 0.462 | **0.675** |
+| lobby A only (first fine-tune) | 0.542* | **0.002** | 0.060 |
+| lobby A + coco128, joined outlines | **0.590** | 0.028 | 0.427 |
+| mastersroom 170137 + coco128 | 0.349 | **0.773** | **0.723** |
+| **lobby A + mastersroom 170137 + coco128 (shipped as "Chairs")** | 0.576 | 0.754 | 0.643 |
+
+*without the 35% birth rule. 2D on 170445: chairs found 0.74 -> 0.91, chairs split into two boxes 8.6 % -> 0.9 %.
+
+Conclusion: a fine-tuned model is much better in rooms whose chairs it was trained on and clearly worse in a room it has
+never seen (lobby-only model on mastersroom: 0.46 -> 0.03; mastersroom-only model on lobby: 0.49 -> 0.35). With two rooms
+it does not generalise yet; keep Seg model = Original for unknown rooms until more rooms are in the training set.

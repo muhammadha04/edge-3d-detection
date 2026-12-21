@@ -226,7 +226,7 @@ namespace QuestDetect3D
                 : "YOLO11n: rays over the whole 2D box (also hits what is behind/next to the chair)");
             Row(RowSegModel, "Seg model", m_settings.ChairModel ? "Chairs (fine-tuned)" : "Original (COCO)",
                 !m_settings.UseMasks ? "only used with Depth points = Mask aim / Mask filter"
-                : m_settings.ChairModel ? "YOLO11n-seg fine-tuned on our lobby/table-room recording (2026-12-21)"
+                : m_settings.ChairModel ? "YOLO11n-seg fine-tuned on lobbylab + mastersroom chairs; best in rooms it was trained on"
                 : "YOLO11n-seg as shipped by Ultralytics (COCO); armchairs often seen as 'toilet'");
             Row(RowTracker, "Track rules", m_settings.CleanTracker ? "Clean (new)" : "Previous",
                 m_settings.CleanTracker ? "nearest match first; a 2nd box on the same chair or a floating part-box never starts a new box"

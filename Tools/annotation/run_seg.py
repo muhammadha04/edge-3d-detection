@@ -24,6 +24,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from qd3d.session import Session  # noqa: E402
 
 CHAIR = 56  # COCO class id
+CLASSES = {CHAIR: ("chair", "Chair")}  # --screens adds tv (62) as Screen
 SCORE = 0.25
 NMS_IOU = 0.55
 MAX_DET = 12
@@ -59,20 +60,21 @@ class YoloSeg:
         out0, protos = self.s.run(None, {self.inp: x})
         out0 = out0[0]  # 116 × N
         protos = protos[0]  # 32 × 80 × 80
-        scores = out0[4 + CHAIR]
-        keep = np.where(scores >= SCORE)[0]
+        cls = out0[4:84].argmax(0)
+        scores = out0[4:84].max(0)
+        keep = np.where((scores >= SCORE) & np.isin(cls, list(CLASSES)))[0]
         cand = []
         for k in keep[np.argsort(-scores[keep])]:
             cx, cy, w, h = out0[:4, k] / self.size  # normalised, image origin top-left
             box = [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2]
             if all(iou(box, c[0]) <= NMS_IOU for c in cand):
-                cand.append((box, float(scores[k]), out0[4 + 80:, k]))
+                cand.append((box, float(scores[k]), out0[4 + 80:, k], int(cls[k])))
             if len(cand) >= MAX_DET:
                 break
         dets = []
         ph, pw = protos.shape[1:]
         P = protos.reshape(32, -1)
-        for box, s, coef in cand:
+        for box, s, coef, c in cand:
             x1, y1, x2, y2 = [float(np.clip(v, 0, 1)) for v in box]
             if x2 - x1 < 0.02 or y2 - y1 < 0.02:
                 continue
@@ -87,7 +89,7 @@ class YoloSeg:
             mx = cv2.remap(full.astype(np.float32), mapx, mapy, cv2.INTER_LINEAR)
             mask = mx > 0.5
             vp = [x1, 1 - y2, x2, 1 - y1]
-            dets.append({"label": "chair", "category": "Chair", "class_id": CHAIR, "score": s, "viewport": vp,
+            dets.append({"label": CLASSES[c][0], "category": CLASSES[c][1], "class_id": c, "score": s, "viewport": vp,
                          "mask": {"w": M, "h": M, "bits": pack_bits(mask), "fill": round(float(mask.mean()), 3)}, "fit": None})
         return dets
 
@@ -122,7 +124,10 @@ def main(argv=None):
     ap.add_argument("--model", default=str(Path(__file__).resolve().parents[2] / "Assets/QuestDetect3D/Models/yolo11n_seg_320.onnx"))
     ap.add_argument("--grid", type=int, default=32)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--screens", action="store_true", help="also report tv (COCO 62) as category Screen")
     a = ap.parse_args(argv)
+    if a.screens:
+        CLASSES[62] = ("tv", "Screen")
     sp = Path(a.session)
     print(run_session(sp, YoloSeg(a.model, a.grid), Path(a.out) if a.out else sp / "detections_seg.jsonl"))
 

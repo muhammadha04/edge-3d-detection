@@ -2,7 +2,9 @@
 when it agrees with the depth box, else the chair becomes an ignore region. Writes labels_sam.json."""
 import json, sys, cv2, numpy as np
 from ultralytics import SAM
-L = json.load(open('/tmp/ft/labels.json'))
+import os
+SRC = os.environ.get('SRC', '/tmp/ft/labels.json'); DST = os.environ.get('DST', '/tmp/ft/labels_sam.json'); STEP = int(os.environ.get('STEP', '1'))
+L = json.load(open(SRC))
 sam = SAM('/tmp/ft/mobile_sam.pt')
 only = [int(x) for x in sys.argv[1].split(',')] if len(sys.argv) > 1 else None
 def iou(a, b):
@@ -12,6 +14,7 @@ def iou(a, b):
 kept = dropped = 0
 for k, e in enumerate(L):
     if only and k not in only: continue
+    if k % STEP: e['chairs'] = []; e['skip'] = True; continue
     if not e['chairs']: continue
     W, H = e['W'], e['H']
     boxes = []
@@ -38,5 +41,5 @@ for k, e in enumerate(L):
         keep.append(c); kept += 1
     e['chairs'] = keep
     if k % 50 == 0: print(k, kept, dropped, flush=True)
-json.dump(L, open('/tmp/ft/labels_sam.json' if not only else '/tmp/ft/labels_sam_test.json', 'w'))
+json.dump(L, open(DST if not only else '/tmp/ft/labels_sam_test.json', 'w'))
 print('kept', kept, 'dropped', dropped)
