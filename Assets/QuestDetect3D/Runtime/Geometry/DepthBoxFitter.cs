@@ -23,6 +23,18 @@ using UnityEngine;
 
 namespace QuestDetect3D
 {
+    /// <summary>Depth fitter: fill in the unseen back of an object seen from one side.</summary>
+    public enum BackFill
+    {
+        /// <summary>Chairs and other furniture are filled to their typical depth; screens are not (a monitor is a few cm
+        /// thick, but the screen category's typical short side is 21 cm, which padded every screen box).</summary>
+        Auto,
+        /// <summary>Every category is filled (previous behaviour).</summary>
+        On,
+        /// <summary>No fill: a box holds only what depth saw; the tracker's multi-view fusion has to find the back.</summary>
+        Off,
+    }
+
     public struct DepthFitResult
     {
         public bool Valid;
@@ -170,6 +182,13 @@ namespace QuestDetect3D
         public static float MaskDepthWindow = 0f;
         /// <summary>MaskDepthWindow used with "Depth points: Mask aim" (offline optimum 0.6–0.7 m, 2026-12-18).</summary>
         public const float MaskAimDepthWindow = 0.7f;
+        /// <summary>Depth completion (step 6): the unseen back of an object seen from one side is filled in up to the
+        /// category's typical short side. 1 = as before (2026-11), 0 = off (box = only what depth saw; the tracker's
+        /// multi-view fusion has to find the back). Menu: Back fill. See Docs/params.</summary>
+        public static float CompletionScale = 1f;
+        /// <summary>Which categories get back fill (menu: Back fill). Auto skips screens.</summary>
+        public static BackFill Fill = BackFill.Auto;
+
         /// <summary>Diagnostics: the last fit used a mask.</summary>
         public bool LastMaskUsed;
         private int[] m_cellPoint = new int[0];
@@ -716,7 +735,8 @@ namespace QuestDetect3D
             // side is only as deep as its short side). Multi-view fusion replaces this guess with measurements.
             var expectedDepth = Mathf.Max(info.ShortSide.x, Mathf.Min(lateral, info.TypicalShort));
 
-            var completion = Mathf.Max(0f, expectedDepth - observedDepth);
+            var fillScale = Fill == BackFill.Off || (Fill == BackFill.Auto && info.Group == CategoryGroup.Screen) ? 0f : CompletionScale;
+            var completion = Mathf.Max(0f, expectedDepth - observedDepth) * fillScale;
             if (observedDepth > CompletionSkipShare * expectedDepth)
             {
                 completion = 0f;

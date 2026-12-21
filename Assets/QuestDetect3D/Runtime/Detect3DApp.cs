@@ -348,6 +348,7 @@ namespace QuestDetect3D
             ObjectTracker.PartialNoBirth = m_settings.CleanTracker;
             TrackedObject.PartialAsSighting = m_settings.CleanTracker;
             OverlapResolver.Enabled = m_settings.NoOverlap;
+            DepthBoxFitter.Fill = m_settings.Fill;
             BoxVisual.SolidLook = m_settings.Look == BoxLook.Solid;
             ApplyOcclusion(m_settings.Occlusion);
             DepthBoxFitter.MaskMode = m_settings.Points == DepthPoints.MaskAim ? MaskUse.Aim

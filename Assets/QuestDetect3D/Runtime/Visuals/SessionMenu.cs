@@ -17,8 +17,8 @@ namespace QuestDetect3D
         private const float RepeatRate = 0.12f;
         // Rows (top to bottom). Each row's explanation is shown only while it is selected, so the menu stays compact.
         private const int RowMode = 0, RowDetector = 1, RowBackend = 2, RowDisplay = 3, RowTracking = 4, RowPoints = 5,
-            RowTracker = 6, RowOcclusion = 7, RowLook = 8, RowOverlap = 9, RowConfidence = 10, RowStart = 11;
-        private const int RowCount = 12;
+            RowTracker = 6, RowOcclusion = 7, RowLook = 8, RowOverlap = 9, RowFill = 10, RowConfidence = 11, RowStart = 12;
+        private const int RowCount = 13;
 
         private Transform m_head;
         private TextMesh m_title;
@@ -150,6 +150,9 @@ namespace QuestDetect3D
                     case RowOverlap:
                         m_settings.NoOverlap = !m_settings.NoOverlap;
                         break;
+                    case RowFill:
+                        m_settings.Fill = (BackFill)(((int)m_settings.Fill + (dir.x > 0 ? 1 : 2)) % 3);
+                        break;
                     case RowConfidence:
                         m_settings.StepMinConfidence(dir.x);
                         break;
@@ -222,6 +225,11 @@ namespace QuestDetect3D
             Row(RowOverlap, "No overlap", m_settings.NoOverlap ? "On (new)" : "Off",
                 m_settings.NoOverlap ? "two chair boxes never intersect: pushed apart, or merged if mostly the same"
                 : "boxes may intersect (previous)");
+            var fill = m_settings.Fill;
+            Row(RowFill, "Back fill", fill == BackFill.Auto ? "Auto (new)" : fill == BackFill.On ? "On (previous)" : "Off",
+                fill == BackFill.Auto ? "unseen back of a chair filled to a typical chair depth; screens never padded"
+                : fill == BackFill.On ? "every object padded to its category's typical depth (screens ~21 cm thick)"
+                : "box = only what depth saw; the back appears as you walk around");
             var pct = Mathf.RoundToInt(m_settings.MinConfidence * 100f);
             Row(RowConfidence, "Show boxes from", pct + "%",
                 pct >= 55 ? "only confirmed objects (confirmation at 55%)" : "also shows unconfirmed candidates");

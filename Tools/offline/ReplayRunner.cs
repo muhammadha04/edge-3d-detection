@@ -47,6 +47,8 @@ public static class ReplayRunner
         DepthBoxFitter.MaskMode = (MaskUse)Enum.Parse(typeof(MaskUse), Arg(args, "--mask", "Off"), true);
         DepthBoxFitter.MaskErode = Array.IndexOf(args, "--mask-erode") >= 0;
         DepthBoxFitter.MaskDepthWindow = float.Parse(Arg(args, "--mask-window", "0"), System.Globalization.CultureInfo.InvariantCulture);
+        DepthBoxFitter.CompletionScale = float.Parse(Arg(args, "--completion", "1"), System.Globalization.CultureInfo.InvariantCulture);
+        DepthBoxFitter.Fill = (BackFill)Enum.Parse(typeof(BackFill), Arg(args, "--back-fill", "Auto"), true);
         DepthBoxFitter.GridSplit = Array.IndexOf(args, "--grid-split") >= 0;
         DepthBoxFitter.GridLinkMin = float.Parse(Arg(args, "--grid-link-min", "0.05"), System.Globalization.CultureInfo.InvariantCulture);
         DepthBoxFitter.GridLinkRel = float.Parse(Arg(args, "--grid-link-rel", "2.5"), System.Globalization.CultureInfo.InvariantCulture);
