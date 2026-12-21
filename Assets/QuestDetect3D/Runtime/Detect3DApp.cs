@@ -36,6 +36,9 @@ namespace QuestDetect3D
         [SerializeField] private ModelAsset m_yoloModel;
         /// <summary>YOLO11n-seg (boxes + masks), used by the "Depth points: Mask" options.</summary>
         [SerializeField] private ModelAsset m_yoloSegModel;
+        /// <summary>The segmentation model fine-tuned on our chair recordings (menu: Seg model = Chairs).</summary>
+        [SerializeField] private ModelAsset m_yoloSegChairsModel;
+        private ModelAsset m_yoloAsset;
         [SerializeField] private TextAsset m_yoloLabels;
         [SerializeField] private Shader m_overlayShader;
         [SerializeField] private Shader m_depthOnlyShader;
@@ -194,7 +197,8 @@ namespace QuestDetect3D
             m_depth = new EnvironmentDepthRaycaster(m_raycast);
             if (YoloModelFor(m_settings) != null)
             {
-                m_yolo = new YoloDetector(YoloModelFor(m_settings), m_yoloLabels);
+                m_yoloAsset = YoloModelFor(m_settings);
+                m_yolo = new YoloDetector(m_yoloAsset, m_yoloLabels);
                 m_yoloInit = StartCoroutine(m_yolo.Initialize(ToBackend(m_settings.Backend)));
             }
             else
@@ -239,7 +243,10 @@ namespace QuestDetect3D
             yield return next.Initialize(backend);
         }
 
-        private ModelAsset YoloModelFor(AppSettings s) => s.UseMasks && m_yoloSegModel != null ? m_yoloSegModel : m_yoloModel;
+        private ModelAsset YoloModelFor(AppSettings s) =>
+            !s.UseMasks || m_yoloSegModel == null ? m_yoloModel
+            : s.ChairModel && m_yoloSegChairsModel != null ? m_yoloSegChairsModel
+            : m_yoloSegModel;
 
         private static BackendType ToBackend(InferenceBackend b) => b == InferenceBackend.Cpu ? BackendType.CPU : BackendType.GPUCompute;
 
@@ -309,7 +316,7 @@ namespace QuestDetect3D
             }
 
             var wantSeg = m_settings.UseMasks && m_yoloSegModel != null;
-            if (m_yolo != null && m_yolo.HasMasks != wantSeg)
+            if (m_yolo != null && (m_yolo.HasMasks != wantSeg || YoloModelFor(m_settings) != m_yoloAsset))
             {
                 // Depth-points option changed the model: rebuild the worker (warm-up takes a few seconds; HUD shows it).
                 if (m_yoloInit != null)
@@ -318,7 +325,8 @@ namespace QuestDetect3D
                 }
 
                 var previous = m_yolo;
-                m_yolo = new YoloDetector(YoloModelFor(m_settings), m_yoloLabels);
+                m_yoloAsset = YoloModelFor(m_settings);
+                m_yolo = new YoloDetector(m_yoloAsset, m_yoloLabels);
                 m_yoloInit = StartCoroutine(SwapDetector(previous, m_yolo, ToBackend(m_settings.Backend)));
             }
             else if (m_yolo != null && UseYolo && m_yolo.Backend != ToBackend(m_settings.Backend))
@@ -360,7 +368,8 @@ namespace QuestDetect3D
             }
 
             Log.Info($"session_start {m_settings} mask_mode={DepthBoxFitter.MaskMode} mask_window={DepthBoxFitter.MaskDepthWindow:F2} " +
-                     $"seg_model={(m_yoloSegModel != null ? "yes" : "missing")}");
+                     $"seg_model={(m_yoloSegModel != null ? "yes" : "missing")} chairs_model={(m_yoloSegChairsModel != null ? "yes" : "missing")} " +
+                     $"model_in_use={(m_yoloAsset != null ? m_yoloAsset.name : "none")}");
         }
 
         private void EnterAnnotate()

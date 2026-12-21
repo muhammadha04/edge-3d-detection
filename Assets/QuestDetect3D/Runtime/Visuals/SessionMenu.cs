@@ -17,8 +17,8 @@ namespace QuestDetect3D
         private const float RepeatRate = 0.12f;
         // Rows (top to bottom). Each row's explanation is shown only while it is selected, so the menu stays compact.
         private const int RowMode = 0, RowDetector = 1, RowBackend = 2, RowDisplay = 3, RowTracking = 4, RowPoints = 5,
-            RowTracker = 6, RowOcclusion = 7, RowLook = 8, RowOverlap = 9, RowFill = 10, RowConfidence = 11, RowStart = 12;
-        private const int RowCount = 13;
+            RowSegModel = 6, RowTracker = 7, RowOcclusion = 8, RowLook = 9, RowOverlap = 10, RowFill = 11, RowConfidence = 12, RowStart = 13;
+        private const int RowCount = 14;
 
         private Transform m_head;
         private TextMesh m_title;
@@ -138,6 +138,9 @@ namespace QuestDetect3D
                     case RowPoints:
                         m_settings.Points = (DepthPoints)(((int)m_settings.Points + (dir.x > 0 ? 1 : 2)) % 3);
                         break;
+                    case RowSegModel:
+                        m_settings.ChairModel = !m_settings.ChairModel;
+                        break;
                     case RowTracker:
                         m_settings.CleanTracker = !m_settings.CleanTracker;
                         break;
@@ -212,6 +215,10 @@ namespace QuestDetect3D
                 pts == DepthPoints.MaskAim ? "YOLO11n-seg: all depth rays inside the chair's silhouette + 0.7 m depth window"
                 : pts == DepthPoints.MaskFilter ? "YOLO11n-seg: rays off the chair are skipped (fewest rays)"
                 : "YOLO11n: rays over the whole 2D box (also hits what is behind/next to the chair)");
+            Row(RowSegModel, "Seg model", m_settings.ChairModel ? "Chairs (fine-tuned)" : "Original (COCO)",
+                !m_settings.UseMasks ? "only used with Depth points = Mask aim / Mask filter"
+                : m_settings.ChairModel ? "YOLO11n-seg fine-tuned on our lobby/table-room recording (2026-12-21)"
+                : "YOLO11n-seg as shipped by Ultralytics (COCO); armchairs often seen as 'toilet'");
             Row(RowTracker, "Track rules", m_settings.CleanTracker ? "Clean (new)" : "Previous",
                 m_settings.CleanTracker ? "nearest match first; a 2nd box on the same chair or a floating part-box never starts a new box"
                 : "previous association (more duplicate / jumping boxes in crowded rooms)");

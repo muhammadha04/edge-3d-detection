@@ -4,6 +4,7 @@ Writes per-frame JSON: gt chairs (box, n points, object id) + frames to skip (a 
 import sys, json, math
 from pathlib import Path
 import numpy as np
+import cv2
 sys.path.insert(0, '/home/claude/work/edge-3d-detection/Tools/annotation')
 from qd3d.session import Session
 
@@ -54,7 +55,19 @@ for rec in S.frames:
         bpx, bok = cam.world_to_pixel(bc[None])
         if bok[0] and x0 <= bpx[0,0] <= x1:
             y1 = max(y1, min(H, bpx[0,1]))
-        entry['chairs'].append({'object_id': g.object_id, 'xyxy': [float(x0), float(y0), float(x1), float(y1)], 'n': int(len(px))})
+        # outline: splat the visible points, close the gaps, keep the largest blob
+        mask = np.zeros((H, W), np.uint8)
+        r = int(max(4, 0.7 * math.sqrt((x1 - x0) * (y1 - y0) / len(px))))
+        for u, v in px.astype(int):
+            cv2.circle(mask, (int(u), int(v)), r, 255, -1)
+        mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2*r+1, 2*r+1)))
+        cs, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+        poly = None
+        if cs:
+            c = max(cs, key=cv2.contourArea)
+            c = cv2.approxPolyDP(c, 2.0, True)[:, 0, :]
+            if len(c) >= 3: poly = c.astype(float).tolist()
+        entry['chairs'].append({'object_id': g.object_id, 'xyxy': [float(x0), float(y0), float(x1), float(y1)], 'n': int(len(px)), 'poly': poly})
     out.append(entry)
 json.dump(out, open(sys.argv[2], 'w'))
 n = sum(len(e['chairs']) for e in out); sk = sum(e['skip'] for e in out); ig = sum(len(e['ignore']) for e in out); print('ignore regions', ig)

@@ -20,6 +20,10 @@ namespace QuestDetect3D.EditorTools
         // and 32 prototypes (80×80). Used by the "Depth points: Mask" options (masks keep rays on the chair).
         public const string SegOnnxPath = "Assets/QuestDetect3D/Models/yolo11n_seg_320.onnx";
         public const string SegFp16Path = ExportFolder + "/yolo11n_seg_320_fp16.sentis";
+        // Same model fine-tuned on our recordings (Tools/training, 2026-12-21): chair labels from the in-headset 3D
+        // ground truth + depth, outlines refined with MobileSAM. Same graph layout as the COCO one.
+        public const string SegChairsOnnxPath = "Assets/QuestDetect3D/Models/yolo11n_seg_320_chairs.onnx";
+        public const string SegChairsFp16Path = ExportFolder + "/yolo11n_seg_320_chairs_fp16.sentis";
 
         public enum Precision
         {
@@ -67,12 +71,12 @@ namespace QuestDetect3D.EditorTools
         }
 
         /// <summary>Segmentation graph (outputs: corners N×4, classIds N, scores N, mask coeffs N×32, prototypes 32×80×80).</summary>
-        public static Model BuildSeg(Precision precision)
+        public static Model BuildSeg(Precision precision, string onnxPath = SegOnnxPath)
         {
-            var onnx = AssetDatabase.LoadAssetAtPath<ModelAsset>(SegOnnxPath);
+            var onnx = AssetDatabase.LoadAssetAtPath<ModelAsset>(onnxPath);
             if (onnx == null)
             {
-                throw new System.Exception($"QuestDetect3D: ONNX model missing at {SegOnnxPath}");
+                throw new System.Exception($"QuestDetect3D: ONNX model missing at {onnxPath}");
             }
 
             var model = ModelLoader.Load(onnx);
@@ -121,6 +125,14 @@ namespace QuestDetect3D.EditorTools
                 ModelWriter.Save(SegFp16Path, BuildSeg(Precision.Fp16));
                 AssetDatabase.ImportAsset(SegFp16Path, ImportAssetOptions.ForceUpdate);
                 Debug.Log($"QuestDetect3D: exported {SegFp16Path} ({new FileInfo(SegFp16Path).Length / 1024} KB)");
+            }
+
+            if (File.Exists(SegChairsOnnxPath) &&
+                !(File.Exists(SegChairsFp16Path) && File.GetLastWriteTimeUtc(SegChairsFp16Path) >= File.GetLastWriteTimeUtc(SegChairsOnnxPath)))
+            {
+                ModelWriter.Save(SegChairsFp16Path, BuildSeg(Precision.Fp16, SegChairsOnnxPath));
+                AssetDatabase.ImportAsset(SegChairsFp16Path, ImportAssetOptions.ForceUpdate);
+                Debug.Log($"QuestDetect3D: exported {SegChairsFp16Path} ({new FileInfo(SegChairsFp16Path).Length / 1024} KB)");
             }
         }
     }

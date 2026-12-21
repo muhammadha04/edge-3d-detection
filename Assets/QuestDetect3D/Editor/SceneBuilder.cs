@@ -175,6 +175,13 @@ namespace QuestDetect3D.EditorTools
             }
 
             aso.FindProperty("m_yoloSegModel").objectReferenceValue = segModel;
+            var chairsModel = AssetDatabase.LoadAssetAtPath<ModelAsset>(YoloModelExport.SegChairsFp16Path);
+            if (chairsModel == null)
+            {
+                Debug.LogWarning($"QuestDetect3D: fine-tuned chair model missing ({YoloModelExport.SegChairsFp16Path}); Seg model = Chairs uses the COCO one");
+            }
+
+            aso.FindProperty("m_yoloSegChairsModel").objectReferenceValue = chairsModel;
             aso.FindProperty("m_yoloLabels").objectReferenceValue = yoloLabels;
             aso.FindProperty("m_overlayShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>(ShaderPath);
             aso.FindProperty("m_depthOnlyShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>(DepthOnlyShaderPath);

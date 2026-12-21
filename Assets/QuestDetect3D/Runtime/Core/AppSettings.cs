@@ -87,6 +87,7 @@ namespace QuestDetect3D
         private const string KeyLook = "qd3d.boxLook";
         private const string KeyNoOverlap = "qd3d.noOverlap";
         private const string KeyBackFill = "qd3d.backFill";
+        private const string KeyChairModel = "qd3d.chairModel";
 
         /// <summary>2026-12-20 tracker rules: nearest-first association, same-frame duplicates and partial / oversize fits
         /// never start tracks, partial fits only count as sightings. Off = the previous tracker.</summary>
@@ -100,6 +101,9 @@ namespace QuestDetect3D
         public bool NoOverlap = true;
         /// <summary>Depth fitter back fill (menu: Back fill).</summary>
         public BackFill Fill = BackFill.Auto;
+        /// <summary>Mask options: use the segmentation model fine-tuned on our chair recordings instead of the COCO one
+        /// (menu: Seg model).</summary>
+        public bool ChairModel;
 
         /// <summary>Depth-point mode (menu row "Depth points"). Default from the 2026-12-18 offline comparison.</summary>
         public DepthPoints Points = DepthPoints.MaskAim;
@@ -138,6 +142,7 @@ namespace QuestDetect3D
                 Look = (BoxLook)Mathf.Clamp(PlayerPrefs.GetInt(KeyLook, 0), 0, 1),
                 NoOverlap = PlayerPrefs.GetInt(KeyNoOverlap, 1) != 0,
                 Fill = (BackFill)Mathf.Clamp(PlayerPrefs.GetInt(KeyBackFill, 0), 0, 2),
+                ChairModel = PlayerPrefs.GetInt(KeyChairModel, 0) != 0,
             };
             s.MinConfidence = Snap(s.MinConfidence);
             return s;
@@ -157,6 +162,7 @@ namespace QuestDetect3D
             PlayerPrefs.SetInt(KeyLook, (int)Look);
             PlayerPrefs.SetInt(KeyNoOverlap, NoOverlap ? 1 : 0);
             PlayerPrefs.SetInt(KeyBackFill, (int)Fill);
+            PlayerPrefs.SetInt(KeyChairModel, ChairModel ? 1 : 0);
             PlayerPrefs.Save();
         }
 
@@ -172,6 +178,6 @@ namespace QuestDetect3D
         }
 
         public override string ToString() => $"app_mode={AppMode} detector={Detector} backend={Backend} mode={Mode} min_conf={MinConfidence:F2} ego_tracking={EgoTracking} depth_points={Points} " +
-                                             $"clean_tracker={CleanTracker} occlusion={Occlusion} look={Look} no_overlap={NoOverlap} back_fill={Fill}";
+                                             $"clean_tracker={CleanTracker} occlusion={Occlusion} look={Look} no_overlap={NoOverlap} back_fill={Fill} seg_model={(ChairModel ? "chairs_ft" : "coco")}";
     }
 }
