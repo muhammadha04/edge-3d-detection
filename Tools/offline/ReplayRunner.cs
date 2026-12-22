@@ -44,6 +44,8 @@ public static class ReplayRunner
         TrackedObject.SizeQuantile = float.Parse(Arg(args, "--size-q", "0"), System.Globalization.CultureInfo.InvariantCulture);
         DepthBoxFitter.EdgePad = float.Parse(Arg(args, "--edge-pad", "0"), System.Globalization.CultureInfo.InvariantCulture);
         DepthBoxFitter.TopPad = float.Parse(Arg(args, "--top-pad", "0"), System.Globalization.CultureInfo.InvariantCulture);
+        var useGivenFits = Array.IndexOf(args, "--use-fit") >= 0;
+        var givenYaw360 = Array.IndexOf(args, "--yaw360") >= 0;
         ObjectTracker.NewTrackMinScore = float.Parse(Arg(args, "--birth-score", "0"), System.Globalization.CultureInfo.InvariantCulture);
         QuestDetect3D.TrackedObject.PartialAsSighting = Array.IndexOf(args, "--partial-geometry") < 0;
         QuestDetect3D.OverlapResolver.Enabled = Array.IndexOf(args, "--allow-overlap") < 0;
@@ -280,7 +282,27 @@ public static class ReplayRunner
                     };
                     var info = Categories.Get(category);
                     var fitSw = System.Diagnostics.Stopwatch.StartNew();
-                    var fit = raycaster.IsAvailable ? fitter.Fit(det.Viewport, cam, info, raycaster, floorY, null, excludeOn ? excludeBoxes : null, ParseMask(d)) : new DepthFitResult { FailReason = "no depth" };
+                    DepthFitResult fit;
+                    if (useGivenFits)
+                    {
+                        // --use-fit: the detection already carries a 3D box (e.g. pose keypoints + depth, Tools/training/posedepth)
+                        var fb = d["fit"]?["box"];
+                        if (fb == null || !(bool)(d["fit"]["valid"] ?? false))
+                        {
+                            fit = new DepthFitResult { FailReason = "no given fit" };
+                        }
+                        else
+                        {
+                            var gb = new UprightBox(V3(fb["bottom_center"]), (float)fb["yaw_deg"] * Mathf.Deg2Rad, V3(fb["size"]));
+                            fit = new DepthFitResult { Valid = true, Box = gb, UsedFloor = true, InsideFraction = 1f, ClusterFraction = 1f,
+                                ObjectPoints = 1000, Distance = Vector3.Distance(cam.Position, gb.Center), YawSource = "given" };
+                        }
+                    }
+                    else
+                    {
+                        fit = raycaster.IsAvailable ? fitter.Fit(det.Viewport, cam, info, raycaster, floorY, null, excludeOn ? excludeBoxes : null, ParseMask(d)) : new DepthFitResult { FailReason = "no depth" };
+                    }
+
                     fitTicks += fitSw.ElapsedTicks; nTimed++;
                     gridRemoved += fitter.LastGridRemoved; exclRemoved += fitter.LastExcludeRemoved;
                     if (pointDump != null && fit.Valid)
@@ -337,7 +359,7 @@ public static class ReplayRunner
                         SupportSigma = fit.UsedFloor ? 0.02f : 0.03f,
                         FrameId = fid,
                         Category = det.Category,
-                        YawPeriodDeg = 90f,
+                        YawPeriodDeg = useGivenFits && givenYaw360 ? 360f : 90f,
                         Score = det.Score,
                         SigmaPos = fit.SigmaPos,
                         Distance = fit.Distance,
