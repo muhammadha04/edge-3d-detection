@@ -189,6 +189,13 @@ namespace QuestDetect3D
         /// <summary>Which categories get back fill (menu: Back fill). Auto skips screens.</summary>
         public static BackFill Fill = BackFill.Auto;
 
+        /// <summary>Added to every side of the footprint (m): depth points sample the surface on a sparse grid and the
+        /// robust percentiles drop the outermost ones, so the true edge lies beyond the outermost kept point.</summary>
+        public static float EdgePad;
+
+        /// <summary>Added to the top (m), for the same reason (thin backrest rails, mesh backs).</summary>
+        public static float TopPad;
+
         /// <summary>Diagnostics: the last fit used a mask.</summary>
         public bool LastMaskUsed;
         private int[] m_cellPoint = new int[0];
@@ -802,6 +809,11 @@ namespace QuestDetect3D
             }
 
             r.Completion = completion;
+            lo0 -= EdgePad;
+            hi0 += EdgePad;
+            lo1 -= EdgePad;
+            hi1 += EdgePad;
+            height = Mathf.Min(MaxHeight, height + TopPad);
             var midR = 0.5f * (lo0 + hi0);
             var midF = 0.5f * (lo1 + hi1);
             var centreXZ = right2 * midR + fwd2 * midF;

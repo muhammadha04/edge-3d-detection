@@ -1,446 +1,454 @@
-subsystem,file,class,name,type,value,kind,status,doc,change
-Annotation,Annotation/Data/AnnotationModels.cs,Schema,Version,int,1,const,STATIC,,
-Annotation,Annotation/Data/GroundTruth.cs,GroundTruth,DefinitionVersion,int,1,const,STATIC,,
-Annotation,Annotation/Logic/BoxEdit.cs,BoxEdit,MinSize,float,0.01f,const,STATIC,,
-Annotation,Annotation/Logic/KeypointProjection.cs,KeypointProjection,Count,int,9,const,STATIC,,
-Annotation,Annotation/Logic/PivotCalibration.cs,PivotCalibration,MinPoses,int,30,const,STATIC,,
-Annotation,Annotation/Logic/PivotCalibration.cs,PivotCalibration,MinSpreadDeg,float,30f,const,STATIC,,
-Annotation,Annotation/Logic/PivotCalibration.cs,PivotCalibration,TargetRmsMm,float,3f,const,STATIC,,
-Annotation,Annotation/Logic/RoomFrame.cs,RoomFrame,MinArmDistance,float,0.15f,const,STATIC,Minimum horizontal distance between the cross centre and the arm point.,
-Annotation,Annotation/Logic/RoomFrame.cs,RoomFrame,twoPi,float,2f * Mathf.PI,const,STATIC,,
-Annotation,Annotation/Logic/TouchBox.cs,TouchBox,MinFrontSpan,float,0.05f,const,STATIC,,
-Annotation,Annotation/Logic/TouchBox.cs,TouchBox,MinSize,float,0.01f,const,STATIC,,
-Annotation,Annotation/Rig/AnnKeyboard.cs,AnnKeyboard,SystemTimeout,float,2f,const,STATIC,,
-Annotation,Annotation/Rig/AnnRig.cs,AnnRig,DefaultTipOffset,Vector3,"new Vector3(0f, -0.025f, 0.05f)",readonly,STATIC,"anchor, roughly the front-bottom of the Touch Plus shell. Calibrate for real measurements.</summary>",
-Annotation,Annotation/Rig/RoomService.cs,RoomService,LocalizeTimeoutSec,double,15.0,const,STATIC,,
-Annotation,Annotation/Session/LiveChecks.cs,LiveChecks,Margin,float,0.10f,const,STATIC,,
-Annotation,Annotation/Session/LiveChecks.cs,LiveChecks,OutsideTolerance,float,0.01f,const,STATIC,,
-Annotation,Annotation/Session/LiveChecks.cs,LiveChecks,RaysPerFrame,int,40,const,STATIC,,
-Annotation,Annotation/Session/LiveChecks.cs,LiveChecks,MaxPoints,int,900,const,STATIC,,
-Annotation,Annotation/Session/LiveChecks.cs,LiveChecks,Lifetime,float,2.5f,const,STATIC,,
-Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,PixelsPerMetre,float,1000f,const,STATIC,,
-Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,TitleSize,int,40,const,STATIC,,
-Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,TextSize,int,28,const,STATIC,,
-Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,ButtonSize,int,30,const,STATIC,,
-Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,ButtonHeight,int,68,const,STATIC,,
-Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,Background,Color,"new Color(0.04f, 0.05f, 0.07f, 0.94f)",readonly,STATIC,,
-Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,TextColor,Color,"new Color(0.96f, 0.97f, 0.98f, 1f)",readonly,STATIC,,
-Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,DimText,Color,"new Color(0.66f, 0.71f, 0.77f, 1f)",readonly,STATIC,,
-Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,Accent,Color,"new Color(0.31f, 0.89f, 1f, 1f)",readonly,STATIC,,
-Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,Warning,Color,"new Color(1f, 0.78f, 0.35f, 1f)",readonly,STATIC,,
-Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,ButtonColor,Color,"new Color(0.16f, 0.21f, 0.29f, 1f)",readonly,STATIC,,
-Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,PrimaryButton,Color,"new Color(0.05f, 0.36f, 0.62f, 1f)",readonly,STATIC,,
-Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,DangerButton,Color,"new Color(0.5f, 0.14f, 0.12f, 1f)",readonly,STATIC,,
-Annotation,Annotation/UI/AnnRays.cs,AnnRay,RayHalfThickness,float,0.0012f,const,STATIC,,
-Annotation,Annotation/UI/AnnRays.cs,AnnRay,CursorSize,float,0.014f,const,STATIC,,
-Annotation,Annotation/UI/AnnotateScreens.cs,AnnotateSetupScreen,PageSize,int,4,const,STATIC,,
-Annotation,Annotation/UI/AnnotateScreens.cs,AnnotateTaskScreen,StickThreshold,float,0.6f,const,STATIC,,
-Annotation,Annotation/UI/AnnotateScreens.cs,AnnotateTaskScreen,RepeatDelay,float,0.35f,const,STATIC,,
-Annotation,Annotation/UI/AnnotateScreens.cs,AnnotateTaskScreen,RepeatRate,float,0.1f,const,STATIC,,
-Annotation,Annotation/UI/CalibrateScreen.cs,CalibrateScreen,MaxSeconds,float,8f,const,STATIC,,
-Annotation,Annotation/UI/CalibrateScreen.cs,CalibrateScreen,MaxPoses,int,400,const,STATIC,,
-Annotation,Annotation/UI/CatalogScreens.cs,CatalogScreen,PageSize,int,5,const,STATIC,,
-Annotation,Annotation/UI/RoomScreens.cs,RoomScreen,PageSize,int,3,const,STATIC,,
-Annotation,Annotation/UI/VerifyScreen.cs,VerifyScreen,PageSize,int,4,const,STATIC,,
-Annotation,Annotation/Visuals/AnnDraw.cs,AnnDraw,n,int,20,const,STATIC,,
-Core,Core/AppSettings.cs,AppSettings,MinConfidenceLow,float,0.30f,const,STATIC,,
-Core,Core/AppSettings.cs,AppSettings,MinConfidenceHigh,float,0.95f,const,STATIC,,
-Core,Core/AppSettings.cs,AppSettings,MinConfidenceStep,float,0.05f,const,STATIC,,
-Core,Core/AppSettings.cs,AppSettings,DefaultMinConfidence,float,0.55f,const,STATIC,,
-Core,Core/AppSettings.cs,AppSettings,CleanTracker,bool,true,user setting,DYNAMIC,"never start tracks, partial fits only count as sightings. Off = the previous tracker.</summary>",NEW
-Core,Core/AppSettings.cs,AppSettings,Occlusion,OcclusionMode,OcclusionMode.Soft,user setting,DYNAMIC,,NEW
-Core,Core/AppSettings.cs,AppSettings,Look,BoxLook,BoxLook.Solid,user setting,DYNAMIC,,NEW
-Core,Core/AppSettings.cs,AppSettings,NoOverlap,bool,true,user setting,DYNAMIC,Confirmed boxes of floor-standing objects are pushed apart (or merged) so they never intersect.,NEW
-Core,Core/AppSettings.cs,AppSettings,Points,DepthPoints,DepthPoints.MaskAim,user setting,DYNAMIC,"Depth-point mode (menu row ""Depth points""). Default from the 2026-12-18 offline comparison.",NEW
-Core,Core/AppSettings.cs,AppSettings,UseMasks,bool,> Points != DepthPoints.Box,user setting,DYNAMIC,,NEW
-Core,Core/AppSettings.cs,AppSettings,AppMode,AppMode,AppMode.Detect,user setting,DYNAMIC,,
-Core,Core/AppSettings.cs,AppSettings,Detector,DetectorKind,DetectorKind.YoloDepth,user setting,DYNAMIC,,
-Core,Core/AppSettings.cs,AppSettings,Backend,InferenceBackend,InferenceBackend.Gpu,user setting,DYNAMIC,,
-Core,Core/AppSettings.cs,AppSettings,EgoTracking,bool,true,user setting,DYNAMIC,"down-weighting, every viewpoint kept, median heading (TrackedObject.EgoFusion).</summary>",
-Core,Core/AppSettings.cs,AppSettings,Mode,DisplayMode,DisplayMode.Box,user setting,DYNAMIC,,
-Core,Core/AppSettings.cs,AppSettings,MinConfidence,float,DefaultMinConfidence,user setting,DYNAMIC,A box is drawn only while its track confidence is at least this value.,
-Core,Core/AppSettings.cs,AppSettings,ShowScan,bool,> Mode == DisplayMode.ScanAndKeypoints,user setting,DYNAMIC,,
-Core,Core/CameraModel.cs,CameraModel,MinDepth,float,0.02f,const,STATIC,Points closer than this in front of the camera (m) do not project.,
-App,Detect3DApp.cs,Detect3DApp,m_useSpatialAnchors,bool,true,inspector,STATIC,,
-App,Detect3DApp.cs,Detect3DApp,ShowHysteresis,float,0.03f,const,STATIC,,
-App,Detect3DApp.cs,Detect3DApp,BackrestRaysPerTrack,int,12,const,STATIC,,
-App,Detect3DApp.cs,Detect3DApp,BackrestTracksPerFrame,int,2,const,STATIC,,
-App,Detect3DApp.cs,Detect3DApp,VerifiedQualityFloor,float,0.4f,const,STATIC,Hybrid: observation quality ×= floor + gain · verification.,
-App,Detect3DApp.cs,Detect3DApp,VerifiedQualityGain,float,0.6f,const,STATIC,Hybrid: observation quality ×= floor + gain · verification.,
-App,Detect3DApp.cs,Detect3DApp,LocalSupportSigma,float,0.03f,const,STATIC,Support σ (m) when the box sits on a local surface instead of the floor model.,
-App,Detect3DApp.cs,Detect3DApp,FpsSmoothing,float,0.05f,const,STATIC,Diagnostics: FPS EMA weight per frame; per-frame decay of the shown placement-cost peak.,
-App,Detect3DApp.cs,Detect3DApp,PlacementMsDecay,float,0.95f,const,STATIC,Diagnostics: FPS EMA weight per frame; per-frame decay of the shown placement-cost peak.,
-App,Detect3DApp.cs,Detect3DApp,HybridTargetsMaxAge,float,0.4f,const,STATIC,Hybrid scheduling: YOLO targets older than this are stale (s); crops per target before moving on.,
-App,Detect3DApp.cs,Detect3DApp,HybridDwellCrops,int,3,const,STATIC,,
-App,Detect3DApp.cs,Detect3DApp,VisibleLow,float,0.12f,const,STATIC,A track counts as a miss only if its centre is inside this viewport range and within this distance range (m).,
-App,Detect3DApp.cs,Detect3DApp,VisibleHigh,float,0.88f,const,STATIC,A track counts as a miss only if its centre is inside this viewport range and within this distance range (m).,
-App,Detect3DApp.cs,Detect3DApp,VisibleMinDistance,float,0.5f,const,STATIC,A track counts as a miss only if its centre is inside this viewport range and within this distance range (m).,
-App,Detect3DApp.cs,Detect3DApp,VisibleMaxDistance,float,3.5f,const,STATIC,A track counts as a miss only if its centre is inside this viewport range and within this distance range (m).,
-App,Detect3DApp.cs,Detect3DApp,VisibilityRayRange,float,6f,const,STATIC,Visibility/presence rays reach this far (m); a hit this much in front of the box means occluded (m).,
-App,Detect3DApp.cs,Detect3DApp,OccluderMargin,float,0.1f,const,STATIC,Visibility/presence rays reach this far (m); a hit this much in front of the box means occluded (m).,
-App,Detect3DApp.cs,Detect3DApp,BackrestProbeMinDistance,float,0.4f,const,STATIC,Backrest probing: only chairs in this distance range (m) and roughly in front (cos of the angle).,
-App,Detect3DApp.cs,Detect3DApp,BackrestProbeMaxDistance,float,4.5f,const,STATIC,Backrest probing: only chairs in this distance range (m) and roughly in front (cos of the angle).,
-App,Detect3DApp.cs,Detect3DApp,BackrestProbeMinFacing,float,0.5f,const,STATIC,Backrest probing: only chairs in this distance range (m) and roughly in front (cos of the angle).,
-App,Detect3DApp.cs,Detect3DApp,MaxHeadSpeedForCapture,float,120f,const,STATIC,deg/s: skip motion-blurred frames,
-App,Detect3DApp.cs,Detect3DApp,OcclusionOffset,float,0.15f,const,STATIC,"_EnvironmentDepthBias, so the chair inside a box (which pokes out where the box runs small) does not hide the box's near edges. Offline optimum on recorded dept",NEW
-App,Detect3DApp.cs,Detect3DApp,OcclusionDepthBias,float,0f,const,STATIC,"_EnvironmentDepthBias, so the chair inside a box (which pokes out where the box runs small) does not hide the box's near edges. Offline optimum on recorded dept",NEW
-App,Detect3DApp.cs,Detect3DApp,LabelOccluderMargin,float,0.2f,const,STATIC,A label hides when a real surface is this much (m) in front of its box top.,NEW
-App,Detect3DApp.cs,Detect3DApp,LabelCheckMinDistance,float,0.3f,const,STATIC,Labels closer than this (m) are never depth-checked (the ray would start inside the object).,NEW
-App,Detect3DApp.cs,Detect3DApp,LabelCheckInterval,float,0.25f,const,STATIC,Seconds between depth checks of one label.,NEW
-Detection,Detection/ObjectronDetector.cs,ObjectronDetector,HzSmoothing,float,0.15f,const,STATIC,Smoothing of the shown inference rate (EMA weight per result).,
-Detection,Detection/ObjectronDetector.cs,ObjectronDetector,m_resultTimeoutSec,float,1.5f,inspector,STATIC,,
-Detection,Detection/ObjectronDetector.cs,ObjectronDetector,IsBusy,bool,> m_inFlight != null,default,STATIC,,
-Detection,Detection/ObjectronDetector.cs,ObjectronDetector,MaxObjects,int,> m_maxObjects,default,STATIC,,
-Detection,Detection/ObjectronDetector.cs,LayoutVoter,MinVerticality,float,0.8f,const,STATIC,Votes count only from frames where the up axis is at least this vertical.,
-Detection,Detection/YoloDecode.cs,YoloDecode,MinBoxViewport,float,0.02f,const,STATIC,Boxes thinner than this share of the image (either side) are dropped.,
-Detection,Detection/YoloDecode.cs,YoloDecode,DefaultScoreThreshold,float,0.25f,const,STATIC,,
-Detection,Detection/YoloDecode.cs,YoloDecode,DefaultIouThreshold,float,0.55f,const,STATIC,,
-Detection,Detection/YoloDecode.cs,YoloDecode,MaxDetections,int,12,const,STATIC,,
-Detection,Detection/YoloDecode.cs,YoloDecode,SeatAsChairMinScore,float,float.PositiveInfinity,switch,DYNAMIC,Off by default: chairs only. Setting this (e.g. 0.40) also takes boxes whose top class is toilet/sofa/bench as Chair (COCO has no armchair class). Tested 2026-1,
-Detection,Detection/YoloDetector.cs,YoloDetector,HzSmoothing,float,0.1f,const,STATIC,Smoothing of the shown inference rate (EMA weight per result).,
-Detection,Detection/YoloDetector.cs,YoloDetector,InferenceHz,float,> m_hzEma,default,STATIC,,
-Detection,Detection/YoloSegDecode.cs,YoloSegDecode,Grid,int,32,const,STATIC,Mask grid laid over each box (cells per side).,NEW
-Detection,Detection/YoloSegDecode.cs,YoloSegDecode,Threshold,float,0.5f,const,STATIC,Mask probability counted as object.,NEW
-Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,SlabLow,float,0.80f,const,STATIC,fraction of box height,
-Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,SlabHigh,float,1.10f,const,STATIC,,
-Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,SampleLow,float,0.83f,const,STATIC,,
-Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,SampleHigh,float,0.97f,const,STATIC,,
-Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,FootprintMargin,float,0.06f,const,STATIC,m,
-Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,MinHits,int,24,const,STATIC,,
-Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,DecideRatio,float,1.35f,const,STATIC,,
-Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,SwitchRatio,float,1.8f,const,STATIC,,
-Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,Decay,float,0.995f,const,STATIC,"per probe frame, so old evidence fades slowly",
-Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,SampleFootprint,float,0.8f,const,STATIC,Probe targets cover this share of the footprint; rays shorter than this are skipped; rays reach this far beyond the box (m).,
-Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,MinRayDistance,float,0.2f,const,STATIC,Probe targets cover this share of the footprint; rays shorter than this are skipped; rays reach this far beyond the box (m).,
-Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,RayBeyond,float,0.3f,const,STATIC,Probe targets cover this share of the footprint; rays shorter than this are skipped; rays reach this far beyond the box (m).,
-Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,MinHalfSize,float,0.05f,const,STATIC,"Hit position normalised by max(half size, this) and clamped to ±this.",
-Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,MaxNormalised,float,1.2f,const,STATIC,"Hit position normalised by max(half size, this) and clamped to ±this.",
-Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,Hits,int,> Mathf.RoundToInt(m_hits),default,STATIC,,
-Geometry,Geometry/BoxSolver.cs,BoxSolver,ParamCount,int,7,const,STATIC,"bx, bz, yaw, width, height, depth, y0",
-Geometry,Geometry/BoxSolver.cs,BoxSolver,HuberFraction,float,0.04f,const,STATIC,,
-Geometry,Geometry/BoxSolver.cs,BoxSolver,InlierFraction,float,0.06f,const,STATIC,,
-Geometry,Geometry/BoxSolver.cs,BoxSolver,MinHuberPx,float,8f,const,STATIC,,
-Geometry,Geometry/BoxSolver.cs,BoxSolver,BehindPenaltyPx,float,300f,const,STATIC,,
-Geometry,Geometry/BoxSolver.cs,BoxSolver,MinDim,float,0.02f,const,STATIC,,
-Geometry,Geometry/BoxSolver.cs,BoxSolver,SupportPriorPx,float,6f,const,STATIC,,
-Geometry,Geometry/BoxSolver.cs,BoxSolver,MinKeypoints,int,6,const,STATIC,Minimum keypoints; support σ floor (m); inlier px floor as a multiple of the Huber floor; LM retries per step.,
-Geometry,Geometry/BoxSolver.cs,BoxSolver,LmAttempts,int,6,const,STATIC,Minimum keypoints; support σ floor (m); inlier px floor as a multiple of the Huber floor; LM retries per step.,
-Geometry,Geometry/BoxSolver.cs,BoxSolver,MinSupportSigma,float,0.01f,const,STATIC,,
-Geometry,Geometry/BoxSolver.cs,BoxSolver,InlierMinHuberShare,float,1.5f,const,STATIC,,
-Geometry,Geometry/BoxSolver.cs,BoxSolver,MaxSize,float,4f,const,STATIC,Reject boxes larger than this in any dimension (m).,
-Geometry,Geometry/BoxSolver.cs,BoxSolver,SupportSigmas,float,3f,const,STATIC,Bottom height may move ± (sigmas · support σ + slack) from the measured support (m).,
-Geometry,Geometry/BoxSolver.cs,BoxSolver,SupportSlack,float,0.01f,const,STATIC,Bottom height may move ± (sigmas · support σ + slack) from the measured support (m).,
-Geometry,Geometry/BoxSolver.cs,BoxSolver,MinEdge,float,0.02f,const,STATIC,Shortest usable bottom edge for yaw (m); top-keypoint ray parameter range; floor-ray parameter range (m).,
-Geometry,Geometry/BoxSolver.cs,BoxSolver,MinTopParam,float,0.01f,const,STATIC,Shortest usable bottom edge for yaw (m); top-keypoint ray parameter range; floor-ray parameter range (m).,
-Geometry,Geometry/BoxSolver.cs,BoxSolver,MaxTopParam,float,3f,const,STATIC,Shortest usable bottom edge for yaw (m); top-keypoint ray parameter range; floor-ray parameter range (m).,
-Geometry,Geometry/BoxSolver.cs,BoxSolver,MinRayParam,float,0.05f,const,STATIC,Shortest usable bottom edge for yaw (m); top-keypoint ray parameter range; floor-ray parameter range (m).,
-Geometry,Geometry/BoxSolver.cs,BoxSolver,MaxRayParam,float,10f,const,STATIC,Shortest usable bottom edge for yaw (m); top-keypoint ray parameter range; floor-ray parameter range (m).,
-Geometry,Geometry/BoxSolver.cs,BoxSolver,MaxIterations,int,25,const,STATIC,,
-Geometry,Geometry/BoxSolver.cs,BoxSolver,n,int,ParamCount,const,STATIC,,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,SupportBand,float,0.04f,const,STATIC,"Hits within this height above the support (m) are support, not object.",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,HorizontalNormalY,float,0.85f,const,STATIC,Normal.y above which a surface counts as horizontal (support / lowest horizontal).,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,ClusterGapMin,float,0.12f,const,STATIC,"Range gap that splits clusters = max(min, rel · range).",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,ClusterGapRel,float,0.06f,const,STATIC,"Range gap that splits clusters = max(min, rel · range).",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,ClusterMinOfMinPoints,float,0.6f,const,STATIC,"Smallest substantial cluster = max(MinPoints · this, share · all points).",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,ClusterMinShare,float,0.2f,const,STATIC,"Smallest substantial cluster = max(MinPoints · this, share · all points).",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,HeightPctLow,float,0.03f,const,STATIC,Robust low/high height percentiles of object points.,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,HeightPctHigh,float,0.97f,const,STATIC,Robust low/high height percentiles of object points.,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,FloorSnapFloorObjects,float,0.45f,const,STATIC,"Snap the bottom to the floor when the lowest points are within this of it (floor objects / others), m.",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,FloorSnapOther,float,0.10f,const,STATIC,"Snap the bottom to the floor when the lowest points are within this of it (floor objects / others), m.",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,SilhouetteRangePctLow,float,0.05f,const,STATIC,Range percentiles used to project the 2D box top into the world.,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,SilhouetteRangePctHigh,float,0.95f,const,STATIC,Range percentiles used to project the 2D box top into the world.,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopGapSeating,float,0.04f,const,STATIC,"Raise the top toward the 2D-box silhouette when it is above by more than the gap: gain, gap (seating / others), max add (m).",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopGapOther,float,0.15f,const,STATIC,"Raise the top toward the 2D-box silhouette when it is above by more than the gap: gain, gap (seating / others), max add (m).",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopGainSeating,float,0.8f,const,STATIC,"Raise the top toward the 2D-box silhouette when it is above by more than the gap: gain, gap (seating / others), max add (m).",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopGainOther,float,0.5f,const,STATIC,"Raise the top toward the 2D-box silhouette when it is above by more than the gap: gain, gap (seating / others), max add (m).",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopMaxAdd,float,0.35f,const,STATIC,"Raise the top toward the 2D-box silhouette when it is above by more than the gap: gain, gap (seating / others), max add (m).",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,MinHeight,float,0.08f,const,STATIC,Height clamp (m).,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,MaxHeight,float,3f,const,STATIC,Height clamp (m).,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,FootprintAboveBottom,float,0.02f,const,STATIC,Footprint uses points at least this far above the bottom (m).,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,YawStepDeg,float,2f,const,STATIC,"Yaw search: step (deg) and number of steps (0..88°, box symmetry is 90°).",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,YawSteps,int,45,const,STATIC,,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,MinExtent,float,0.02f,const,STATIC,Minimum footprint extent (m) in the area search; extent percentiles.,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,ExtentPctLow,float,0.03f,const,STATIC,Minimum footprint extent (m) in the area search; extent percentiles.,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,ExtentPctHigh,float,0.97f,const,STATIC,Minimum footprint extent (m) in the area search; extent percentiles.,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,YawAreaTolerance,float,1.10f,const,STATIC,Yaw σ: angles within this area factor of the minimum; σ when the curve is flat; minimum σ (deg).,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,YawSigmaFlat,float,26f,const,STATIC,Yaw σ: angles within this area factor of the minimum; σ when the curve is flat; minimum σ (deg).,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,YawSigmaMin,float,3f,const,STATIC,Yaw σ: angles within this area factor of the minimum; σ when the curve is flat; minimum σ (deg).,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,BackrestSlabFrom,float,0.75f,const,STATIC,Backrest slab = points above this fraction of the height.,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,BackrestMinPoints,int,8,const,STATIC,,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,BackrestMinEigenRatio,float,4f,const,STATIC,"A clear line: eigenvalue ratio ≥ this (≥ 2:1 in std) and length (std, m) ≥ min.",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,BackrestMinLength,float,0.08f,const,STATIC,"A clear line: eigenvalue ratio ≥ this (≥ 2:1 in std) and length (std, m) ≥ min.",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,BackrestPointsPerSample,float,4f,const,STATIC,"Yaw σ (deg) = angular spread / √(n / points per sample), clamped.",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,BackrestSigmaMin,float,2f,const,STATIC,"Yaw σ (deg) = angular spread / √(n / points per sample), clamped.",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,BackrestSigmaMax,float,20f,const,STATIC,"Yaw σ (deg) = angular spread / √(n / points per sample), clamped.",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,CompletionSkipShare,float,0.85f,const,STATIC,No completion when the observed depth is at least this share of the expected depth.,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallCapIterations,int,40,const,STATIC,"Wall cap: iterations, tolerance behind the wall (m), step (m).",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallCapTolerance,float,0.01f,const,STATIC,,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallCapStep,float,0.02f,const,STATIC,,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,MinSide,float,0.05f,const,STATIC,Minimum box side (m).,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallProbeMarginMin,float,0.015f,const,STATIC,"Probe columns just outside the 2D box: margin = max(min, rel · box width); skip if within this of the image edge.",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallProbeMarginRel,float,0.05f,const,STATIC,"Probe columns just outside the 2D box: margin = max(min, rel · box width); skip if within this of the image edge.",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallProbeEdge,float,0.01f,const,STATIC,"Probe columns just outside the 2D box: margin = max(min, rel · box width); skip if within this of the image edge.",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallProbeRows,int,5,const,STATIC,"Probe rows: count, first row and step (fraction of the 2D box height).",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallProbeFirstRow,float,0.25f,const,STATIC,,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallProbeRowStep,float,0.15f,const,STATIC,,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallMaxNormalY,float,0.5f,const,STATIC,A wall hit is vertical (|normal.y| below this) and above the lowest object point by at least this (m).,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallMinAboveLowest,float,0.05f,const,STATIC,A wall hit is vertical (|normal.y| below this) and above the lowest object point by at least this (m).,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallMinRemainingShare,float,0.35f,const,STATIC,"Reject a ""wall"" that would leave less than this share of the cluster; accept with ≥ max(n, share) explained points.",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallMinExplainedShare,float,0.08f,const,STATIC,"Reject a ""wall"" that would leave less than this share of the cluster; accept with ≥ max(n, share) explained points.",
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallMinExplained,int,4,const,STATIC,,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopBandStart,float,-0.02f,const,STATIC,Top band rows span from this above the 2D box top over this share of its height; side inset of columns.,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopBandSpan,float,0.22f,const,STATIC,Top band rows span from this above the 2D box top over this share of its height; side inset of columns.,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopBandSideInset,float,0.05f,const,STATIC,Top band rows span from this above the 2D box top over this share of its height; side inset of columns.,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopBandFootprintMargin,float,0.05f,const,STATIC,Top-band hits must land within these margins of the object's footprint / range (m) and not far below the grid top.,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopBandRangeMargin,float,0.15f,const,STATIC,Top-band hits must land within these margins of the object's footprint / range (m) and not far below the grid top.,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopBandMaxBelow,float,0.3f,const,STATIC,Top-band hits must land within these margins of the object's footprint / range (m) and not far below the grid top.,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,InsideMargin,float,0.03f,const,STATIC,Inside test margin (m).,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,PointsPerIndependentSample,float,8f,const,STATIC,Depth noise is spatially correlated: about this many points per independent sample.,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,CompletionPosShare,float,0.35f,const,STATIC,Position σ adds this share of the completed depth and a floor (m).,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,PosSigmaFloor,float,0.015f,const,STATIC,Position σ adds this share of the completed depth and a floor (m).,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,MinSizeForSigma,float,0.1f,const,STATIC,Smallest size used in relative-size σ (m).,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,Grid,int,11,default,STATIC,rays per side → 121 rays per detection,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,Inset,float,0.08f,default,STATIC,fraction of the 2D box trimmed left/right (edges show background),
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,InsetY,float,0.03f,default,STATIC,top/bottom: keep the far edge of table tops (grazing view),
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,MaxRange,float,7f,default,STATIC,,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,MinPoints,int,10,default,STATIC,,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,NoiseA,float,0.008f,default,STATIC,,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,NoiseB,float,0.0045f,default,STATIC,,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,MaskErode,bool,false,switch,DYNAMIC,Drop the mask's outline cells first (depth on the outline mixes object and background).,NEW
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,MaskMinCells,int,12,const,STATIC,Masks with fewer object cells than this are ignored (box rays are used).,NEW
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,MaskDepthWindow,float,0f,switch,DYNAMIC,With a mask: keep only hits within this range span (m) holding the most hits; 0 = off.,NEW
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,MaskAimDepthWindow,float,0.7f,const,STATIC,"MaskDepthWindow used with ""Depth points: Mask aim"" (offline optimum 0.6–0.7 m, 2026-12-18).",NEW
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,GridSplit,bool,false,switch,DYNAMIC,Split the range cluster along the ray grid: neighbouring rays stay together only if their hits are close.,NEW
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,GridLinkMin,float,0.05f,switch,DYNAMIC,"Grid split: neighbours link if their 3-D distance &lt; max(min, rel · expected ray spacing at that range).",NEW
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,GridLinkRel,float,2.5f,switch,DYNAMIC,"Grid split: neighbours link if their 3-D distance &lt; max(min, rel · expected ray spacing at that range).",NEW
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,GridMinKeepShare,float,0.25f,const,STATIC,"Grid split: the kept component must hold at least this share of the cluster, else the cluster is kept whole.",NEW
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,ExcludeCentreShare,float,0.5f,const,STATIC,Exclusion: another chair counts as this box's target (not excluded) when its centre projects into this middle share of the box width.,NEW
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,ExcludeMargin,float,0.0f,const,STATIC,Exclusion: points within this margin (m) inside another chair's box are dropped.,NEW
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallInlier,float,0.035f,const,STATIC,,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallExplainShare,float,1.5f,const,STATIC,A probe hit is explained by the wall within this multiple of the wall inlier band.,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopBandRows,int,6,default,STATIC,,
-Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopBandCols,int,21,default,STATIC,,
-Geometry,Geometry/HybridFuser.cs,HybridFuser,CropPad,float,1.35f,const,STATIC,Crop around a YOLO box for Objectron: padding factor and minimum share of the image.,
-Geometry,Geometry/HybridFuser.cs,HybridFuser,CropMinFraction,float,0.35f,const,STATIC,Crop around a YOLO box for Objectron: padding factor and minimum share of the image.,
-Geometry,Geometry/HybridFuser.cs,HybridFuser,BelongsMinIou,float,0.25f,const,STATIC,Objectron keypoint bounds belong to a YOLO box at this 2D IoU.,
-Geometry,Geometry/HybridFuser.cs,HybridFuser,AgreementUnknown,float,0.5f,const,STATIC,Agreement (keypoints vs depth): value without keypoints; yaw / footprint-IoU shares; IoU counted as full.,
-Geometry,Geometry/HybridFuser.cs,HybridFuser,AgreementYawShare,float,0.5f,const,STATIC,Agreement (keypoints vs depth): value without keypoints; yaw / footprint-IoU shares; IoU counted as full.,
-Geometry,Geometry/HybridFuser.cs,HybridFuser,AgreementIouShare,float,0.5f,const,STATIC,Agreement (keypoints vs depth): value without keypoints; yaw / footprint-IoU shares; IoU counted as full.,
-Geometry,Geometry/HybridFuser.cs,HybridFuser,AgreementFullIou,float,0.5f,const,STATIC,Agreement (keypoints vs depth): value without keypoints; yaw / footprint-IoU shares; IoU counted as full.,
-Geometry,Geometry/HybridFuser.cs,HybridFuser,TallerByAtLeast,float,0.04f,const,STATIC,Keypoint height is used only if taller by at least this (m); then blended with this share of the weight.,
-Geometry,Geometry/HybridFuser.cs,HybridFuser,HeightBlendShare,float,0.5f,const,STATIC,Keypoint height is used only if taller by at least this (m); then blended with this share of the weight.,
-Geometry,Geometry/HybridFuser.cs,HybridFuser,SupportFreeGap,float,0.05f,const,STATIC,"Support check: bottom-to-floor gap that is free, then linear fall-off over this (m).",
-Geometry,Geometry/HybridFuser.cs,HybridFuser,SupportFalloff,float,0.25f,const,STATIC,"Support check: bottom-to-floor gap that is free, then linear fall-off over this (m).",
-Geometry,Geometry/HybridFuser.cs,HybridFuser,FreeSpaceRays,int,16,const,STATIC,"Free-space check: rays, height range (share of box height), core share of the footprint, min distance, ray reach beyond, margin behind the box (m).",
-Geometry,Geometry/HybridFuser.cs,HybridFuser,FreeSpaceHeightLow,float,0.3f,const,STATIC,,
-Geometry,Geometry/HybridFuser.cs,HybridFuser,FreeSpaceHeightSpan,float,0.45f,const,STATIC,,
-Geometry,Geometry/HybridFuser.cs,HybridFuser,FreeSpaceCoreShare,float,0.5f,const,STATIC,,
-Geometry,Geometry/HybridFuser.cs,HybridFuser,FreeSpaceMinDistance,float,0.3f,const,STATIC,,
-Geometry,Geometry/HybridFuser.cs,HybridFuser,FreeSpaceRayBeyond,float,3f,const,STATIC,,
-Geometry,Geometry/HybridFuser.cs,HybridFuser,FreeSpaceBehindMargin,float,0.10f,const,STATIC,,
-Geometry,Geometry/HybridFuser.cs,HybridFuser,FreeSpaceMinRays,int,4,const,STATIC,"Free-space score: needs this many rays; violation share allowed, fall-off; value when too few rays.",
-Geometry,Geometry/HybridFuser.cs,HybridFuser,FreeSpaceAllowed,float,0.35f,const,STATIC,,
-Geometry,Geometry/HybridFuser.cs,HybridFuser,FreeSpaceFalloff,float,0.45f,const,STATIC,,
-Geometry,Geometry/HybridFuser.cs,HybridFuser,FreeSpaceUnknown,float,0.7f,const,STATIC,,
-Geometry,Geometry/HybridFuser.cs,HybridFuser,VerifySupportWeight,float,0.35f,const,STATIC,"Verification V = weights · (support, free space, agreement).",
-Geometry,Geometry/HybridFuser.cs,HybridFuser,VerifyFreeSpaceWeight,float,0.40f,const,STATIC,"Verification V = weights · (support, free space, agreement).",
-Geometry,Geometry/HybridFuser.cs,HybridFuser,VerifyAgreementWeight,float,0.25f,const,STATIC,"Verification V = weights · (support, free space, agreement).",
-Geometry,Geometry/HybridFuser.cs,HybridFuser,ShapeAgreeDeg,float,35f,default,STATIC,,
-Geometry,Geometry/HybridFuser.cs,HybridFuser,CentreGate,float,0.20f,default,STATIC,"Keypoint centre must be this close to the depth box centre (m, plus 0.5 × footprint).",
-Geometry,Geometry/HybridFuser.cs,HybridFuser,YawWeight,float,1f,default,STATIC,How far the heading moves from the depth yaw to the keypoint yaw (× quality × agreement).,
-Geometry,Geometry/HybridFuser.cs,HybridFuser,n,int,20,const,STATIC,,
-Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,MaxSamples,int,90,const,STATIC,,
-Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,MinSamples,int,10,const,STATIC,,
-Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,ProbeEveryFrames,int,3,const,STATIC,"Floor probes: one ray every N frames, cycling through phases of yaw offset × pitch; ray range (m).",
-Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,ProbePhases,int,6,const,STATIC,"Floor probes: one ray every N frames, cycling through phases of yaw offset × pitch; ray range (m).",
-Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,ProbeYawStepDeg,float,35f,const,STATIC,,
-Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,ProbePitchNearDeg,float,50f,const,STATIC,,
-Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,ProbePitchSteepDeg,float,75f,const,STATIC,,
-Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,ProbeRange,float,6f,const,STATIC,,
-Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,FloorMinNormalY,float,0.9f,const,STATIC,A floor hit must face up this much and be at least this far below the head (m).,
-Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,FloorMinBelowHead,float,0.6f,const,STATIC,A floor hit must face up this much and be at least this far below the head (m).,
-Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,ClusterBelow,float,0.03f,const,STATIC,Floor cluster around the 10th percentile: from this below to this above (m).,
-Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,ClusterAbove,float,0.06f,const,STATIC,Floor cluster around the 10th percentile: from this below to this above (m).,
-Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,MeanAbsToSigma,float,1.25f,const,STATIC,"Floor σ = clamp(k · mean abs deviation + add, min, max) (m).",
-Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,SigmaAdd,float,0.005f,const,STATIC,"Floor σ = clamp(k · mean abs deviation + add, min, max) (m).",
-Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,SigmaMin,float,0.008f,const,STATIC,"Floor σ = clamp(k · mean abs deviation + add, min, max) (m).",
-Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,SigmaMax,float,0.05f,const,STATIC,"Floor σ = clamp(k · mean abs deviation + add, min, max) (m).",
-Geometry,Geometry/SupportPlaneEstimator.cs,SupportPlaneEstimator,LocalAgreesWithFloor,float,0.08f,const,STATIC,Local support agrees with the floor model within this (m); rays reach this far (m).,
-Geometry,Geometry/SupportPlaneEstimator.cs,SupportPlaneEstimator,LocalRayRange,float,8f,const,STATIC,Local support agrees with the floor model within this (m); rays reach this far (m).,
-Geometry,Geometry/SupportPlaneEstimator.cs,SupportPlaneEstimator,CentroidOffsetX,float,0.015f,const,STATIC,Extra rays around the bottom-face centroid: viewport offsets and the minimum hit normal Y.,
-Geometry,Geometry/SupportPlaneEstimator.cs,SupportPlaneEstimator,CentroidOffsetNearY,float,0.01f,const,STATIC,Extra rays around the bottom-face centroid: viewport offsets and the minimum hit normal Y.,
-Geometry,Geometry/SupportPlaneEstimator.cs,SupportPlaneEstimator,CentroidOffsetFarY,float,0.03f,const,STATIC,Extra rays around the bottom-face centroid: viewport offsets and the minimum hit normal Y.,
-Geometry,Geometry/SupportPlaneEstimator.cs,SupportPlaneEstimator,LocalMinNormalY,float,0.7f,const,STATIC,Extra rays around the bottom-face centroid: viewport offsets and the minimum hit normal Y.,
-Geometry,Geometry/SupportPlaneEstimator.cs,SupportPlaneEstimator,LocalMinHits,int,3,const,STATIC,Needs this many hits; the support cluster is within this above the second-lowest hit (m); σ range (m).,
-Geometry,Geometry/SupportPlaneEstimator.cs,SupportPlaneEstimator,LocalBand,float,0.04f,const,STATIC,,
-Geometry,Geometry/SupportPlaneEstimator.cs,SupportPlaneEstimator,LocalSigmaMin,float,0.012f,const,STATIC,,
-Geometry,Geometry/SupportPlaneEstimator.cs,SupportPlaneEstimator,LocalSigmaMax,float,0.06f,const,STATIC,,
-Recording,Recording/DepthCapture.cs,DepthCapture,ReadbackTimeout,float,2f,const,STATIC,,
-Recording,Recording/DepthCapture.cs,DepthCapture,DepthTextureId,int,"Shader.PropertyToID(""_EnvironmentDepthTexture"")",readonly,STATIC,,
-Recording,Recording/DepthCapture.cs,DepthCapture,DepthTexture2DId,int,"Shader.PropertyToID(""_EnvironmentDepthTexture2D"")",readonly,STATIC,,
-Recording,Recording/DepthCapture.cs,DepthCapture,ReprojectionId,int,"Shader.PropertyToID(""_EnvironmentDepthReprojectionMatrices"")",readonly,STATIC,,
-Recording,Recording/DepthCapture.cs,DepthCapture,ZBufferParamsId,int,"Shader.PropertyToID(""_EnvironmentDepthZBufferParams"")",readonly,STATIC,,
-Recording,Recording/DepthCapture.cs,DepthCapture,OutId,int,"Shader.PropertyToID(""_Out"")",readonly,STATIC,,
-Recording,Recording/DepthCapture.cs,DepthCapture,SizeId,int,"Shader.PropertyToID(""_Size"")",readonly,STATIC,,
-Recording,Recording/DepthCapture.cs,DepthCapture,IsPending,bool,> m_pending,default,STATIC,,
-Recording,Recording/Png16.cs,Png16,bpp,int,2,const,STATIC,,
-Recording,Recording/SessionRecorder.cs,RecordSettings,Rates,int[],"{ 2, 5, 10 }",readonly,STATIC,,
-Recording,Recording/SessionRecorder.cs,SessionRecorder,MaxPendingJobs,int,24,const,STATIC,,
-Recording,Recording/SessionRecorder.cs,SessionRecorder,WarnFreeGb,double,2.0,const,STATIC,,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ConfirmThreshold,float,0.55f,const,STATIC,,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,UseCalibration,bool,(default),switch,DYNAMIC,"Hybrid mode: show calibrated confidence = P(box is correct, 3D IoU ≥ 0.25) instead of the raw track score. Isotonic fit on 5 sessions / 2 rooms incl. false posi",
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ConfirmMinHits,int,4,const,STATIC,,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ConfirmPlacement,float,0.40f,const,STATIC,Placement rule: confirm when the placement confidence (expected IoU) reaches this with enough hits.,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ConfirmPlacementMinHits,int,6,const,STATIC,,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,EvidenceScale,float,1.2f,const,STATIC,Evidence E = 1 − exp(−Σ inlier weights / this).,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,QualityExponent,float,0.35f,const,STATIC,Quality Q = mean frame quality ^ this.,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ConsistencyPositionM,float,0.035f,const,STATIC,"Consistency K: Gaussian widths for σ/√n_eff of position (m), heading (deg), size (relative).",
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ConsistencyYawDeg,float,8f,const,STATIC,"Consistency K: Gaussian widths for σ/√n_eff of position (m), heading (deg), size (relative).",
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ConsistencySizeRel,float,0.07f,const,STATIC,"Consistency K: Gaussian widths for σ/√n_eff of position (m), heading (deg), size (relative).",
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,AgreementExponent,float,1.5f,const,STATIC,Agreement A = inlier fraction ^ this.,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ViewsFloor,float,0.85f,const,STATIC,"Views W = floor + gain · min(1, view spread / full spread).",
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ViewsGain,float,0.15f,const,STATIC,"Views W = floor + gain · min(1, view spread / full spread).",
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ViewsFullSpreadDeg,float,25f,const,STATIC,"Views W = floor + gain · min(1, view spread / full spread).",
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,PresencePerMiss,float,0.15f,const,STATIC,Presence P = 1 / (1 + this · misses).,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,MaxConfidence,float,0.99f,const,STATIC,Upper bound of the track confidence and of the calibrated value.,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,NearDistance,float,0.45f,const,STATIC,Closer than this (m) the object is partly out of view: distance quality = NearDistanceQuality.,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,NearDistanceQuality,float,0.6f,const,STATIC,Closer than this (m) the object is partly out of view: distance quality = NearDistanceQuality.,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ScoreQualityMin,float,0.3f,const,STATIC,Lowest detector-score quality.,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,SizeSigmaMin,float,0.01f,const,STATIC,"Size plausibility: Gaussian width outside the category range = max(min, rel · range edge).",
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,SizeSigmaRel,float,0.2f,const,STATIC,"Size plausibility: Gaussian width outside the category range = max(min, rel · range edge).",
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,DepthInsideFloor,float,0.35f,const,STATIC,fit term = clamp(floor + gain · inside fraction) · (floor + gain · cluster fraction).,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,DepthInsideGain,float,0.65f,const,STATIC,fit term = clamp(floor + gain · inside fraction) · (floor + gain · cluster fraction).,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,DepthClusterFloor,float,0.6f,const,STATIC,fit term = clamp(floor + gain · inside fraction) · (floor + gain · cluster fraction).,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,DepthClusterGain,float,0.4f,const,STATIC,fit term = clamp(floor + gain · inside fraction) · (floor + gain · cluster fraction).,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,DepthNoFloorSupport,float,0.75f,const,STATIC,Support term when the bottom did not come from the floor model.,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,DepthFullPoints,float,40f,const,STATIC,Coverage term: full at this many object points; completion penalty; minimum typical short side (m).,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,DepthCompletionPenalty,float,0.45f,const,STATIC,Coverage term: full at this many object points; completion penalty; minimum typical short side (m).,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,DepthMinTypicalShort,float,0.2f,const,STATIC,Coverage term: full at this many object points; completion penalty; minimum typical short side (m).,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,DepthFarDistance,float,3f,const,STATIC,"Distance term: 1 up to this (m), then exp(−(d − far) / falloff).",
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,DepthFarFalloff,float,1.5f,const,STATIC,"Distance term: 1 up to this (m), then exp(−(d − far) / falloff).",
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,DepthFullScore,float,0.6f,const,STATIC,"Score term = clamp(score / this, ScoreQualityMin, 1).",
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjRmsSigma,float,0.08f,const,STATIC,Reprojection term: Gaussian of normalised RMS (≈ Objectron noise) · (floor + gain · inliers).,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjInlierFloor,float,0.5f,const,STATIC,Reprojection term: Gaussian of normalised RMS (≈ Objectron noise) · (floor + gain · inliers).,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjInlierGain,float,0.5f,const,STATIC,Reprojection term: Gaussian of normalised RMS (≈ Objectron noise) · (floor + gain · inliers).,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjSupportSigmaFree,float,0.01f,const,STATIC,Support term: Gaussian width of the support-height σ after a free 1 cm; ray-hit floor and gain.,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjSupportSigma,float,0.035f,const,STATIC,Support term: Gaussian width of the support-height σ after a free 1 cm; ray-hit floor and gain.,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjSupportHitFloor,float,0.6f,const,STATIC,Support term: Gaussian width of the support-height σ after a free 1 cm; ray-hit floor and gain.,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjSupportHitGain,float,0.4f,const,STATIC,Support term: Gaussian width of the support-height σ after a free 1 cm; ray-hit floor and gain.,
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjGravityUnknown,float,0.85f,const,STATIC,"Gravity term from the model's verticality: unknown value, ramp start and width, minimum.",
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjVerticalityLow,float,0.55f,const,STATIC,"Gravity term from the model's verticality: unknown value, ramp start and width, minimum.",
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjVerticalityRange,float,0.35f,const,STATIC,"Gravity term from the model's verticality: unknown value, ramp start and width, minimum.",
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjGravityMin,float,0.2f,const,STATIC,"Gravity term from the model's verticality: unknown value, ramp start and width, minimum.",
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjFarDistance,float,2.8f,const,STATIC,"Distance term: 1 up to this (m), then exp(−(d − far) / falloff).",
-Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjFarFalloff,float,2f,const,STATIC,"Distance term: 1 up to this (m), then exp(−(d − far) / falloff).",
-Tracking,Tracking/ObjectTracker.cs,ObjectTracker,MaxTracks,int,16,const,STATIC,,
-Tracking,Tracking/ObjectTracker.cs,ObjectTracker,NewTrackMinQuality,float,0.05f,const,STATIC,An unmatched observation starts a new track only above this quality.,
-Tracking,Tracking/ObjectTracker.cs,ObjectTracker,MergeGateShare,float,0.5f,const,STATIC,Two tracks merge when their centres are closer than this share of the smaller association gate.,
-Tracking,Tracking/ObjectTracker.cs,ObjectTracker,TentativeTimeoutSec,float,4f,const,STATIC,,
-Tracking,Tracking/ObjectTracker.cs,ObjectTracker,LowConfidenceRemoveSec,float,4f,const,STATIC,,
-Tracking,Tracking/ObjectTracker.cs,ObjectTracker,RemoveConfidence,float,0.18f,const,STATIC,,
-Tracking,Tracking/ObjectTracker.cs,Pair,AssignByDistance,bool,true,switch,DYNAMIC,Association switches (2026-12-20 churn study; defaults are the measured best).,NEW
-Tracking,Tracking/ObjectTracker.cs,Pair,SkipSameFrameDuplicates,bool,true,switch,DYNAMIC,Association switches (2026-12-20 churn study; defaults are the measured best).,NEW
-Tracking,Tracking/ObjectTracker.cs,Pair,PartialNoBirth,bool,true,switch,DYNAMIC,Association switches (2026-12-20 churn study; defaults are the measured best).,NEW
-Tracking,Tracking/ObjectTracker.cs,Pair,DuplicateOverlap,float,0.30f,const,STATIC,share (of the smaller footprint) is that object seen twice.</summary>,NEW
-Tracking,Tracking/ObjectTracker.cs,Pair,OversizeShare,float,1.25f,const,STATIC,Observation wider or deeper than this × the category's largest long side covers two objects.,NEW
-Tracking,Tracking/ObjectTracker.cs,Pair,FootprintMargin,float,0.10f,const,STATIC,Margin (m) around a footprint for association; small enough to keep chairs 45 cm apart separate.,NEW
-Tracking,Tracking/OverlapResolver.cs,OverlapResolver,Gap,float,0.01f,const,STATIC,Gap (m) left between pushed-apart boxes.,NEW
-Tracking,Tracking/OverlapResolver.cs,OverlapResolver,MaxShift,float,0.25f,const,STATIC,Largest display shift (m) per box; deeper overlaps are left to the tracker's merge rule.,NEW
-Tracking,Tracking/OverlapResolver.cs,OverlapResolver,NeighbourRange,float,2.0f,const,STATIC,"Neighbours farther apart than this (m, centre to centre) are not considered.",NEW
-Tracking,Tracking/OverlapResolver.cs,OverlapResolver,Passes,int,3,const,STATIC,,NEW
-Tracking,Tracking/OverlapResolver.cs,OverlapResolver,Enabled,bool,true,switch,DYNAMIC,,NEW
-Tracking,Tracking/PlacementConfidence.cs,ChairPointMap,Voxel,float,0.02f,const,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,ChairPointMap,Cell,float,0.25f,const,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,ChairPointMap,Capacity,int,80000,default,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,ChairPointMap,AboveFloor,float,0.04f,const,STATIC,Points kept: at least this far above the floor and within this range of the camera (m).,
-Tracking,Tracking/PlacementConfidence.cs,ChairPointMap,MaxRange,float,5f,const,STATIC,Points kept: at least this far above the floor and within this range of the camera (m).,
-Tracking,Tracking/PlacementConfidence.cs,ChairPointMap,Count,int,> m_points.Count,default,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,SmoothingSec,float,1.3f,const,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,NearMargin,float,0.35f,const,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,InsideMargin,float,0.03f,const,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,ShellMargin,float,0.25f,const,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,MinPoints,int,30,const,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,MaxSamples,int,1500,const,STATIC,At most this many candidate points are examined per box (stride sample): keeps one update well under 1 ms.,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,QueryExtraMargin,float,0.05f,const,STATIC,Extra query radius (m) beyond the near margin.,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,MinSampledPoints,int,10,const,STATIC,Minimum sampled near points; minimum points for each extent / centre / top statistic.,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,MinPointsPerStat,int,20,const,STATIC,Minimum sampled near points; minimum points for each extent / centre / top statistic.,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,PctLow,float,5f,const,STATIC,Robust extent percentiles (also the view-spread percentile) and the chair-top percentile.,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,PctHigh,float,95f,const,STATIC,Robust extent percentiles (also the view-spread percentile) and the chair-top percentile.,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,TopPct,float,98f,const,STATIC,Robust extent percentiles (also the view-spread percentile) and the chair-top percentile.,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,MinSize,float,0.05f,const,STATIC,Smallest box size used in ratios (m).,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,WeakestMinPull,float,0.03f,const,STATIC,"A signal is named as ""weakest"" only if it pulls the score down by more than this.",
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,PresenceMargin,float,0.08f,const,STATIC,Presence check (ego misses): a depth hit within this of the box (m) means the chair is still there.,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,FairFitPart,float,-0.1f,const,STATIC,"Label words: fit part thresholds (good ≥ 0, fair ≥ this) and view-spread thresholds for 1 / 2 sides (deg).",
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,OneSideDeg,float,25f,const,STATIC,"Label words: fit part thresholds (good ≥ 0, fair ≥ this) and view-spread thresholds for 1 / 2 sides (deg).",
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,TwoSidesDeg,float,90f,const,STATIC,"Label words: fit part thresholds (good ≥ 0, fair ≥ this) and view-spread thresholds for 1 / 2 sides (deg).",
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,Base,float,0.4484f,const,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,InsideX,float[],table[25] 0.1869..0.8287,readonly,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,InsideF,float[],table[25] -0.2895..0.0602,readonly,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,CoverageX,float[],table[25] 0.4682..0.9853,readonly,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,CoverageF,float[],table[25] -0.0545..0.0253,readonly,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,CentreOffsetX,float[],table[25] 0.0277..0.4088,readonly,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,CentreOffsetF,float[],table[25] -0.0571..0.0214,readonly,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,TopGapX,float[],table[25] 0.0022..0.2513,readonly,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,TopGapF,float[],table[25] -0.0221..0.0399,readonly,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,ViewSpreadX,float[],table[25] 0..174.724,readonly,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,ViewSpreadF,float[],table[25] -0.0621..0.0507,readonly,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,DistanceX,float[],table[25] 1.2083..4.4081,readonly,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,DistanceF,float[],table[25] -0.015..0.0211,readonly,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,HitsX,float[],table[25] 0.6931..5.2983,readonly,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,HitsF,float[],table[25] -0.0966..0.0417,readonly,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,UncertaintyX,float[],table[25] 3.0672..10.7393,readonly,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,UncertaintyF,float[],table[25] -0.0488..0.0417,readonly,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,MinIntervalSec,float,0.25f,const,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,MaxTracksPerCall,int,3,const,STATIC,,
-Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,PresenceRayHeights,float[],"{ 0.5f, 0.3f, 0.7f }",readonly,STATIC,Heights (fraction of box height) of the rays used to check that a chair is still physically there.,
-Tracking,Tracking/TrackedObject.cs,TrackedObject,MaxObservations,int,40,const,STATIC,,
-Tracking,Tracking/TrackedObject.cs,TrackedObject,TimeDecaySec,float,30f,const,STATIC,,
-Tracking,Tracking/TrackedObject.cs,TrackedObject,YawInlierDeg,float,35f,const,STATIC,,
-Tracking,Tracking/TrackedObject.cs,TrackedObject,EgoFusion,bool,(default),switch,DYNAMIC,L1 (Weiszfeld) heading median instead of the quality-weighted mean with time decay.</summary>,
-Tracking,Tracking/TrackedObject.cs,TrackedObject,SigmaAlong,float,0.10f,switch,DYNAMIC,"Single-frame error along the camera→object ray and across it (m), measured against ground truth.",
-Tracking,Tracking/TrackedObject.cs,TrackedObject,SigmaLateral,float,0.05f,switch,DYNAMIC,"Single-frame error along the camera→object ray and across it (m), measured against ground truth.",
-Tracking,Tracking/TrackedObject.cs,TrackedObject,GateFootprintShare,float,0.6f,const,STATIC,"Association gate radius = max(share · footprint, min) + sigmas · position σ + margin (m).",
-Tracking,Tracking/TrackedObject.cs,TrackedObject,GateMinRadius,float,0.07f,const,STATIC,"Association gate radius = max(share · footprint, min) + sigmas · position σ + margin (m).",
-Tracking,Tracking/TrackedObject.cs,TrackedObject,GateSigmas,float,2f,const,STATIC,"Association gate radius = max(share · footprint, min) + sigmas · position σ + margin (m).",
-Tracking,Tracking/TrackedObject.cs,TrackedObject,GateMargin,float,0.05f,const,STATIC,"Association gate radius = max(share · footprint, min) + sigmas · position σ + margin (m).",
-Tracking,Tracking/TrackedObject.cs,TrackedObject,RelocateMinObservations,int,4,const,STATIC,"Moved object: after this many observations, this many consecutive views farther than max(min, sigmas · σ) drop the old history.",
-Tracking,Tracking/TrackedObject.cs,TrackedObject,RelocateOutliers,int,6,const,STATIC,"Moved object: after this many observations, this many consecutive views farther than max(min, sigmas · σ) drop the old history.",
-Tracking,Tracking/TrackedObject.cs,TrackedObject,RelocateMinDistance,float,0.12f,const,STATIC,,
-Tracking,Tracking/TrackedObject.cs,TrackedObject,RelocateSigmas,float,3f,const,STATIC,,
-Tracking,Tracking/TrackedObject.cs,TrackedObject,MissDecayOnHit,float,0.7f,const,STATIC,"On every hit, misses = max(0, misses · decay − relief).",
-Tracking,Tracking/TrackedObject.cs,TrackedObject,MissReliefOnHit,float,0.5f,const,STATIC,"On every hit, misses = max(0, misses · decay − relief).",
-Tracking,Tracking/TrackedObject.cs,TrackedObject,VoteMinQuality,float,0.05f,const,STATIC,Category vote weight floors and switch hysteresis (15 %: chair/bench must not flicker).,
-Tracking,Tracking/TrackedObject.cs,TrackedObject,VoteMinScore,float,0.1f,const,STATIC,Category vote weight floors and switch hysteresis (15 %: chair/bench must not flicker).,
-Tracking,Tracking/TrackedObject.cs,TrackedObject,LabelHysteresis,float,1.15f,const,STATIC,Category vote weight floors and switch hysteresis (15 %: chair/bench must not flicker).,
-Tracking,Tracking/TrackedObject.cs,TrackedObject,InlierGateMin,float,0.10f,const,STATIC,"Position inliers: within max(min, MADs · 1.48 · median distance) of the mean (m).",
-Tracking,Tracking/TrackedObject.cs,TrackedObject,InlierGateMads,float,2.5f,const,STATIC,"Position inliers: within max(min, MADs · 1.48 · median distance) of the mean (m).",
-Tracking,Tracking/TrackedObject.cs,TrackedObject,MadToSigma,float,1.48f,const,STATIC,"Position inliers: within max(min, MADs · 1.48 · median distance) of the mean (m).",
-Tracking,Tracking/TrackedObject.cs,TrackedObject,NoAgreementConfidence,float,0.05f,const,STATIC,Confidence when no observation agrees.,
-Tracking,Tracking/TrackedObject.cs,TrackedObject,FrontMinAgreement,float,0.6f,const,STATIC,Front known when this share of the front votes agree and they carry this many × a typical frame's quality.,
-Tracking,Tracking/TrackedObject.cs,TrackedObject,FrontMinEvidence,float,1.5f,const,STATIC,Front known when this share of the front votes agree and they carry this many × a typical frame's quality.,
-Tracking,Tracking/TrackedObject.cs,TrackedObject,UncertaintyFloor,float,0.008f,const,STATIC,Floor of the shown position uncertainty (m).,
-Tracking,Tracking/TrackedObject.cs,TrackedObject,MinSizeForSigma,float,0.05f,const,STATIC,Smallest size used in the relative-size σ (m).,
-Tracking,Tracking/TrackedObject.cs,TrackedObject,HuberIterations,int,5,const,STATIC,Iterations of the Huber IRLS position fusion and of the Weiszfeld heading median (ego mode).,
-Tracking,Tracking/TrackedObject.cs,TrackedObject,WeiszfeldIterations,int,15,const,STATIC,Iterations of the Huber IRLS position fusion and of the Weiszfeld heading median (ego mode).,
-Tracking,Tracking/TrackedObject.cs,TrackedObject,YawResultantExact,float,0.999f,const,STATIC,Mean resultant length treated as perfectly agreeing headings (σ = 0).,
-Tracking,Tracking/TrackedObject.cs,TrackedObject,HuberK,float,2f,switch,DYNAMIC,Mahalanobis distance beyond which an observation is down-weighted (Huber) / ignored for size and yaw.,
-Tracking,Tracking/TrackedObject.cs,TrackedObject,OutlierGate,float,3f,switch,DYNAMIC,Mahalanobis distance beyond which an observation is down-weighted (Huber) / ignored for size and yaw.,
-Tracking,Tracking/TrackedObject.cs,TrackedObject,ViewBins,int,12,const,STATIC,30° azimuth bins for the view-diverse memory,
-Tracking,Tracking/TrackedObject.cs,TrackedObject,PartialAsSighting,bool,true,switch,DYNAMIC,from its top part alone would drag the estimate up and back (2026-12-20 table-room study). Switch for comparison.</summary>,NEW
-Visuals,Visuals/BoxVisual.cs,BoxVisual,EdgeHalfThickness,float,0.0025f,const,STATIC,,
-Visuals,Visuals/BoxVisual.cs,BoxVisual,SolidLook,bool,true,switch,DYNAMIC,"Menu ""Box look"": Solid = each box writes its shell to depth first (nearer boxes hide farther ones).",NEW
-Visuals,Visuals/BoxVisual.cs,BoxVisual,LabelFadeRate,float,4f,const,STATIC,Label fade speed (1/s) when the box goes behind / comes out from a real surface.,NEW
-Visuals,Visuals/BoxVisual.cs,BoxVisual,BracketHalfThickness,float,0.0055f,const,STATIC,,
-Visuals,Visuals/DebugOverlay.cs,DebugOverlay,Width,float,0.004f,const,STATIC,,
-Visuals,Visuals/HudPanel.cs,HudPanel,Distance,float,0.85f,const,STATIC,,
-Visuals,Visuals/HudPanel.cs,HudPanel,DropBelowEyes,float,0.28f,const,STATIC,,
-Visuals,Visuals/HudPanel.cs,HudPanel,RecenterAngle,float,28f,const,STATIC,,
-Visuals,Visuals/MeshUtil.cs,MeshUtil,fontSize,int,64,const,STATIC,,
-Visuals,Visuals/MeshUtil.cs,MeshUtil,ColorId,int,"Shader.PropertyToID(""_Color"")",readonly,STATIC,,
-Visuals,Visuals/SessionMenu.cs,SessionMenu,Distance,float,0.9f,const,STATIC,,
-Visuals,Visuals/SessionMenu.cs,SessionMenu,RecenterAngle,float,35f,const,STATIC,,
-Visuals,Visuals/SessionMenu.cs,SessionMenu,StickThreshold,float,0.6f,const,STATIC,,
-Visuals,Visuals/SessionMenu.cs,SessionMenu,RepeatDelay,float,0.35f,const,STATIC,,
-Visuals,Visuals/SessionMenu.cs,SessionMenu,RepeatRate,float,0.12f,const,STATIC,,
-Visuals,Visuals/SessionMenu.cs,SessionMenu,RowCount,int,12,const,STATIC,,CHANGED (was 7)
-Tracking,Tracking/ObjectTracker.cs,ObjectTracker,FootprintMargin,float,0.10f,const,STATIC,Margin (m) around a footprint for association; small enough to keep chairs 45 cm apart separate.,REMOVED
+subsystem,file,class,name,type,value,kind,status,doc
+Annotation,Annotation/Data/AnnotationModels.cs,Schema,Version,int,1,const,STATIC,
+Annotation,Annotation/Data/GroundTruth.cs,GroundTruth,DefinitionVersion,int,1,const,STATIC,
+Annotation,Annotation/Logic/BoxEdit.cs,BoxEdit,MinSize,float,0.01f,const,STATIC,
+Annotation,Annotation/Logic/KeypointProjection.cs,KeypointProjection,Count,int,9,const,STATIC,
+Annotation,Annotation/Logic/PivotCalibration.cs,PivotCalibration,MinPoses,int,30,const,STATIC,
+Annotation,Annotation/Logic/PivotCalibration.cs,PivotCalibration,MinSpreadDeg,float,30f,const,STATIC,
+Annotation,Annotation/Logic/PivotCalibration.cs,PivotCalibration,TargetRmsMm,float,3f,const,STATIC,
+Annotation,Annotation/Logic/RoomFrame.cs,RoomFrame,MinArmDistance,float,0.15f,const,STATIC,Minimum horizontal distance between the cross centre and the arm point.
+Annotation,Annotation/Logic/RoomFrame.cs,RoomFrame,twoPi,float,2f * Mathf.PI,const,STATIC,
+Annotation,Annotation/Logic/TouchBox.cs,TouchBox,MinFrontSpan,float,0.05f,const,STATIC,
+Annotation,Annotation/Logic/TouchBox.cs,TouchBox,MinSize,float,0.01f,const,STATIC,
+Annotation,Annotation/Rig/AnnKeyboard.cs,AnnKeyboard,SystemTimeout,float,2f,const,STATIC,
+Annotation,Annotation/Rig/AnnRig.cs,AnnRig,DefaultTipOffset,Vector3,"new Vector3(0f, -0.025f, 0.05f)",readonly,STATIC,"anchor, roughly the front-bottom of the Touch Plus shell. Calibrate for real measurements.</summary>"
+Annotation,Annotation/Rig/RoomService.cs,RoomService,LocalizeTimeoutSec,double,15.0,const,STATIC,
+Annotation,Annotation/Session/LiveChecks.cs,LiveChecks,Margin,float,0.10f,const,STATIC,
+Annotation,Annotation/Session/LiveChecks.cs,LiveChecks,OutsideTolerance,float,0.01f,const,STATIC,
+Annotation,Annotation/Session/LiveChecks.cs,LiveChecks,RaysPerFrame,int,40,const,STATIC,
+Annotation,Annotation/Session/LiveChecks.cs,LiveChecks,MaxPoints,int,900,const,STATIC,
+Annotation,Annotation/Session/LiveChecks.cs,LiveChecks,Lifetime,float,2.5f,const,STATIC,
+Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,PixelsPerMetre,float,1000f,const,STATIC,
+Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,TitleSize,int,40,const,STATIC,
+Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,TextSize,int,28,const,STATIC,
+Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,ButtonSize,int,30,const,STATIC,
+Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,ButtonHeight,int,68,const,STATIC,
+Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,Background,Color,"new Color(0.04f, 0.05f, 0.07f, 0.94f)",readonly,STATIC,
+Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,TextColor,Color,"new Color(0.96f, 0.97f, 0.98f, 1f)",readonly,STATIC,
+Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,DimText,Color,"new Color(0.66f, 0.71f, 0.77f, 1f)",readonly,STATIC,
+Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,Accent,Color,"new Color(0.31f, 0.89f, 1f, 1f)",readonly,STATIC,
+Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,Warning,Color,"new Color(1f, 0.78f, 0.35f, 1f)",readonly,STATIC,
+Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,ButtonColor,Color,"new Color(0.16f, 0.21f, 0.29f, 1f)",readonly,STATIC,
+Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,PrimaryButton,Color,"new Color(0.05f, 0.36f, 0.62f, 1f)",readonly,STATIC,
+Annotation,Annotation/UI/AnnPanel.cs,AnnPanel,DangerButton,Color,"new Color(0.5f, 0.14f, 0.12f, 1f)",readonly,STATIC,
+Annotation,Annotation/UI/AnnRays.cs,AnnRay,RayHalfThickness,float,0.0012f,const,STATIC,
+Annotation,Annotation/UI/AnnRays.cs,AnnRay,CursorSize,float,0.014f,const,STATIC,
+Annotation,Annotation/UI/AnnotateScreens.cs,AnnotateSetupScreen,PageSize,int,4,const,STATIC,
+Annotation,Annotation/UI/AnnotateScreens.cs,AnnotateTaskScreen,StickThreshold,float,0.6f,const,STATIC,
+Annotation,Annotation/UI/AnnotateScreens.cs,AnnotateTaskScreen,RepeatDelay,float,0.35f,const,STATIC,
+Annotation,Annotation/UI/AnnotateScreens.cs,AnnotateTaskScreen,RepeatRate,float,0.1f,const,STATIC,
+Annotation,Annotation/UI/CalibrateScreen.cs,CalibrateScreen,MaxSeconds,float,8f,const,STATIC,
+Annotation,Annotation/UI/CalibrateScreen.cs,CalibrateScreen,MaxPoses,int,400,const,STATIC,
+Annotation,Annotation/UI/CatalogScreens.cs,CatalogScreen,PageSize,int,5,const,STATIC,
+Annotation,Annotation/UI/RoomScreens.cs,RoomScreen,PageSize,int,3,const,STATIC,
+Annotation,Annotation/UI/VerifyScreen.cs,VerifyScreen,PageSize,int,4,const,STATIC,
+Annotation,Annotation/Visuals/AnnDraw.cs,AnnDraw,n,int,20,const,STATIC,
+Core,Core/AppSettings.cs,AppSettings,MinConfidenceLow,float,0.30f,const,STATIC,
+Core,Core/AppSettings.cs,AppSettings,MinConfidenceHigh,float,0.95f,const,STATIC,
+Core,Core/AppSettings.cs,AppSettings,MinConfidenceStep,float,0.05f,const,STATIC,
+Core,Core/AppSettings.cs,AppSettings,DefaultMinConfidence,float,0.55f,const,STATIC,
+Core,Core/AppSettings.cs,AppSettings,BirthScores,float[],"{ 0f, 0.35f, 0.5f }",readonly,STATIC,"Choices for ""New boxes from"" (detector score needed to start a new box)."
+Core,Core/AppSettings.cs,AppSettings,CleanTracker,bool,true,user setting,DYNAMIC,"never start tracks, partial fits only count as sightings. Off = the previous tracker.</summary>"
+Core,Core/AppSettings.cs,AppSettings,Occlusion,OcclusionMode,OcclusionMode.Soft,user setting,DYNAMIC,
+Core,Core/AppSettings.cs,AppSettings,Look,BoxLook,BoxLook.Solid,user setting,DYNAMIC,
+Core,Core/AppSettings.cs,AppSettings,NoOverlap,bool,true,user setting,DYNAMIC,Confirmed boxes of floor-standing objects are pushed apart (or merged) so they never intersect.
+Core,Core/AppSettings.cs,AppSettings,Fill,BackFill,BackFill.Auto,user setting,DYNAMIC,Depth fitter back fill (menu: Back fill).
+Core,Core/AppSettings.cs,AppSettings,BirthScore,float,0.35f,user setting,DYNAMIC,0.35 stopped a desk (chair score 0.29-0.35) becoming a confirmed chair in mastersroom 170445.</summary>
+Core,Core/AppSettings.cs,AppSettings,FullSize,bool,true,user setting,DYNAMIC,Single views under-measure chairs; tracks AP50 on 4 light walks 0.552 -> 0.784.</summary>
+Core,Core/AppSettings.cs,AppSettings,Points,DepthPoints,DepthPoints.MaskAim,user setting,DYNAMIC,"Depth-point mode (menu row ""Depth points""). Default from the 2026-12-18 offline comparison."
+Core,Core/AppSettings.cs,AppSettings,UseMasks,bool,> Points != DepthPoints.Box,user setting,DYNAMIC,
+Core,Core/AppSettings.cs,AppSettings,AppMode,AppMode,AppMode.Detect,user setting,DYNAMIC,
+Core,Core/AppSettings.cs,AppSettings,Detector,DetectorKind,DetectorKind.YoloDepth,user setting,DYNAMIC,
+Core,Core/AppSettings.cs,AppSettings,Backend,InferenceBackend,InferenceBackend.Gpu,user setting,DYNAMIC,
+Core,Core/AppSettings.cs,AppSettings,EgoTracking,bool,true,user setting,DYNAMIC,"down-weighting, every viewpoint kept, median heading (TrackedObject.EgoFusion).</summary>"
+Core,Core/AppSettings.cs,AppSettings,Mode,DisplayMode,DisplayMode.Box,user setting,DYNAMIC,
+Core,Core/AppSettings.cs,AppSettings,MinConfidence,float,DefaultMinConfidence,user setting,DYNAMIC,A box is drawn only while its track confidence is at least this value.
+Core,Core/AppSettings.cs,AppSettings,ShowScan,bool,> Mode == DisplayMode.ScanAndKeypoints,user setting,DYNAMIC,
+Core,Core/CameraModel.cs,CameraModel,MinDepth,float,0.02f,const,STATIC,Points closer than this in front of the camera (m) do not project.
+App,Detect3DApp.cs,Detect3DApp,m_useSpatialAnchors,bool,true,inspector,STATIC,
+App,Detect3DApp.cs,Detect3DApp,ShowHysteresis,float,0.03f,const,STATIC,
+App,Detect3DApp.cs,Detect3DApp,BackrestRaysPerTrack,int,12,const,STATIC,
+App,Detect3DApp.cs,Detect3DApp,BackrestTracksPerFrame,int,2,const,STATIC,
+App,Detect3DApp.cs,Detect3DApp,VerifiedQualityFloor,float,0.4f,const,STATIC,Hybrid: observation quality ×= floor + gain · verification.
+App,Detect3DApp.cs,Detect3DApp,VerifiedQualityGain,float,0.6f,const,STATIC,Hybrid: observation quality ×= floor + gain · verification.
+App,Detect3DApp.cs,Detect3DApp,LocalSupportSigma,float,0.03f,const,STATIC,Support σ (m) when the box sits on a local surface instead of the floor model.
+App,Detect3DApp.cs,Detect3DApp,FpsSmoothing,float,0.05f,const,STATIC,Diagnostics: FPS EMA weight per frame; per-frame decay of the shown placement-cost peak.
+App,Detect3DApp.cs,Detect3DApp,PlacementMsDecay,float,0.95f,const,STATIC,Diagnostics: FPS EMA weight per frame; per-frame decay of the shown placement-cost peak.
+App,Detect3DApp.cs,Detect3DApp,HybridTargetsMaxAge,float,0.4f,const,STATIC,Hybrid scheduling: YOLO targets older than this are stale (s); crops per target before moving on.
+App,Detect3DApp.cs,Detect3DApp,HybridDwellCrops,int,3,const,STATIC,
+App,Detect3DApp.cs,Detect3DApp,VisibleLow,float,0.12f,const,STATIC,A track counts as a miss only if its centre is inside this viewport range and within this distance range (m).
+App,Detect3DApp.cs,Detect3DApp,VisibleHigh,float,0.88f,const,STATIC,A track counts as a miss only if its centre is inside this viewport range and within this distance range (m).
+App,Detect3DApp.cs,Detect3DApp,VisibleMinDistance,float,0.5f,const,STATIC,A track counts as a miss only if its centre is inside this viewport range and within this distance range (m).
+App,Detect3DApp.cs,Detect3DApp,VisibleMaxDistance,float,3.5f,const,STATIC,A track counts as a miss only if its centre is inside this viewport range and within this distance range (m).
+App,Detect3DApp.cs,Detect3DApp,VisibilityRayRange,float,6f,const,STATIC,Visibility/presence rays reach this far (m); a hit this much in front of the box means occluded (m).
+App,Detect3DApp.cs,Detect3DApp,OccluderMargin,float,0.1f,const,STATIC,Visibility/presence rays reach this far (m); a hit this much in front of the box means occluded (m).
+App,Detect3DApp.cs,Detect3DApp,BackrestProbeMinDistance,float,0.4f,const,STATIC,Backrest probing: only chairs in this distance range (m) and roughly in front (cos of the angle).
+App,Detect3DApp.cs,Detect3DApp,BackrestProbeMaxDistance,float,4.5f,const,STATIC,Backrest probing: only chairs in this distance range (m) and roughly in front (cos of the angle).
+App,Detect3DApp.cs,Detect3DApp,BackrestProbeMinFacing,float,0.5f,const,STATIC,Backrest probing: only chairs in this distance range (m) and roughly in front (cos of the angle).
+App,Detect3DApp.cs,Detect3DApp,MaxHeadSpeedForCapture,float,120f,const,STATIC,deg/s: skip motion-blurred frames
+App,Detect3DApp.cs,Detect3DApp,OcclusionOffset,float,0.15f,const,STATIC,"_EnvironmentDepthBias, so the chair inside a box (which pokes out where the box runs small) does not hide the box's near edges. Offline optimum on recorded dept"
+App,Detect3DApp.cs,Detect3DApp,OcclusionDepthBias,float,0f,const,STATIC,"_EnvironmentDepthBias, so the chair inside a box (which pokes out where the box runs small) does not hide the box's near edges. Offline optimum on recorded dept"
+App,Detect3DApp.cs,Detect3DApp,LabelOccluderMargin,float,0.2f,const,STATIC,A label hides when a real surface is this much (m) in front of its box top.
+App,Detect3DApp.cs,Detect3DApp,LabelCheckMinDistance,float,0.3f,const,STATIC,Labels closer than this (m) are never depth-checked (the ray would start inside the object).
+App,Detect3DApp.cs,Detect3DApp,LabelCheckInterval,float,0.25f,const,STATIC,Seconds between depth checks of one label.
+Detection,Detection/ObjectronDetector.cs,ObjectronDetector,HzSmoothing,float,0.15f,const,STATIC,Smoothing of the shown inference rate (EMA weight per result).
+Detection,Detection/ObjectronDetector.cs,ObjectronDetector,m_resultTimeoutSec,float,1.5f,inspector,STATIC,
+Detection,Detection/ObjectronDetector.cs,ObjectronDetector,IsBusy,bool,> m_inFlight != null,default,STATIC,
+Detection,Detection/ObjectronDetector.cs,ObjectronDetector,MaxObjects,int,> m_maxObjects,default,STATIC,
+Detection,Detection/ObjectronDetector.cs,LayoutVoter,MinVerticality,float,0.8f,const,STATIC,Votes count only from frames where the up axis is at least this vertical.
+Detection,Detection/YoloDecode.cs,YoloDecode,MinBoxViewport,float,0.02f,const,STATIC,Boxes thinner than this share of the image (either side) are dropped.
+Detection,Detection/YoloDecode.cs,YoloDecode,DefaultScoreThreshold,float,0.25f,const,STATIC,
+Detection,Detection/YoloDecode.cs,YoloDecode,DefaultIouThreshold,float,0.55f,const,STATIC,
+Detection,Detection/YoloDecode.cs,YoloDecode,MaxDetections,int,12,const,STATIC,
+Detection,Detection/YoloDecode.cs,YoloDecode,SeatAsChairMinScore,float,float.PositiveInfinity,switch,DYNAMIC,Off by default: chairs only. Setting this (e.g. 0.40) also takes boxes whose top class is toilet/sofa/bench as Chair (COCO has no armchair class). Tested 2026-1
+Detection,Detection/YoloDetector.cs,YoloDetector,HzSmoothing,float,0.1f,const,STATIC,Smoothing of the shown inference rate (EMA weight per result).
+Detection,Detection/YoloDetector.cs,YoloDetector,InferenceHz,float,> m_hzEma,default,STATIC,
+Detection,Detection/YoloSegDecode.cs,YoloSegDecode,Grid,int,32,const,STATIC,Mask grid laid over each box (cells per side).
+Detection,Detection/YoloSegDecode.cs,YoloSegDecode,Threshold,float,0.5f,const,STATIC,Mask probability counted as object.
+Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,SlabLow,float,0.80f,const,STATIC,fraction of box height
+Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,SlabHigh,float,1.10f,const,STATIC,
+Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,SampleLow,float,0.83f,const,STATIC,
+Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,SampleHigh,float,0.97f,const,STATIC,
+Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,FootprintMargin,float,0.06f,const,STATIC,m
+Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,MinHits,int,24,const,STATIC,
+Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,DecideRatio,float,1.35f,const,STATIC,
+Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,SwitchRatio,float,1.8f,const,STATIC,
+Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,Decay,float,0.995f,const,STATIC,"per probe frame, so old evidence fades slowly"
+Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,SampleFootprint,float,0.8f,const,STATIC,Probe targets cover this share of the footprint; rays shorter than this are skipped; rays reach this far beyond the box (m).
+Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,MinRayDistance,float,0.2f,const,STATIC,Probe targets cover this share of the footprint; rays shorter than this are skipped; rays reach this far beyond the box (m).
+Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,RayBeyond,float,0.3f,const,STATIC,Probe targets cover this share of the footprint; rays shorter than this are skipped; rays reach this far beyond the box (m).
+Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,MinHalfSize,float,0.05f,const,STATIC,"Hit position normalised by max(half size, this) and clamped to ±this."
+Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,MaxNormalised,float,1.2f,const,STATIC,"Hit position normalised by max(half size, this) and clamped to ±this."
+Geometry,Geometry/BackrestEstimator.cs,BackrestEstimator,Hits,int,> Mathf.RoundToInt(m_hits),default,STATIC,
+Geometry,Geometry/BoxSolver.cs,BoxSolver,ParamCount,int,7,const,STATIC,"bx, bz, yaw, width, height, depth, y0"
+Geometry,Geometry/BoxSolver.cs,BoxSolver,HuberFraction,float,0.04f,const,STATIC,
+Geometry,Geometry/BoxSolver.cs,BoxSolver,InlierFraction,float,0.06f,const,STATIC,
+Geometry,Geometry/BoxSolver.cs,BoxSolver,MinHuberPx,float,8f,const,STATIC,
+Geometry,Geometry/BoxSolver.cs,BoxSolver,BehindPenaltyPx,float,300f,const,STATIC,
+Geometry,Geometry/BoxSolver.cs,BoxSolver,MinDim,float,0.02f,const,STATIC,
+Geometry,Geometry/BoxSolver.cs,BoxSolver,SupportPriorPx,float,6f,const,STATIC,
+Geometry,Geometry/BoxSolver.cs,BoxSolver,MinKeypoints,int,6,const,STATIC,Minimum keypoints; support σ floor (m); inlier px floor as a multiple of the Huber floor; LM retries per step.
+Geometry,Geometry/BoxSolver.cs,BoxSolver,LmAttempts,int,6,const,STATIC,Minimum keypoints; support σ floor (m); inlier px floor as a multiple of the Huber floor; LM retries per step.
+Geometry,Geometry/BoxSolver.cs,BoxSolver,MinSupportSigma,float,0.01f,const,STATIC,
+Geometry,Geometry/BoxSolver.cs,BoxSolver,InlierMinHuberShare,float,1.5f,const,STATIC,
+Geometry,Geometry/BoxSolver.cs,BoxSolver,MaxSize,float,4f,const,STATIC,Reject boxes larger than this in any dimension (m).
+Geometry,Geometry/BoxSolver.cs,BoxSolver,SupportSigmas,float,3f,const,STATIC,Bottom height may move ± (sigmas · support σ + slack) from the measured support (m).
+Geometry,Geometry/BoxSolver.cs,BoxSolver,SupportSlack,float,0.01f,const,STATIC,Bottom height may move ± (sigmas · support σ + slack) from the measured support (m).
+Geometry,Geometry/BoxSolver.cs,BoxSolver,MinEdge,float,0.02f,const,STATIC,Shortest usable bottom edge for yaw (m); top-keypoint ray parameter range; floor-ray parameter range (m).
+Geometry,Geometry/BoxSolver.cs,BoxSolver,MinTopParam,float,0.01f,const,STATIC,Shortest usable bottom edge for yaw (m); top-keypoint ray parameter range; floor-ray parameter range (m).
+Geometry,Geometry/BoxSolver.cs,BoxSolver,MaxTopParam,float,3f,const,STATIC,Shortest usable bottom edge for yaw (m); top-keypoint ray parameter range; floor-ray parameter range (m).
+Geometry,Geometry/BoxSolver.cs,BoxSolver,MinRayParam,float,0.05f,const,STATIC,Shortest usable bottom edge for yaw (m); top-keypoint ray parameter range; floor-ray parameter range (m).
+Geometry,Geometry/BoxSolver.cs,BoxSolver,MaxRayParam,float,10f,const,STATIC,Shortest usable bottom edge for yaw (m); top-keypoint ray parameter range; floor-ray parameter range (m).
+Geometry,Geometry/BoxSolver.cs,BoxSolver,MaxIterations,int,25,const,STATIC,
+Geometry,Geometry/BoxSolver.cs,BoxSolver,n,int,ParamCount,const,STATIC,
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,SupportBand,float,0.04f,const,STATIC,"Hits within this height above the support (m) are support, not object."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,HorizontalNormalY,float,0.85f,const,STATIC,Normal.y above which a surface counts as horizontal (support / lowest horizontal).
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,ClusterGapMin,float,0.12f,const,STATIC,"Range gap that splits clusters = max(min, rel · range)."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,ClusterGapRel,float,0.06f,const,STATIC,"Range gap that splits clusters = max(min, rel · range)."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,ClusterMinOfMinPoints,float,0.6f,const,STATIC,"Smallest substantial cluster = max(MinPoints · this, share · all points)."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,ClusterMinShare,float,0.2f,const,STATIC,"Smallest substantial cluster = max(MinPoints · this, share · all points)."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,HeightPctLow,float,0.03f,const,STATIC,Robust low/high height percentiles of object points.
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,HeightPctHigh,float,0.97f,const,STATIC,Robust low/high height percentiles of object points.
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,FloorSnapFloorObjects,float,0.45f,const,STATIC,"Snap the bottom to the floor when the lowest points are within this of it (floor objects / others), m."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,FloorSnapOther,float,0.10f,const,STATIC,"Snap the bottom to the floor when the lowest points are within this of it (floor objects / others), m."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,SilhouetteRangePctLow,float,0.05f,const,STATIC,Range percentiles used to project the 2D box top into the world.
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,SilhouetteRangePctHigh,float,0.95f,const,STATIC,Range percentiles used to project the 2D box top into the world.
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopGapSeating,float,0.04f,const,STATIC,"Raise the top toward the 2D-box silhouette when it is above by more than the gap: gain, gap (seating / others), max add (m)."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopGapOther,float,0.15f,const,STATIC,"Raise the top toward the 2D-box silhouette when it is above by more than the gap: gain, gap (seating / others), max add (m)."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopGainSeating,float,0.8f,const,STATIC,"Raise the top toward the 2D-box silhouette when it is above by more than the gap: gain, gap (seating / others), max add (m)."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopGainOther,float,0.5f,const,STATIC,"Raise the top toward the 2D-box silhouette when it is above by more than the gap: gain, gap (seating / others), max add (m)."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopMaxAdd,float,0.35f,const,STATIC,"Raise the top toward the 2D-box silhouette when it is above by more than the gap: gain, gap (seating / others), max add (m)."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,MinHeight,float,0.08f,const,STATIC,Height clamp (m).
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,MaxHeight,float,3f,const,STATIC,Height clamp (m).
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,FootprintAboveBottom,float,0.02f,const,STATIC,Footprint uses points at least this far above the bottom (m).
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,YawStepDeg,float,2f,const,STATIC,"Yaw search: step (deg) and number of steps (0..88°, box symmetry is 90°)."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,YawSteps,int,45,const,STATIC,
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,MinExtent,float,0.02f,const,STATIC,Minimum footprint extent (m) in the area search; extent percentiles.
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,ExtentPctLow,float,0.03f,const,STATIC,Minimum footprint extent (m) in the area search; extent percentiles.
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,ExtentPctHigh,float,0.97f,const,STATIC,Minimum footprint extent (m) in the area search; extent percentiles.
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,YawAreaTolerance,float,1.10f,const,STATIC,Yaw σ: angles within this area factor of the minimum; σ when the curve is flat; minimum σ (deg).
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,YawSigmaFlat,float,26f,const,STATIC,Yaw σ: angles within this area factor of the minimum; σ when the curve is flat; minimum σ (deg).
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,YawSigmaMin,float,3f,const,STATIC,Yaw σ: angles within this area factor of the minimum; σ when the curve is flat; minimum σ (deg).
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,BackrestSlabFrom,float,0.75f,const,STATIC,Backrest slab = points above this fraction of the height.
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,BackrestMinPoints,int,8,const,STATIC,
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,BackrestMinEigenRatio,float,4f,const,STATIC,"A clear line: eigenvalue ratio ≥ this (≥ 2:1 in std) and length (std, m) ≥ min."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,BackrestMinLength,float,0.08f,const,STATIC,"A clear line: eigenvalue ratio ≥ this (≥ 2:1 in std) and length (std, m) ≥ min."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,BackrestPointsPerSample,float,4f,const,STATIC,"Yaw σ (deg) = angular spread / √(n / points per sample), clamped."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,BackrestSigmaMin,float,2f,const,STATIC,"Yaw σ (deg) = angular spread / √(n / points per sample), clamped."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,BackrestSigmaMax,float,20f,const,STATIC,"Yaw σ (deg) = angular spread / √(n / points per sample), clamped."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,CompletionSkipShare,float,0.85f,const,STATIC,No completion when the observed depth is at least this share of the expected depth.
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallCapIterations,int,40,const,STATIC,"Wall cap: iterations, tolerance behind the wall (m), step (m)."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallCapTolerance,float,0.01f,const,STATIC,
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallCapStep,float,0.02f,const,STATIC,
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,MinSide,float,0.05f,const,STATIC,Minimum box side (m).
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallProbeMarginMin,float,0.015f,const,STATIC,"Probe columns just outside the 2D box: margin = max(min, rel · box width); skip if within this of the image edge."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallProbeMarginRel,float,0.05f,const,STATIC,"Probe columns just outside the 2D box: margin = max(min, rel · box width); skip if within this of the image edge."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallProbeEdge,float,0.01f,const,STATIC,"Probe columns just outside the 2D box: margin = max(min, rel · box width); skip if within this of the image edge."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallProbeRows,int,5,const,STATIC,"Probe rows: count, first row and step (fraction of the 2D box height)."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallProbeFirstRow,float,0.25f,const,STATIC,
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallProbeRowStep,float,0.15f,const,STATIC,
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallMaxNormalY,float,0.5f,const,STATIC,A wall hit is vertical (|normal.y| below this) and above the lowest object point by at least this (m).
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallMinAboveLowest,float,0.05f,const,STATIC,A wall hit is vertical (|normal.y| below this) and above the lowest object point by at least this (m).
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallMinRemainingShare,float,0.35f,const,STATIC,"Reject a ""wall"" that would leave less than this share of the cluster; accept with ≥ max(n, share) explained points."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallMinExplainedShare,float,0.08f,const,STATIC,"Reject a ""wall"" that would leave less than this share of the cluster; accept with ≥ max(n, share) explained points."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallMinExplained,int,4,const,STATIC,
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopBandStart,float,-0.02f,const,STATIC,Top band rows span from this above the 2D box top over this share of its height; side inset of columns.
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopBandSpan,float,0.22f,const,STATIC,Top band rows span from this above the 2D box top over this share of its height; side inset of columns.
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopBandSideInset,float,0.05f,const,STATIC,Top band rows span from this above the 2D box top over this share of its height; side inset of columns.
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopBandFootprintMargin,float,0.05f,const,STATIC,Top-band hits must land within these margins of the object's footprint / range (m) and not far below the grid top.
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopBandRangeMargin,float,0.15f,const,STATIC,Top-band hits must land within these margins of the object's footprint / range (m) and not far below the grid top.
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopBandMaxBelow,float,0.3f,const,STATIC,Top-band hits must land within these margins of the object's footprint / range (m) and not far below the grid top.
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,InsideMargin,float,0.03f,const,STATIC,Inside test margin (m).
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,PointsPerIndependentSample,float,8f,const,STATIC,Depth noise is spatially correlated: about this many points per independent sample.
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,CompletionPosShare,float,0.35f,const,STATIC,Position σ adds this share of the completed depth and a floor (m).
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,PosSigmaFloor,float,0.015f,const,STATIC,Position σ adds this share of the completed depth and a floor (m).
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,MinSizeForSigma,float,0.1f,const,STATIC,Smallest size used in relative-size σ (m).
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,Grid,int,11,default,STATIC,rays per side → 121 rays per detection
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,Inset,float,0.08f,default,STATIC,fraction of the 2D box trimmed left/right (edges show background)
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,InsetY,float,0.03f,default,STATIC,top/bottom: keep the far edge of table tops (grazing view)
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,MaxRange,float,7f,default,STATIC,
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,MinPoints,int,10,default,STATIC,
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,NoiseA,float,0.008f,default,STATIC,
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,NoiseB,float,0.0045f,default,STATIC,
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,MaskErode,bool,false,switch,DYNAMIC,Drop the mask's outline cells first (depth on the outline mixes object and background).
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,MaskMinCells,int,12,const,STATIC,Masks with fewer object cells than this are ignored (box rays are used).
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,MaskDepthWindow,float,0f,switch,DYNAMIC,With a mask: keep only hits within this range span (m) holding the most hits; 0 = off.
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,MaskAimDepthWindow,float,0.7f,const,STATIC,"MaskDepthWindow used with ""Depth points: Mask aim"" (offline optimum 0.6–0.7 m, 2026-12-18)."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,CompletionScale,float,1f,switch,DYNAMIC,"category's typical short side. 1 = as before (2026-11), 0 = off (box = only what depth saw; the tracker's multi-view fusion has to find the back). Menu: Back fi"
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,EdgePad,float,(default),switch,DYNAMIC,"robust percentiles drop the outermost ones, so the true edge lies beyond the outermost kept point.</summary>"
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopPad,float,(default),switch,DYNAMIC,"Added to the top (m), for the same reason (thin backrest rails, mesh backs)."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,GridSplit,bool,false,switch,DYNAMIC,Split the range cluster along the ray grid: neighbouring rays stay together only if their hits are close.
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,GridLinkMin,float,0.05f,switch,DYNAMIC,"Grid split: neighbours link if their 3-D distance &lt; max(min, rel · expected ray spacing at that range)."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,GridLinkRel,float,2.5f,switch,DYNAMIC,"Grid split: neighbours link if their 3-D distance &lt; max(min, rel · expected ray spacing at that range)."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,GridMinKeepShare,float,0.25f,const,STATIC,"Grid split: the kept component must hold at least this share of the cluster, else the cluster is kept whole."
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,ExcludeCentreShare,float,0.5f,const,STATIC,Exclusion: another chair counts as this box's target (not excluded) when its centre projects into this middle share of the box width.
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,ExcludeMargin,float,0.0f,const,STATIC,Exclusion: points within this margin (m) inside another chair's box are dropped.
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallInlier,float,0.035f,const,STATIC,
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,WallExplainShare,float,1.5f,const,STATIC,A probe hit is explained by the wall within this multiple of the wall inlier band.
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopBandRows,int,6,default,STATIC,
+Geometry,Geometry/DepthBoxFitter.cs,DepthBoxFitter,TopBandCols,int,21,default,STATIC,
+Geometry,Geometry/HybridFuser.cs,HybridFuser,CropPad,float,1.35f,const,STATIC,Crop around a YOLO box for Objectron: padding factor and minimum share of the image.
+Geometry,Geometry/HybridFuser.cs,HybridFuser,CropMinFraction,float,0.35f,const,STATIC,Crop around a YOLO box for Objectron: padding factor and minimum share of the image.
+Geometry,Geometry/HybridFuser.cs,HybridFuser,BelongsMinIou,float,0.25f,const,STATIC,Objectron keypoint bounds belong to a YOLO box at this 2D IoU.
+Geometry,Geometry/HybridFuser.cs,HybridFuser,AgreementUnknown,float,0.5f,const,STATIC,Agreement (keypoints vs depth): value without keypoints; yaw / footprint-IoU shares; IoU counted as full.
+Geometry,Geometry/HybridFuser.cs,HybridFuser,AgreementYawShare,float,0.5f,const,STATIC,Agreement (keypoints vs depth): value without keypoints; yaw / footprint-IoU shares; IoU counted as full.
+Geometry,Geometry/HybridFuser.cs,HybridFuser,AgreementIouShare,float,0.5f,const,STATIC,Agreement (keypoints vs depth): value without keypoints; yaw / footprint-IoU shares; IoU counted as full.
+Geometry,Geometry/HybridFuser.cs,HybridFuser,AgreementFullIou,float,0.5f,const,STATIC,Agreement (keypoints vs depth): value without keypoints; yaw / footprint-IoU shares; IoU counted as full.
+Geometry,Geometry/HybridFuser.cs,HybridFuser,TallerByAtLeast,float,0.04f,const,STATIC,Keypoint height is used only if taller by at least this (m); then blended with this share of the weight.
+Geometry,Geometry/HybridFuser.cs,HybridFuser,HeightBlendShare,float,0.5f,const,STATIC,Keypoint height is used only if taller by at least this (m); then blended with this share of the weight.
+Geometry,Geometry/HybridFuser.cs,HybridFuser,SupportFreeGap,float,0.05f,const,STATIC,"Support check: bottom-to-floor gap that is free, then linear fall-off over this (m)."
+Geometry,Geometry/HybridFuser.cs,HybridFuser,SupportFalloff,float,0.25f,const,STATIC,"Support check: bottom-to-floor gap that is free, then linear fall-off over this (m)."
+Geometry,Geometry/HybridFuser.cs,HybridFuser,FreeSpaceRays,int,16,const,STATIC,"Free-space check: rays, height range (share of box height), core share of the footprint, min distance, ray reach beyond, margin behind the box (m)."
+Geometry,Geometry/HybridFuser.cs,HybridFuser,FreeSpaceHeightLow,float,0.3f,const,STATIC,
+Geometry,Geometry/HybridFuser.cs,HybridFuser,FreeSpaceHeightSpan,float,0.45f,const,STATIC,
+Geometry,Geometry/HybridFuser.cs,HybridFuser,FreeSpaceCoreShare,float,0.5f,const,STATIC,
+Geometry,Geometry/HybridFuser.cs,HybridFuser,FreeSpaceMinDistance,float,0.3f,const,STATIC,
+Geometry,Geometry/HybridFuser.cs,HybridFuser,FreeSpaceRayBeyond,float,3f,const,STATIC,
+Geometry,Geometry/HybridFuser.cs,HybridFuser,FreeSpaceBehindMargin,float,0.10f,const,STATIC,
+Geometry,Geometry/HybridFuser.cs,HybridFuser,FreeSpaceMinRays,int,4,const,STATIC,"Free-space score: needs this many rays; violation share allowed, fall-off; value when too few rays."
+Geometry,Geometry/HybridFuser.cs,HybridFuser,FreeSpaceAllowed,float,0.35f,const,STATIC,
+Geometry,Geometry/HybridFuser.cs,HybridFuser,FreeSpaceFalloff,float,0.45f,const,STATIC,
+Geometry,Geometry/HybridFuser.cs,HybridFuser,FreeSpaceUnknown,float,0.7f,const,STATIC,
+Geometry,Geometry/HybridFuser.cs,HybridFuser,VerifySupportWeight,float,0.35f,const,STATIC,"Verification V = weights · (support, free space, agreement)."
+Geometry,Geometry/HybridFuser.cs,HybridFuser,VerifyFreeSpaceWeight,float,0.40f,const,STATIC,"Verification V = weights · (support, free space, agreement)."
+Geometry,Geometry/HybridFuser.cs,HybridFuser,VerifyAgreementWeight,float,0.25f,const,STATIC,"Verification V = weights · (support, free space, agreement)."
+Geometry,Geometry/HybridFuser.cs,HybridFuser,ShapeAgreeDeg,float,35f,default,STATIC,
+Geometry,Geometry/HybridFuser.cs,HybridFuser,CentreGate,float,0.20f,default,STATIC,"Keypoint centre must be this close to the depth box centre (m, plus 0.5 × footprint)."
+Geometry,Geometry/HybridFuser.cs,HybridFuser,YawWeight,float,1f,default,STATIC,How far the heading moves from the depth yaw to the keypoint yaw (× quality × agreement).
+Geometry,Geometry/HybridFuser.cs,HybridFuser,n,int,20,const,STATIC,
+Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,MaxSamples,int,90,const,STATIC,
+Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,MinSamples,int,10,const,STATIC,
+Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,ProbeEveryFrames,int,3,const,STATIC,"Floor probes: one ray every N frames, cycling through phases of yaw offset × pitch; ray range (m)."
+Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,ProbePhases,int,6,const,STATIC,"Floor probes: one ray every N frames, cycling through phases of yaw offset × pitch; ray range (m)."
+Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,ProbeYawStepDeg,float,35f,const,STATIC,
+Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,ProbePitchNearDeg,float,50f,const,STATIC,
+Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,ProbePitchSteepDeg,float,75f,const,STATIC,
+Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,ProbeRange,float,6f,const,STATIC,
+Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,FloorMinNormalY,float,0.9f,const,STATIC,A floor hit must face up this much and be at least this far below the head (m).
+Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,FloorMinBelowHead,float,0.6f,const,STATIC,A floor hit must face up this much and be at least this far below the head (m).
+Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,ClusterBelow,float,0.03f,const,STATIC,Floor cluster around the 10th percentile: from this below to this above (m).
+Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,ClusterAbove,float,0.06f,const,STATIC,Floor cluster around the 10th percentile: from this below to this above (m).
+Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,MeanAbsToSigma,float,1.25f,const,STATIC,"Floor σ = clamp(k · mean abs deviation + add, min, max) (m)."
+Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,SigmaAdd,float,0.005f,const,STATIC,"Floor σ = clamp(k · mean abs deviation + add, min, max) (m)."
+Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,SigmaMin,float,0.008f,const,STATIC,"Floor σ = clamp(k · mean abs deviation + add, min, max) (m)."
+Geometry,Geometry/SupportPlaneEstimator.cs,FloorEstimator,SigmaMax,float,0.05f,const,STATIC,"Floor σ = clamp(k · mean abs deviation + add, min, max) (m)."
+Geometry,Geometry/SupportPlaneEstimator.cs,SupportPlaneEstimator,LocalAgreesWithFloor,float,0.08f,const,STATIC,Local support agrees with the floor model within this (m); rays reach this far (m).
+Geometry,Geometry/SupportPlaneEstimator.cs,SupportPlaneEstimator,LocalRayRange,float,8f,const,STATIC,Local support agrees with the floor model within this (m); rays reach this far (m).
+Geometry,Geometry/SupportPlaneEstimator.cs,SupportPlaneEstimator,CentroidOffsetX,float,0.015f,const,STATIC,Extra rays around the bottom-face centroid: viewport offsets and the minimum hit normal Y.
+Geometry,Geometry/SupportPlaneEstimator.cs,SupportPlaneEstimator,CentroidOffsetNearY,float,0.01f,const,STATIC,Extra rays around the bottom-face centroid: viewport offsets and the minimum hit normal Y.
+Geometry,Geometry/SupportPlaneEstimator.cs,SupportPlaneEstimator,CentroidOffsetFarY,float,0.03f,const,STATIC,Extra rays around the bottom-face centroid: viewport offsets and the minimum hit normal Y.
+Geometry,Geometry/SupportPlaneEstimator.cs,SupportPlaneEstimator,LocalMinNormalY,float,0.7f,const,STATIC,Extra rays around the bottom-face centroid: viewport offsets and the minimum hit normal Y.
+Geometry,Geometry/SupportPlaneEstimator.cs,SupportPlaneEstimator,LocalMinHits,int,3,const,STATIC,Needs this many hits; the support cluster is within this above the second-lowest hit (m); σ range (m).
+Geometry,Geometry/SupportPlaneEstimator.cs,SupportPlaneEstimator,LocalBand,float,0.04f,const,STATIC,
+Geometry,Geometry/SupportPlaneEstimator.cs,SupportPlaneEstimator,LocalSigmaMin,float,0.012f,const,STATIC,
+Geometry,Geometry/SupportPlaneEstimator.cs,SupportPlaneEstimator,LocalSigmaMax,float,0.06f,const,STATIC,
+Recording,Recording/DepthCapture.cs,DepthCapture,ReadbackTimeout,float,2f,const,STATIC,
+Recording,Recording/DepthCapture.cs,DepthCapture,DepthTextureId,int,"Shader.PropertyToID(""_EnvironmentDepthTexture"")",readonly,STATIC,
+Recording,Recording/DepthCapture.cs,DepthCapture,DepthTexture2DId,int,"Shader.PropertyToID(""_EnvironmentDepthTexture2D"")",readonly,STATIC,
+Recording,Recording/DepthCapture.cs,DepthCapture,ReprojectionId,int,"Shader.PropertyToID(""_EnvironmentDepthReprojectionMatrices"")",readonly,STATIC,
+Recording,Recording/DepthCapture.cs,DepthCapture,ZBufferParamsId,int,"Shader.PropertyToID(""_EnvironmentDepthZBufferParams"")",readonly,STATIC,
+Recording,Recording/DepthCapture.cs,DepthCapture,OutId,int,"Shader.PropertyToID(""_Out"")",readonly,STATIC,
+Recording,Recording/DepthCapture.cs,DepthCapture,SizeId,int,"Shader.PropertyToID(""_Size"")",readonly,STATIC,
+Recording,Recording/DepthCapture.cs,DepthCapture,IsPending,bool,> m_pending,default,STATIC,
+Recording,Recording/Png16.cs,Png16,bpp,int,2,const,STATIC,
+Recording,Recording/SessionRecorder.cs,RecordSettings,Rates,int[],"{ 2, 5, 10 }",readonly,STATIC,
+Recording,Recording/SessionRecorder.cs,SessionRecorder,MaxPendingJobs,int,24,const,STATIC,
+Recording,Recording/SessionRecorder.cs,SessionRecorder,WarnFreeGb,double,2.0,const,STATIC,
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ConfirmThreshold,float,0.55f,const,STATIC,
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,UseCalibration,bool,(default),switch,DYNAMIC,"Hybrid mode: show calibrated confidence = P(box is correct, 3D IoU ≥ 0.25) instead of the raw track score. Isotonic fit on 5 sessions / 2 rooms incl. false posi"
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ConfirmMinHits,int,4,const,STATIC,
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ConfirmPlacement,float,0.40f,const,STATIC,Placement rule: confirm when the placement confidence (expected IoU) reaches this with enough hits.
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ConfirmPlacementMinHits,int,6,const,STATIC,
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,EvidenceScale,float,1.2f,const,STATIC,Evidence E = 1 − exp(−Σ inlier weights / this).
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,QualityExponent,float,0.35f,const,STATIC,Quality Q = mean frame quality ^ this.
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ConsistencyPositionM,float,0.035f,const,STATIC,"Consistency K: Gaussian widths for σ/√n_eff of position (m), heading (deg), size (relative)."
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ConsistencyYawDeg,float,8f,const,STATIC,"Consistency K: Gaussian widths for σ/√n_eff of position (m), heading (deg), size (relative)."
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ConsistencySizeRel,float,0.07f,const,STATIC,"Consistency K: Gaussian widths for σ/√n_eff of position (m), heading (deg), size (relative)."
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,AgreementExponent,float,1.5f,const,STATIC,Agreement A = inlier fraction ^ this.
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ViewsFloor,float,0.85f,const,STATIC,"Views W = floor + gain · min(1, view spread / full spread)."
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ViewsGain,float,0.15f,const,STATIC,"Views W = floor + gain · min(1, view spread / full spread)."
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ViewsFullSpreadDeg,float,25f,const,STATIC,"Views W = floor + gain · min(1, view spread / full spread)."
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,PresencePerMiss,float,0.15f,const,STATIC,Presence P = 1 / (1 + this · misses).
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,MaxConfidence,float,0.99f,const,STATIC,Upper bound of the track confidence and of the calibrated value.
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,NearDistance,float,0.45f,const,STATIC,Closer than this (m) the object is partly out of view: distance quality = NearDistanceQuality.
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,NearDistanceQuality,float,0.6f,const,STATIC,Closer than this (m) the object is partly out of view: distance quality = NearDistanceQuality.
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ScoreQualityMin,float,0.3f,const,STATIC,Lowest detector-score quality.
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,SizeSigmaMin,float,0.01f,const,STATIC,"Size plausibility: Gaussian width outside the category range = max(min, rel · range edge)."
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,SizeSigmaRel,float,0.2f,const,STATIC,"Size plausibility: Gaussian width outside the category range = max(min, rel · range edge)."
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,DepthInsideFloor,float,0.35f,const,STATIC,fit term = clamp(floor + gain · inside fraction) · (floor + gain · cluster fraction).
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,DepthInsideGain,float,0.65f,const,STATIC,fit term = clamp(floor + gain · inside fraction) · (floor + gain · cluster fraction).
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,DepthClusterFloor,float,0.6f,const,STATIC,fit term = clamp(floor + gain · inside fraction) · (floor + gain · cluster fraction).
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,DepthClusterGain,float,0.4f,const,STATIC,fit term = clamp(floor + gain · inside fraction) · (floor + gain · cluster fraction).
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,DepthNoFloorSupport,float,0.75f,const,STATIC,Support term when the bottom did not come from the floor model.
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,DepthFullPoints,float,40f,const,STATIC,Coverage term: full at this many object points; completion penalty; minimum typical short side (m).
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,DepthCompletionPenalty,float,0.45f,const,STATIC,Coverage term: full at this many object points; completion penalty; minimum typical short side (m).
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,DepthMinTypicalShort,float,0.2f,const,STATIC,Coverage term: full at this many object points; completion penalty; minimum typical short side (m).
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,DepthFarDistance,float,3f,const,STATIC,"Distance term: 1 up to this (m), then exp(−(d − far) / falloff)."
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,DepthFarFalloff,float,1.5f,const,STATIC,"Distance term: 1 up to this (m), then exp(−(d − far) / falloff)."
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,DepthFullScore,float,0.6f,const,STATIC,"Score term = clamp(score / this, ScoreQualityMin, 1)."
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjRmsSigma,float,0.08f,const,STATIC,Reprojection term: Gaussian of normalised RMS (≈ Objectron noise) · (floor + gain · inliers).
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjInlierFloor,float,0.5f,const,STATIC,Reprojection term: Gaussian of normalised RMS (≈ Objectron noise) · (floor + gain · inliers).
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjInlierGain,float,0.5f,const,STATIC,Reprojection term: Gaussian of normalised RMS (≈ Objectron noise) · (floor + gain · inliers).
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjSupportSigmaFree,float,0.01f,const,STATIC,Support term: Gaussian width of the support-height σ after a free 1 cm; ray-hit floor and gain.
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjSupportSigma,float,0.035f,const,STATIC,Support term: Gaussian width of the support-height σ after a free 1 cm; ray-hit floor and gain.
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjSupportHitFloor,float,0.6f,const,STATIC,Support term: Gaussian width of the support-height σ after a free 1 cm; ray-hit floor and gain.
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjSupportHitGain,float,0.4f,const,STATIC,Support term: Gaussian width of the support-height σ after a free 1 cm; ray-hit floor and gain.
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjGravityUnknown,float,0.85f,const,STATIC,"Gravity term from the model's verticality: unknown value, ramp start and width, minimum."
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjVerticalityLow,float,0.55f,const,STATIC,"Gravity term from the model's verticality: unknown value, ramp start and width, minimum."
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjVerticalityRange,float,0.35f,const,STATIC,"Gravity term from the model's verticality: unknown value, ramp start and width, minimum."
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjGravityMin,float,0.2f,const,STATIC,"Gravity term from the model's verticality: unknown value, ramp start and width, minimum."
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjFarDistance,float,2.8f,const,STATIC,"Distance term: 1 up to this (m), then exp(−(d − far) / falloff)."
+Tracking,Tracking/ConfidenceModel.cs,ConfidenceModel,ObjFarFalloff,float,2f,const,STATIC,"Distance term: 1 up to this (m), then exp(−(d − far) / falloff)."
+Tracking,Tracking/ObjectTracker.cs,ObjectTracker,MaxTracks,int,16,const,STATIC,
+Tracking,Tracking/ObjectTracker.cs,ObjectTracker,NewTrackMinQuality,float,0.05f,const,STATIC,An unmatched observation starts a new track only above this quality.
+Tracking,Tracking/ObjectTracker.cs,ObjectTracker,MergeGateShare,float,0.5f,const,STATIC,Two tracks merge when their centres are closer than this share of the smaller association gate.
+Tracking,Tracking/ObjectTracker.cs,ObjectTracker,TentativeTimeoutSec,float,4f,const,STATIC,
+Tracking,Tracking/ObjectTracker.cs,ObjectTracker,LowConfidenceRemoveSec,float,4f,const,STATIC,
+Tracking,Tracking/ObjectTracker.cs,ObjectTracker,RemoveConfidence,float,0.18f,const,STATIC,
+Tracking,Tracking/ObjectTracker.cs,Pair,AssignByDistance,bool,true,switch,DYNAMIC,Association switches (2026-12-20 churn study; defaults are the measured best).
+Tracking,Tracking/ObjectTracker.cs,Pair,SkipSameFrameDuplicates,bool,true,switch,DYNAMIC,Association switches (2026-12-20 churn study; defaults are the measured best).
+Tracking,Tracking/ObjectTracker.cs,Pair,PartialNoBirth,bool,true,switch,DYNAMIC,Association switches (2026-12-20 churn study; defaults are the measured best).
+Tracking,Tracking/ObjectTracker.cs,Pair,NewTrackMinScore,float,(default),switch,DYNAMIC,(menu: New boxes from). 0 = any detection the detector reports (previous).</summary>
+Tracking,Tracking/ObjectTracker.cs,Pair,DuplicateOverlap,float,0.30f,const,STATIC,share (of the smaller footprint) is that object seen twice.</summary>
+Tracking,Tracking/ObjectTracker.cs,Pair,OversizeShare,float,1.25f,const,STATIC,Observation wider or deeper than this × the category's largest long side covers two objects.
+Tracking,Tracking/ObjectTracker.cs,Pair,FootprintMargin,float,0.10f,const,STATIC,Margin (m) around a footprint for association; small enough to keep chairs 45 cm apart separate.
+Tracking,Tracking/OverlapResolver.cs,OverlapResolver,Gap,float,0.01f,const,STATIC,Gap (m) left between pushed-apart boxes.
+Tracking,Tracking/OverlapResolver.cs,OverlapResolver,MaxShift,float,0.25f,const,STATIC,Largest display shift (m) per box; deeper overlaps are left to the tracker's merge rule.
+Tracking,Tracking/OverlapResolver.cs,OverlapResolver,NeighbourRange,float,2.0f,const,STATIC,"Neighbours farther apart than this (m, centre to centre) are not considered."
+Tracking,Tracking/OverlapResolver.cs,OverlapResolver,Passes,int,3,const,STATIC,
+Tracking,Tracking/OverlapResolver.cs,OverlapResolver,Enabled,bool,true,switch,DYNAMIC,
+Tracking,Tracking/PlacementConfidence.cs,ChairPointMap,Voxel,float,0.02f,const,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,ChairPointMap,Cell,float,0.25f,const,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,ChairPointMap,Capacity,int,80000,default,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,ChairPointMap,AboveFloor,float,0.04f,const,STATIC,Points kept: at least this far above the floor and within this range of the camera (m).
+Tracking,Tracking/PlacementConfidence.cs,ChairPointMap,MaxRange,float,5f,const,STATIC,Points kept: at least this far above the floor and within this range of the camera (m).
+Tracking,Tracking/PlacementConfidence.cs,ChairPointMap,Count,int,> m_points.Count,default,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,SmoothingSec,float,1.3f,const,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,NearMargin,float,0.35f,const,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,InsideMargin,float,0.03f,const,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,ShellMargin,float,0.25f,const,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,MinPoints,int,30,const,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,MaxSamples,int,1500,const,STATIC,At most this many candidate points are examined per box (stride sample): keeps one update well under 1 ms.
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,QueryExtraMargin,float,0.05f,const,STATIC,Extra query radius (m) beyond the near margin.
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,MinSampledPoints,int,10,const,STATIC,Minimum sampled near points; minimum points for each extent / centre / top statistic.
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,MinPointsPerStat,int,20,const,STATIC,Minimum sampled near points; minimum points for each extent / centre / top statistic.
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,PctLow,float,5f,const,STATIC,Robust extent percentiles (also the view-spread percentile) and the chair-top percentile.
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,PctHigh,float,95f,const,STATIC,Robust extent percentiles (also the view-spread percentile) and the chair-top percentile.
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,TopPct,float,98f,const,STATIC,Robust extent percentiles (also the view-spread percentile) and the chair-top percentile.
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,MinSize,float,0.05f,const,STATIC,Smallest box size used in ratios (m).
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,WeakestMinPull,float,0.03f,const,STATIC,"A signal is named as ""weakest"" only if it pulls the score down by more than this."
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,PresenceMargin,float,0.08f,const,STATIC,Presence check (ego misses): a depth hit within this of the box (m) means the chair is still there.
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,FairFitPart,float,-0.1f,const,STATIC,"Label words: fit part thresholds (good ≥ 0, fair ≥ this) and view-spread thresholds for 1 / 2 sides (deg)."
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,OneSideDeg,float,25f,const,STATIC,"Label words: fit part thresholds (good ≥ 0, fair ≥ this) and view-spread thresholds for 1 / 2 sides (deg)."
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,TwoSidesDeg,float,90f,const,STATIC,"Label words: fit part thresholds (good ≥ 0, fair ≥ this) and view-spread thresholds for 1 / 2 sides (deg)."
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,Base,float,0.4484f,const,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,InsideX,float[],table[25] 0.1869..0.8287,readonly,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,InsideF,float[],table[25] -0.2895..0.0602,readonly,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,CoverageX,float[],table[25] 0.4682..0.9853,readonly,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,CoverageF,float[],table[25] -0.0545..0.0253,readonly,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,CentreOffsetX,float[],table[25] 0.0277..0.4088,readonly,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,CentreOffsetF,float[],table[25] -0.0571..0.0214,readonly,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,TopGapX,float[],table[25] 0.0022..0.2513,readonly,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,TopGapF,float[],table[25] -0.0221..0.0399,readonly,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,ViewSpreadX,float[],table[25] 0..174.724,readonly,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,ViewSpreadF,float[],table[25] -0.0621..0.0507,readonly,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,DistanceX,float[],table[25] 1.2083..4.4081,readonly,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,DistanceF,float[],table[25] -0.015..0.0211,readonly,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,HitsX,float[],table[25] 0.6931..5.2983,readonly,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,HitsF,float[],table[25] -0.0966..0.0417,readonly,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,UncertaintyX,float[],table[25] 3.0672..10.7393,readonly,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,UncertaintyF,float[],table[25] -0.0488..0.0417,readonly,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,MinIntervalSec,float,0.25f,const,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,MaxTracksPerCall,int,3,const,STATIC,
+Tracking,Tracking/PlacementConfidence.cs,PlacementConfidence,PresenceRayHeights,float[],"{ 0.5f, 0.3f, 0.7f }",readonly,STATIC,Heights (fraction of box height) of the rays used to check that a chair is still physically there.
+Tracking,Tracking/TrackedObject.cs,TrackedObject,MaxObservations,int,40,const,STATIC,
+Tracking,Tracking/TrackedObject.cs,TrackedObject,TimeDecaySec,float,30f,const,STATIC,
+Tracking,Tracking/TrackedObject.cs,TrackedObject,YawInlierDeg,float,35f,const,STATIC,
+Tracking,Tracking/TrackedObject.cs,TrackedObject,EgoFusion,bool,(default),switch,DYNAMIC,L1 (Weiszfeld) heading median instead of the quality-weighted mean with time decay.</summary>
+Tracking,Tracking/TrackedObject.cs,TrackedObject,SigmaAlong,float,0.10f,switch,DYNAMIC,"Single-frame error along the camera→object ray and across it (m), measured against ground truth."
+Tracking,Tracking/TrackedObject.cs,TrackedObject,SigmaLateral,float,0.05f,switch,DYNAMIC,"Single-frame error along the camera→object ray and across it (m), measured against ground truth."
+Tracking,Tracking/TrackedObject.cs,TrackedObject,GateFootprintShare,float,0.6f,const,STATIC,"Association gate radius = max(share · footprint, min) + sigmas · position σ + margin (m)."
+Tracking,Tracking/TrackedObject.cs,TrackedObject,GateMinRadius,float,0.07f,const,STATIC,"Association gate radius = max(share · footprint, min) + sigmas · position σ + margin (m)."
+Tracking,Tracking/TrackedObject.cs,TrackedObject,GateSigmas,float,2f,const,STATIC,"Association gate radius = max(share · footprint, min) + sigmas · position σ + margin (m)."
+Tracking,Tracking/TrackedObject.cs,TrackedObject,GateMargin,float,0.05f,const,STATIC,"Association gate radius = max(share · footprint, min) + sigmas · position σ + margin (m)."
+Tracking,Tracking/TrackedObject.cs,TrackedObject,RelocateMinObservations,int,4,const,STATIC,"Moved object: after this many observations, this many consecutive views farther than max(min, sigmas · σ) drop the old history."
+Tracking,Tracking/TrackedObject.cs,TrackedObject,RelocateOutliers,int,6,const,STATIC,"Moved object: after this many observations, this many consecutive views farther than max(min, sigmas · σ) drop the old history."
+Tracking,Tracking/TrackedObject.cs,TrackedObject,RelocateMinDistance,float,0.12f,const,STATIC,
+Tracking,Tracking/TrackedObject.cs,TrackedObject,RelocateSigmas,float,3f,const,STATIC,
+Tracking,Tracking/TrackedObject.cs,TrackedObject,MissDecayOnHit,float,0.7f,const,STATIC,"On every hit, misses = max(0, misses · decay − relief)."
+Tracking,Tracking/TrackedObject.cs,TrackedObject,MissReliefOnHit,float,0.5f,const,STATIC,"On every hit, misses = max(0, misses · decay − relief)."
+Tracking,Tracking/TrackedObject.cs,TrackedObject,VoteMinQuality,float,0.05f,const,STATIC,Category vote weight floors and switch hysteresis (15 %: chair/bench must not flicker).
+Tracking,Tracking/TrackedObject.cs,TrackedObject,VoteMinScore,float,0.1f,const,STATIC,Category vote weight floors and switch hysteresis (15 %: chair/bench must not flicker).
+Tracking,Tracking/TrackedObject.cs,TrackedObject,LabelHysteresis,float,1.15f,const,STATIC,Category vote weight floors and switch hysteresis (15 %: chair/bench must not flicker).
+Tracking,Tracking/TrackedObject.cs,TrackedObject,InlierGateMin,float,0.10f,const,STATIC,"Position inliers: within max(min, MADs · 1.48 · median distance) of the mean (m)."
+Tracking,Tracking/TrackedObject.cs,TrackedObject,InlierGateMads,float,2.5f,const,STATIC,"Position inliers: within max(min, MADs · 1.48 · median distance) of the mean (m)."
+Tracking,Tracking/TrackedObject.cs,TrackedObject,MadToSigma,float,1.48f,const,STATIC,"Position inliers: within max(min, MADs · 1.48 · median distance) of the mean (m)."
+Tracking,Tracking/TrackedObject.cs,TrackedObject,NoAgreementConfidence,float,0.05f,const,STATIC,Confidence when no observation agrees.
+Tracking,Tracking/TrackedObject.cs,TrackedObject,FrontMinAgreement,float,0.6f,const,STATIC,Front known when this share of the front votes agree and they carry this many × a typical frame's quality.
+Tracking,Tracking/TrackedObject.cs,TrackedObject,FrontMinEvidence,float,1.5f,const,STATIC,Front known when this share of the front votes agree and they carry this many × a typical frame's quality.
+Tracking,Tracking/TrackedObject.cs,TrackedObject,UncertaintyFloor,float,0.008f,const,STATIC,Floor of the shown position uncertainty (m).
+Tracking,Tracking/TrackedObject.cs,TrackedObject,MinSizeForSigma,float,0.05f,const,STATIC,Smallest size used in the relative-size σ (m).
+Tracking,Tracking/TrackedObject.cs,TrackedObject,HuberIterations,int,5,const,STATIC,Iterations of the Huber IRLS position fusion and of the Weiszfeld heading median (ego mode).
+Tracking,Tracking/TrackedObject.cs,TrackedObject,WeiszfeldIterations,int,15,const,STATIC,Iterations of the Huber IRLS position fusion and of the Weiszfeld heading median (ego mode).
+Tracking,Tracking/TrackedObject.cs,TrackedObject,YawResultantExact,float,0.999f,const,STATIC,Mean resultant length treated as perfectly agreeing headings (σ = 0).
+Tracking,Tracking/TrackedObject.cs,TrackedObject,HuberK,float,2f,switch,DYNAMIC,Mahalanobis distance beyond which an observation is down-weighted (Huber) / ignored for size and yaw.
+Tracking,Tracking/TrackedObject.cs,TrackedObject,OutlierGate,float,3f,switch,DYNAMIC,Mahalanobis distance beyond which an observation is down-weighted (Huber) / ignored for size and yaw.
+Tracking,Tracking/TrackedObject.cs,TrackedObject,ViewBins,int,12,const,STATIC,30° azimuth bins for the view-diverse memory
+Tracking,Tracking/TrackedObject.cs,TrackedObject,PartialAsSighting,bool,true,switch,DYNAMIC,from its top part alone would drag the estimate up and back (2026-12-20 table-room study). Switch for comparison.</summary>
+Tracking,Tracking/TrackedObject.cs,TrackedObject,SizeQuantile,float,(default),switch,DYNAMIC,"Size expressed in the frame of the mean yaw. When yaw is only known modulo 90° (depth boxes), an observation whose yaw is a quarter turn away from the mean desc"
+Visuals,Visuals/BoxVisual.cs,BoxVisual,EdgeHalfThickness,float,0.0025f,const,STATIC,
+Visuals,Visuals/BoxVisual.cs,BoxVisual,SolidLook,bool,true,switch,DYNAMIC,"Menu ""Box look"": Solid = each box writes its shell to depth first (nearer boxes hide farther ones)."
+Visuals,Visuals/BoxVisual.cs,BoxVisual,LabelFadeRate,float,4f,const,STATIC,Label fade speed (1/s) when the box goes behind / comes out from a real surface.
+Visuals,Visuals/BoxVisual.cs,BoxVisual,BracketHalfThickness,float,0.0055f,const,STATIC,
+Visuals,Visuals/DebugOverlay.cs,DebugOverlay,Width,float,0.004f,const,STATIC,
+Visuals,Visuals/HudPanel.cs,HudPanel,Distance,float,0.85f,const,STATIC,
+Visuals,Visuals/HudPanel.cs,HudPanel,DropBelowEyes,float,0.28f,const,STATIC,
+Visuals,Visuals/HudPanel.cs,HudPanel,RecenterAngle,float,28f,const,STATIC,
+Visuals,Visuals/MeshUtil.cs,MeshUtil,fontSize,int,64,const,STATIC,
+Visuals,Visuals/MeshUtil.cs,MeshUtil,ColorId,int,"Shader.PropertyToID(""_Color"")",readonly,STATIC,
+Visuals,Visuals/SessionMenu.cs,SessionMenu,Distance,float,0.9f,const,STATIC,
+Visuals,Visuals/SessionMenu.cs,SessionMenu,RecenterAngle,float,35f,const,STATIC,
+Visuals,Visuals/SessionMenu.cs,SessionMenu,StickThreshold,float,0.6f,const,STATIC,
+Visuals,Visuals/SessionMenu.cs,SessionMenu,RepeatDelay,float,0.35f,const,STATIC,
+Visuals,Visuals/SessionMenu.cs,SessionMenu,RepeatRate,float,0.12f,const,STATIC,
+Visuals,Visuals/SessionMenu.cs,SessionMenu,RowCount,int,16,const,STATIC,

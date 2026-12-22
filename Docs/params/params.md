@@ -4,487 +4,498 @@ UI colours are in params.csv only.
 
 ## App
 
-| status | kind | class.name | value | meaning | change |
-|---|---|---|---|---|---|
-| STATIC | const | Detect3DApp.BackrestProbeMaxDistance | `4.5f` | Backrest probing: only chairs in this distance range (m) and roughly in front (cos of the angle). |  |
-| STATIC | const | Detect3DApp.BackrestProbeMinDistance | `0.4f` | Backrest probing: only chairs in this distance range (m) and roughly in front (cos of the angle). |  |
-| STATIC | const | Detect3DApp.BackrestProbeMinFacing | `0.5f` | Backrest probing: only chairs in this distance range (m) and roughly in front (cos of the angle). |  |
-| STATIC | const | Detect3DApp.BackrestRaysPerTrack | `12` |  |  |
-| STATIC | const | Detect3DApp.BackrestTracksPerFrame | `2` |  |  |
-| STATIC | const | Detect3DApp.FpsSmoothing | `0.05f` | Diagnostics: FPS EMA weight per frame; per-frame decay of the shown placement-cost peak. |  |
-| STATIC | const | Detect3DApp.HybridDwellCrops | `3` |  |  |
-| STATIC | const | Detect3DApp.HybridTargetsMaxAge | `0.4f` | Hybrid scheduling: YOLO targets older than this are stale (s); crops per target before moving on. |  |
-| STATIC | const | Detect3DApp.LabelCheckInterval | `0.25f` | Seconds between depth checks of one label. | NEW |
-| STATIC | const | Detect3DApp.LabelCheckMinDistance | `0.3f` | Labels closer than this (m) are never depth-checked (the ray would start inside the object). | NEW |
-| STATIC | const | Detect3DApp.LabelOccluderMargin | `0.2f` | A label hides when a real surface is this much (m) in front of its box top. | NEW |
-| STATIC | const | Detect3DApp.LocalSupportSigma | `0.03f` | Support σ (m) when the box sits on a local surface instead of the floor model. |  |
-| STATIC | const | Detect3DApp.MaxHeadSpeedForCapture | `120f` | deg/s: skip motion-blurred frames |  |
-| STATIC | const | Detect3DApp.OccluderMargin | `0.1f` | Visibility/presence rays reach this far (m); a hit this much in front of the box means occluded (m). |  |
-| STATIC | const | Detect3DApp.OcclusionDepthBias | `0f` | _EnvironmentDepthBias, so the chair inside a box (which pokes out where the box runs small) does not hide the box's near edges. Offline optimum on recorded dept | NEW |
-| STATIC | const | Detect3DApp.OcclusionOffset | `0.15f` | _EnvironmentDepthBias, so the chair inside a box (which pokes out where the box runs small) does not hide the box's near edges. Offline optimum on recorded dept | NEW |
-| STATIC | const | Detect3DApp.PlacementMsDecay | `0.95f` | Diagnostics: FPS EMA weight per frame; per-frame decay of the shown placement-cost peak. |  |
-| STATIC | const | Detect3DApp.ShowHysteresis | `0.03f` |  |  |
-| STATIC | const | Detect3DApp.VerifiedQualityFloor | `0.4f` | Hybrid: observation quality ×= floor + gain · verification. |  |
-| STATIC | const | Detect3DApp.VerifiedQualityGain | `0.6f` | Hybrid: observation quality ×= floor + gain · verification. |  |
-| STATIC | const | Detect3DApp.VisibilityRayRange | `6f` | Visibility/presence rays reach this far (m); a hit this much in front of the box means occluded (m). |  |
-| STATIC | const | Detect3DApp.VisibleHigh | `0.88f` | A track counts as a miss only if its centre is inside this viewport range and within this distance range (m). |  |
-| STATIC | const | Detect3DApp.VisibleLow | `0.12f` | A track counts as a miss only if its centre is inside this viewport range and within this distance range (m). |  |
-| STATIC | const | Detect3DApp.VisibleMaxDistance | `3.5f` | A track counts as a miss only if its centre is inside this viewport range and within this distance range (m). |  |
-| STATIC | const | Detect3DApp.VisibleMinDistance | `0.5f` | A track counts as a miss only if its centre is inside this viewport range and within this distance range (m). |  |
-| STATIC | inspector | Detect3DApp.m_useSpatialAnchors | `true` |  |  |
+| status | kind | class.name | value | meaning |
+|---|---|---|---|---|
+| STATIC | const | Detect3DApp.BackrestProbeMaxDistance | `4.5f` | Backrest probing: only chairs in this distance range (m) and roughly in front (cos of the angle). |
+| STATIC | const | Detect3DApp.BackrestProbeMinDistance | `0.4f` | Backrest probing: only chairs in this distance range (m) and roughly in front (cos of the angle). |
+| STATIC | const | Detect3DApp.BackrestProbeMinFacing | `0.5f` | Backrest probing: only chairs in this distance range (m) and roughly in front (cos of the angle). |
+| STATIC | const | Detect3DApp.BackrestRaysPerTrack | `12` |  |
+| STATIC | const | Detect3DApp.BackrestTracksPerFrame | `2` |  |
+| STATIC | const | Detect3DApp.FpsSmoothing | `0.05f` | Diagnostics: FPS EMA weight per frame; per-frame decay of the shown placement-cost peak. |
+| STATIC | const | Detect3DApp.HybridDwellCrops | `3` |  |
+| STATIC | const | Detect3DApp.HybridTargetsMaxAge | `0.4f` | Hybrid scheduling: YOLO targets older than this are stale (s); crops per target before moving on. |
+| STATIC | const | Detect3DApp.LabelCheckInterval | `0.25f` | Seconds between depth checks of one label. |
+| STATIC | const | Detect3DApp.LabelCheckMinDistance | `0.3f` | Labels closer than this (m) are never depth-checked (the ray would start inside the object). |
+| STATIC | const | Detect3DApp.LabelOccluderMargin | `0.2f` | A label hides when a real surface is this much (m) in front of its box top. |
+| STATIC | const | Detect3DApp.LocalSupportSigma | `0.03f` | Support σ (m) when the box sits on a local surface instead of the floor model. |
+| STATIC | const | Detect3DApp.MaxHeadSpeedForCapture | `120f` | deg/s: skip motion-blurred frames |
+| STATIC | const | Detect3DApp.OccluderMargin | `0.1f` | Visibility/presence rays reach this far (m); a hit this much in front of the box means occluded (m). |
+| STATIC | const | Detect3DApp.OcclusionDepthBias | `0f` | _EnvironmentDepthBias, so the chair inside a box (which pokes out where the box runs small) does not hide the box's near edges. Offline optimum on recorded dept |
+| STATIC | const | Detect3DApp.OcclusionOffset | `0.15f` | _EnvironmentDepthBias, so the chair inside a box (which pokes out where the box runs small) does not hide the box's near edges. Offline optimum on recorded dept |
+| STATIC | const | Detect3DApp.PlacementMsDecay | `0.95f` | Diagnostics: FPS EMA weight per frame; per-frame decay of the shown placement-cost peak. |
+| STATIC | const | Detect3DApp.ShowHysteresis | `0.03f` |  |
+| STATIC | const | Detect3DApp.VerifiedQualityFloor | `0.4f` | Hybrid: observation quality ×= floor + gain · verification. |
+| STATIC | const | Detect3DApp.VerifiedQualityGain | `0.6f` | Hybrid: observation quality ×= floor + gain · verification. |
+| STATIC | const | Detect3DApp.VisibilityRayRange | `6f` | Visibility/presence rays reach this far (m); a hit this much in front of the box means occluded (m). |
+| STATIC | const | Detect3DApp.VisibleHigh | `0.88f` | A track counts as a miss only if its centre is inside this viewport range and within this distance range (m). |
+| STATIC | const | Detect3DApp.VisibleLow | `0.12f` | A track counts as a miss only if its centre is inside this viewport range and within this distance range (m). |
+| STATIC | const | Detect3DApp.VisibleMaxDistance | `3.5f` | A track counts as a miss only if its centre is inside this viewport range and within this distance range (m). |
+| STATIC | const | Detect3DApp.VisibleMinDistance | `0.5f` | A track counts as a miss only if its centre is inside this viewport range and within this distance range (m). |
+| STATIC | inspector | Detect3DApp.m_useSpatialAnchors | `true` |  |
 
 ## Core
 
-| status | kind | class.name | value | meaning | change |
-|---|---|---|---|---|---|
-| DYNAMIC | user setting | AppSettings.AppMode | `AppMode.Detect` |  |  |
-| DYNAMIC | user setting | AppSettings.Backend | `InferenceBackend.Gpu` |  |  |
-| DYNAMIC | user setting | AppSettings.CleanTracker | `true` | never start tracks, partial fits only count as sightings. Off = the previous tracker.</summary> | NEW |
-| DYNAMIC | user setting | AppSettings.Detector | `DetectorKind.YoloDepth` |  |  |
-| DYNAMIC | user setting | AppSettings.EgoTracking | `true` | down-weighting, every viewpoint kept, median heading (TrackedObject.EgoFusion).</summary> |  |
-| DYNAMIC | user setting | AppSettings.Look | `BoxLook.Solid` |  | NEW |
-| DYNAMIC | user setting | AppSettings.MinConfidence | `DefaultMinConfidence` | A box is drawn only while its track confidence is at least this value. |  |
-| DYNAMIC | user setting | AppSettings.Mode | `DisplayMode.Box` |  |  |
-| DYNAMIC | user setting | AppSettings.NoOverlap | `true` | Confirmed boxes of floor-standing objects are pushed apart (or merged) so they never intersect. | NEW |
-| DYNAMIC | user setting | AppSettings.Occlusion | `OcclusionMode.Soft` |  | NEW |
-| DYNAMIC | user setting | AppSettings.Points | `DepthPoints.MaskAim` | Depth-point mode (menu row "Depth points"). Default from the 2026-12-18 offline comparison. | NEW |
-| DYNAMIC | user setting | AppSettings.ShowScan | `> Mode == DisplayMode.ScanAndKeypoints` |  |  |
-| DYNAMIC | user setting | AppSettings.UseMasks | `> Points != DepthPoints.Box` |  | NEW |
-| STATIC | const | AppSettings.DefaultMinConfidence | `0.55f` |  |  |
-| STATIC | const | AppSettings.MinConfidenceHigh | `0.95f` |  |  |
-| STATIC | const | AppSettings.MinConfidenceLow | `0.30f` |  |  |
-| STATIC | const | AppSettings.MinConfidenceStep | `0.05f` |  |  |
-| STATIC | const | CameraModel.MinDepth | `0.02f` | Points closer than this in front of the camera (m) do not project. |  |
+| status | kind | class.name | value | meaning |
+|---|---|---|---|---|
+| DYNAMIC | user setting | AppSettings.AppMode | `AppMode.Detect` |  |
+| DYNAMIC | user setting | AppSettings.Backend | `InferenceBackend.Gpu` |  |
+| DYNAMIC | user setting | AppSettings.BirthScore | `0.35f` | 0.35 stopped a desk (chair score 0.29-0.35) becoming a confirmed chair in mastersroom 170445.</summary> |
+| DYNAMIC | user setting | AppSettings.CleanTracker | `true` | never start tracks, partial fits only count as sightings. Off = the previous tracker.</summary> |
+| DYNAMIC | user setting | AppSettings.Detector | `DetectorKind.YoloDepth` |  |
+| DYNAMIC | user setting | AppSettings.EgoTracking | `true` | down-weighting, every viewpoint kept, median heading (TrackedObject.EgoFusion).</summary> |
+| DYNAMIC | user setting | AppSettings.Fill | `BackFill.Auto` | Depth fitter back fill (menu: Back fill). |
+| DYNAMIC | user setting | AppSettings.FullSize | `true` | Single views under-measure chairs; tracks AP50 on 4 light walks 0.552 -> 0.784.</summary> |
+| DYNAMIC | user setting | AppSettings.Look | `BoxLook.Solid` |  |
+| DYNAMIC | user setting | AppSettings.MinConfidence | `DefaultMinConfidence` | A box is drawn only while its track confidence is at least this value. |
+| DYNAMIC | user setting | AppSettings.Mode | `DisplayMode.Box` |  |
+| DYNAMIC | user setting | AppSettings.NoOverlap | `true` | Confirmed boxes of floor-standing objects are pushed apart (or merged) so they never intersect. |
+| DYNAMIC | user setting | AppSettings.Occlusion | `OcclusionMode.Soft` |  |
+| DYNAMIC | user setting | AppSettings.Points | `DepthPoints.MaskAim` | Depth-point mode (menu row "Depth points"). Default from the 2026-12-18 offline comparison. |
+| DYNAMIC | user setting | AppSettings.ShowScan | `> Mode == DisplayMode.ScanAndKeypoints` |  |
+| DYNAMIC | user setting | AppSettings.UseMasks | `> Points != DepthPoints.Box` |  |
+| STATIC | readonly | AppSettings.BirthScores | `{ 0f, 0.35f, 0.5f }` | Choices for "New boxes from" (detector score needed to start a new box). |
+| STATIC | const | AppSettings.DefaultMinConfidence | `0.55f` |  |
+| STATIC | const | AppSettings.MinConfidenceHigh | `0.95f` |  |
+| STATIC | const | AppSettings.MinConfidenceLow | `0.30f` |  |
+| STATIC | const | AppSettings.MinConfidenceStep | `0.05f` |  |
+| STATIC | const | CameraModel.MinDepth | `0.02f` | Points closer than this in front of the camera (m) do not project. |
 
 ## Detection
 
-| status | kind | class.name | value | meaning | change |
-|---|---|---|---|---|---|
-| DYNAMIC | switch | YoloDecode.SeatAsChairMinScore | `float.PositiveInfinity` | Off by default: chairs only. Setting this (e.g. 0.40) also takes boxes whose top class is toilet/sofa/bench as Chair (COCO has no armchair class). Tested 2026-1 |  |
-| STATIC | const | LayoutVoter.MinVerticality | `0.8f` | Votes count only from frames where the up axis is at least this vertical. |  |
-| STATIC | const | ObjectronDetector.HzSmoothing | `0.15f` | Smoothing of the shown inference rate (EMA weight per result). |  |
-| STATIC | default | ObjectronDetector.IsBusy | `> m_inFlight != null` |  |  |
-| STATIC | default | ObjectronDetector.MaxObjects | `> m_maxObjects` |  |  |
-| STATIC | inspector | ObjectronDetector.m_resultTimeoutSec | `1.5f` |  |  |
-| STATIC | const | YoloDecode.DefaultIouThreshold | `0.55f` |  |  |
-| STATIC | const | YoloDecode.DefaultScoreThreshold | `0.25f` |  |  |
-| STATIC | const | YoloDecode.MaxDetections | `12` |  |  |
-| STATIC | const | YoloDecode.MinBoxViewport | `0.02f` | Boxes thinner than this share of the image (either side) are dropped. |  |
-| STATIC | const | YoloDetector.HzSmoothing | `0.1f` | Smoothing of the shown inference rate (EMA weight per result). |  |
-| STATIC | default | YoloDetector.InferenceHz | `> m_hzEma` |  |  |
-| STATIC | const | YoloSegDecode.Grid | `32` | Mask grid laid over each box (cells per side). | NEW |
-| STATIC | const | YoloSegDecode.Threshold | `0.5f` | Mask probability counted as object. | NEW |
+| status | kind | class.name | value | meaning |
+|---|---|---|---|---|
+| DYNAMIC | switch | YoloDecode.SeatAsChairMinScore | `float.PositiveInfinity` | Off by default: chairs only. Setting this (e.g. 0.40) also takes boxes whose top class is toilet/sofa/bench as Chair (COCO has no armchair class). Tested 2026-1 |
+| STATIC | const | LayoutVoter.MinVerticality | `0.8f` | Votes count only from frames where the up axis is at least this vertical. |
+| STATIC | const | ObjectronDetector.HzSmoothing | `0.15f` | Smoothing of the shown inference rate (EMA weight per result). |
+| STATIC | default | ObjectronDetector.IsBusy | `> m_inFlight != null` |  |
+| STATIC | default | ObjectronDetector.MaxObjects | `> m_maxObjects` |  |
+| STATIC | inspector | ObjectronDetector.m_resultTimeoutSec | `1.5f` |  |
+| STATIC | const | YoloDecode.DefaultIouThreshold | `0.55f` |  |
+| STATIC | const | YoloDecode.DefaultScoreThreshold | `0.25f` |  |
+| STATIC | const | YoloDecode.MaxDetections | `12` |  |
+| STATIC | const | YoloDecode.MinBoxViewport | `0.02f` | Boxes thinner than this share of the image (either side) are dropped. |
+| STATIC | const | YoloDetector.HzSmoothing | `0.1f` | Smoothing of the shown inference rate (EMA weight per result). |
+| STATIC | default | YoloDetector.InferenceHz | `> m_hzEma` |  |
+| STATIC | const | YoloSegDecode.Grid | `32` | Mask grid laid over each box (cells per side). |
+| STATIC | const | YoloSegDecode.Threshold | `0.5f` | Mask probability counted as object. |
 
 ## Geometry
 
-| status | kind | class.name | value | meaning | change |
-|---|---|---|---|---|---|
-| DYNAMIC | switch | DepthBoxFitter.GridLinkMin | `0.05f` | Grid split: neighbours link if their 3-D distance &lt; max(min, rel · expected ray spacing at that range). | NEW |
-| DYNAMIC | switch | DepthBoxFitter.GridLinkRel | `2.5f` | Grid split: neighbours link if their 3-D distance &lt; max(min, rel · expected ray spacing at that range). | NEW |
-| DYNAMIC | switch | DepthBoxFitter.GridSplit | `false` | Split the range cluster along the ray grid: neighbouring rays stay together only if their hits are close. | NEW |
-| DYNAMIC | switch | DepthBoxFitter.MaskDepthWindow | `0f` | With a mask: keep only hits within this range span (m) holding the most hits; 0 = off. | NEW |
-| DYNAMIC | switch | DepthBoxFitter.MaskErode | `false` | Drop the mask's outline cells first (depth on the outline mixes object and background). | NEW |
-| STATIC | const | BackrestEstimator.Decay | `0.995f` | per probe frame, so old evidence fades slowly |  |
-| STATIC | const | BackrestEstimator.DecideRatio | `1.35f` |  |  |
-| STATIC | const | BackrestEstimator.FootprintMargin | `0.06f` | m |  |
-| STATIC | default | BackrestEstimator.Hits | `> Mathf.RoundToInt(m_hits)` |  |  |
-| STATIC | const | BackrestEstimator.MaxNormalised | `1.2f` | Hit position normalised by max(half size, this) and clamped to ±this. |  |
-| STATIC | const | BackrestEstimator.MinHalfSize | `0.05f` | Hit position normalised by max(half size, this) and clamped to ±this. |  |
-| STATIC | const | BackrestEstimator.MinHits | `24` |  |  |
-| STATIC | const | BackrestEstimator.MinRayDistance | `0.2f` | Probe targets cover this share of the footprint; rays shorter than this are skipped; rays reach this far beyond the box (m). |  |
-| STATIC | const | BackrestEstimator.RayBeyond | `0.3f` | Probe targets cover this share of the footprint; rays shorter than this are skipped; rays reach this far beyond the box (m). |  |
-| STATIC | const | BackrestEstimator.SampleFootprint | `0.8f` | Probe targets cover this share of the footprint; rays shorter than this are skipped; rays reach this far beyond the box (m). |  |
-| STATIC | const | BackrestEstimator.SampleHigh | `0.97f` |  |  |
-| STATIC | const | BackrestEstimator.SampleLow | `0.83f` |  |  |
-| STATIC | const | BackrestEstimator.SlabHigh | `1.10f` |  |  |
-| STATIC | const | BackrestEstimator.SlabLow | `0.80f` | fraction of box height |  |
-| STATIC | const | BackrestEstimator.SwitchRatio | `1.8f` |  |  |
-| STATIC | const | BoxSolver.BehindPenaltyPx | `300f` |  |  |
-| STATIC | const | BoxSolver.HuberFraction | `0.04f` |  |  |
-| STATIC | const | BoxSolver.InlierFraction | `0.06f` |  |  |
-| STATIC | const | BoxSolver.InlierMinHuberShare | `1.5f` |  |  |
-| STATIC | const | BoxSolver.LmAttempts | `6` | Minimum keypoints; support σ floor (m); inlier px floor as a multiple of the Huber floor; LM retries per step. |  |
-| STATIC | const | BoxSolver.MaxIterations | `25` |  |  |
-| STATIC | const | BoxSolver.MaxRayParam | `10f` | Shortest usable bottom edge for yaw (m); top-keypoint ray parameter range; floor-ray parameter range (m). |  |
-| STATIC | const | BoxSolver.MaxSize | `4f` | Reject boxes larger than this in any dimension (m). |  |
-| STATIC | const | BoxSolver.MaxTopParam | `3f` | Shortest usable bottom edge for yaw (m); top-keypoint ray parameter range; floor-ray parameter range (m). |  |
-| STATIC | const | BoxSolver.MinDim | `0.02f` |  |  |
-| STATIC | const | BoxSolver.MinEdge | `0.02f` | Shortest usable bottom edge for yaw (m); top-keypoint ray parameter range; floor-ray parameter range (m). |  |
-| STATIC | const | BoxSolver.MinHuberPx | `8f` |  |  |
-| STATIC | const | BoxSolver.MinKeypoints | `6` | Minimum keypoints; support σ floor (m); inlier px floor as a multiple of the Huber floor; LM retries per step. |  |
-| STATIC | const | BoxSolver.MinRayParam | `0.05f` | Shortest usable bottom edge for yaw (m); top-keypoint ray parameter range; floor-ray parameter range (m). |  |
-| STATIC | const | BoxSolver.MinSupportSigma | `0.01f` |  |  |
-| STATIC | const | BoxSolver.MinTopParam | `0.01f` | Shortest usable bottom edge for yaw (m); top-keypoint ray parameter range; floor-ray parameter range (m). |  |
-| STATIC | const | BoxSolver.ParamCount | `7` | bx, bz, yaw, width, height, depth, y0 |  |
-| STATIC | const | BoxSolver.SupportPriorPx | `6f` |  |  |
-| STATIC | const | BoxSolver.SupportSigmas | `3f` | Bottom height may move ± (sigmas · support σ + slack) from the measured support (m). |  |
-| STATIC | const | BoxSolver.SupportSlack | `0.01f` | Bottom height may move ± (sigmas · support σ + slack) from the measured support (m). |  |
-| STATIC | const | BoxSolver.n | `ParamCount` |  |  |
-| STATIC | const | DepthBoxFitter.BackrestMinEigenRatio | `4f` | A clear line: eigenvalue ratio ≥ this (≥ 2:1 in std) and length (std, m) ≥ min. |  |
-| STATIC | const | DepthBoxFitter.BackrestMinLength | `0.08f` | A clear line: eigenvalue ratio ≥ this (≥ 2:1 in std) and length (std, m) ≥ min. |  |
-| STATIC | const | DepthBoxFitter.BackrestMinPoints | `8` |  |  |
-| STATIC | const | DepthBoxFitter.BackrestPointsPerSample | `4f` | Yaw σ (deg) = angular spread / √(n / points per sample), clamped. |  |
-| STATIC | const | DepthBoxFitter.BackrestSigmaMax | `20f` | Yaw σ (deg) = angular spread / √(n / points per sample), clamped. |  |
-| STATIC | const | DepthBoxFitter.BackrestSigmaMin | `2f` | Yaw σ (deg) = angular spread / √(n / points per sample), clamped. |  |
-| STATIC | const | DepthBoxFitter.BackrestSlabFrom | `0.75f` | Backrest slab = points above this fraction of the height. |  |
-| STATIC | const | DepthBoxFitter.ClusterGapMin | `0.12f` | Range gap that splits clusters = max(min, rel · range). |  |
-| STATIC | const | DepthBoxFitter.ClusterGapRel | `0.06f` | Range gap that splits clusters = max(min, rel · range). |  |
-| STATIC | const | DepthBoxFitter.ClusterMinOfMinPoints | `0.6f` | Smallest substantial cluster = max(MinPoints · this, share · all points). |  |
-| STATIC | const | DepthBoxFitter.ClusterMinShare | `0.2f` | Smallest substantial cluster = max(MinPoints · this, share · all points). |  |
-| STATIC | const | DepthBoxFitter.CompletionPosShare | `0.35f` | Position σ adds this share of the completed depth and a floor (m). |  |
-| STATIC | const | DepthBoxFitter.CompletionSkipShare | `0.85f` | No completion when the observed depth is at least this share of the expected depth. |  |
-| STATIC | const | DepthBoxFitter.ExcludeCentreShare | `0.5f` | Exclusion: another chair counts as this box's target (not excluded) when its centre projects into this middle share of the box width. | NEW |
-| STATIC | const | DepthBoxFitter.ExcludeMargin | `0.0f` | Exclusion: points within this margin (m) inside another chair's box are dropped. | NEW |
-| STATIC | const | DepthBoxFitter.ExtentPctHigh | `0.97f` | Minimum footprint extent (m) in the area search; extent percentiles. |  |
-| STATIC | const | DepthBoxFitter.ExtentPctLow | `0.03f` | Minimum footprint extent (m) in the area search; extent percentiles. |  |
-| STATIC | const | DepthBoxFitter.FloorSnapFloorObjects | `0.45f` | Snap the bottom to the floor when the lowest points are within this of it (floor objects / others), m. |  |
-| STATIC | const | DepthBoxFitter.FloorSnapOther | `0.10f` | Snap the bottom to the floor when the lowest points are within this of it (floor objects / others), m. |  |
-| STATIC | const | DepthBoxFitter.FootprintAboveBottom | `0.02f` | Footprint uses points at least this far above the bottom (m). |  |
-| STATIC | default | DepthBoxFitter.Grid | `11` | rays per side → 121 rays per detection |  |
-| STATIC | const | DepthBoxFitter.GridMinKeepShare | `0.25f` | Grid split: the kept component must hold at least this share of the cluster, else the cluster is kept whole. | NEW |
-| STATIC | const | DepthBoxFitter.HeightPctHigh | `0.97f` | Robust low/high height percentiles of object points. |  |
-| STATIC | const | DepthBoxFitter.HeightPctLow | `0.03f` | Robust low/high height percentiles of object points. |  |
-| STATIC | const | DepthBoxFitter.HorizontalNormalY | `0.85f` | Normal.y above which a surface counts as horizontal (support / lowest horizontal). |  |
-| STATIC | default | DepthBoxFitter.Inset | `0.08f` | fraction of the 2D box trimmed left/right (edges show background) |  |
-| STATIC | default | DepthBoxFitter.InsetY | `0.03f` | top/bottom: keep the far edge of table tops (grazing view) |  |
-| STATIC | const | DepthBoxFitter.InsideMargin | `0.03f` | Inside test margin (m). |  |
-| STATIC | const | DepthBoxFitter.MaskAimDepthWindow | `0.7f` | MaskDepthWindow used with "Depth points: Mask aim" (offline optimum 0.6–0.7 m, 2026-12-18). | NEW |
-| STATIC | const | DepthBoxFitter.MaskMinCells | `12` | Masks with fewer object cells than this are ignored (box rays are used). | NEW |
-| STATIC | const | DepthBoxFitter.MaxHeight | `3f` | Height clamp (m). |  |
-| STATIC | default | DepthBoxFitter.MaxRange | `7f` |  |  |
-| STATIC | const | DepthBoxFitter.MinExtent | `0.02f` | Minimum footprint extent (m) in the area search; extent percentiles. |  |
-| STATIC | const | DepthBoxFitter.MinHeight | `0.08f` | Height clamp (m). |  |
-| STATIC | default | DepthBoxFitter.MinPoints | `10` |  |  |
-| STATIC | const | DepthBoxFitter.MinSide | `0.05f` | Minimum box side (m). |  |
-| STATIC | const | DepthBoxFitter.MinSizeForSigma | `0.1f` | Smallest size used in relative-size σ (m). |  |
-| STATIC | default | DepthBoxFitter.NoiseA | `0.008f` |  |  |
-| STATIC | default | DepthBoxFitter.NoiseB | `0.0045f` |  |  |
-| STATIC | const | DepthBoxFitter.PointsPerIndependentSample | `8f` | Depth noise is spatially correlated: about this many points per independent sample. |  |
-| STATIC | const | DepthBoxFitter.PosSigmaFloor | `0.015f` | Position σ adds this share of the completed depth and a floor (m). |  |
-| STATIC | const | DepthBoxFitter.SilhouetteRangePctHigh | `0.95f` | Range percentiles used to project the 2D box top into the world. |  |
-| STATIC | const | DepthBoxFitter.SilhouetteRangePctLow | `0.05f` | Range percentiles used to project the 2D box top into the world. |  |
-| STATIC | const | DepthBoxFitter.SupportBand | `0.04f` | Hits within this height above the support (m) are support, not object. |  |
-| STATIC | default | DepthBoxFitter.TopBandCols | `21` |  |  |
-| STATIC | const | DepthBoxFitter.TopBandFootprintMargin | `0.05f` | Top-band hits must land within these margins of the object's footprint / range (m) and not far below the grid top. |  |
-| STATIC | const | DepthBoxFitter.TopBandMaxBelow | `0.3f` | Top-band hits must land within these margins of the object's footprint / range (m) and not far below the grid top. |  |
-| STATIC | const | DepthBoxFitter.TopBandRangeMargin | `0.15f` | Top-band hits must land within these margins of the object's footprint / range (m) and not far below the grid top. |  |
-| STATIC | default | DepthBoxFitter.TopBandRows | `6` |  |  |
-| STATIC | const | DepthBoxFitter.TopBandSideInset | `0.05f` | Top band rows span from this above the 2D box top over this share of its height; side inset of columns. |  |
-| STATIC | const | DepthBoxFitter.TopBandSpan | `0.22f` | Top band rows span from this above the 2D box top over this share of its height; side inset of columns. |  |
-| STATIC | const | DepthBoxFitter.TopBandStart | `-0.02f` | Top band rows span from this above the 2D box top over this share of its height; side inset of columns. |  |
-| STATIC | const | DepthBoxFitter.TopGainOther | `0.5f` | Raise the top toward the 2D-box silhouette when it is above by more than the gap: gain, gap (seating / others), max add (m). |  |
-| STATIC | const | DepthBoxFitter.TopGainSeating | `0.8f` | Raise the top toward the 2D-box silhouette when it is above by more than the gap: gain, gap (seating / others), max add (m). |  |
-| STATIC | const | DepthBoxFitter.TopGapOther | `0.15f` | Raise the top toward the 2D-box silhouette when it is above by more than the gap: gain, gap (seating / others), max add (m). |  |
-| STATIC | const | DepthBoxFitter.TopGapSeating | `0.04f` | Raise the top toward the 2D-box silhouette when it is above by more than the gap: gain, gap (seating / others), max add (m). |  |
-| STATIC | const | DepthBoxFitter.TopMaxAdd | `0.35f` | Raise the top toward the 2D-box silhouette when it is above by more than the gap: gain, gap (seating / others), max add (m). |  |
-| STATIC | const | DepthBoxFitter.WallCapIterations | `40` | Wall cap: iterations, tolerance behind the wall (m), step (m). |  |
-| STATIC | const | DepthBoxFitter.WallCapStep | `0.02f` |  |  |
-| STATIC | const | DepthBoxFitter.WallCapTolerance | `0.01f` |  |  |
-| STATIC | const | DepthBoxFitter.WallExplainShare | `1.5f` | A probe hit is explained by the wall within this multiple of the wall inlier band. |  |
-| STATIC | const | DepthBoxFitter.WallInlier | `0.035f` |  |  |
-| STATIC | const | DepthBoxFitter.WallMaxNormalY | `0.5f` | A wall hit is vertical (|normal.y| below this) and above the lowest object point by at least this (m). |  |
-| STATIC | const | DepthBoxFitter.WallMinAboveLowest | `0.05f` | A wall hit is vertical (|normal.y| below this) and above the lowest object point by at least this (m). |  |
-| STATIC | const | DepthBoxFitter.WallMinExplained | `4` |  |  |
-| STATIC | const | DepthBoxFitter.WallMinExplainedShare | `0.08f` | Reject a "wall" that would leave less than this share of the cluster; accept with ≥ max(n, share) explained points. |  |
-| STATIC | const | DepthBoxFitter.WallMinRemainingShare | `0.35f` | Reject a "wall" that would leave less than this share of the cluster; accept with ≥ max(n, share) explained points. |  |
-| STATIC | const | DepthBoxFitter.WallProbeEdge | `0.01f` | Probe columns just outside the 2D box: margin = max(min, rel · box width); skip if within this of the image edge. |  |
-| STATIC | const | DepthBoxFitter.WallProbeFirstRow | `0.25f` |  |  |
-| STATIC | const | DepthBoxFitter.WallProbeMarginMin | `0.015f` | Probe columns just outside the 2D box: margin = max(min, rel · box width); skip if within this of the image edge. |  |
-| STATIC | const | DepthBoxFitter.WallProbeMarginRel | `0.05f` | Probe columns just outside the 2D box: margin = max(min, rel · box width); skip if within this of the image edge. |  |
-| STATIC | const | DepthBoxFitter.WallProbeRowStep | `0.15f` |  |  |
-| STATIC | const | DepthBoxFitter.WallProbeRows | `5` | Probe rows: count, first row and step (fraction of the 2D box height). |  |
-| STATIC | const | DepthBoxFitter.YawAreaTolerance | `1.10f` | Yaw σ: angles within this area factor of the minimum; σ when the curve is flat; minimum σ (deg). |  |
-| STATIC | const | DepthBoxFitter.YawSigmaFlat | `26f` | Yaw σ: angles within this area factor of the minimum; σ when the curve is flat; minimum σ (deg). |  |
-| STATIC | const | DepthBoxFitter.YawSigmaMin | `3f` | Yaw σ: angles within this area factor of the minimum; σ when the curve is flat; minimum σ (deg). |  |
-| STATIC | const | DepthBoxFitter.YawStepDeg | `2f` | Yaw search: step (deg) and number of steps (0..88°, box symmetry is 90°). |  |
-| STATIC | const | DepthBoxFitter.YawSteps | `45` |  |  |
-| STATIC | const | FloorEstimator.ClusterAbove | `0.06f` | Floor cluster around the 10th percentile: from this below to this above (m). |  |
-| STATIC | const | FloorEstimator.ClusterBelow | `0.03f` | Floor cluster around the 10th percentile: from this below to this above (m). |  |
-| STATIC | const | FloorEstimator.FloorMinBelowHead | `0.6f` | A floor hit must face up this much and be at least this far below the head (m). |  |
-| STATIC | const | FloorEstimator.FloorMinNormalY | `0.9f` | A floor hit must face up this much and be at least this far below the head (m). |  |
-| STATIC | const | FloorEstimator.MaxSamples | `90` |  |  |
-| STATIC | const | FloorEstimator.MeanAbsToSigma | `1.25f` | Floor σ = clamp(k · mean abs deviation + add, min, max) (m). |  |
-| STATIC | const | FloorEstimator.MinSamples | `10` |  |  |
-| STATIC | const | FloorEstimator.ProbeEveryFrames | `3` | Floor probes: one ray every N frames, cycling through phases of yaw offset × pitch; ray range (m). |  |
-| STATIC | const | FloorEstimator.ProbePhases | `6` | Floor probes: one ray every N frames, cycling through phases of yaw offset × pitch; ray range (m). |  |
-| STATIC | const | FloorEstimator.ProbePitchNearDeg | `50f` |  |  |
-| STATIC | const | FloorEstimator.ProbePitchSteepDeg | `75f` |  |  |
-| STATIC | const | FloorEstimator.ProbeRange | `6f` |  |  |
-| STATIC | const | FloorEstimator.ProbeYawStepDeg | `35f` |  |  |
-| STATIC | const | FloorEstimator.SigmaAdd | `0.005f` | Floor σ = clamp(k · mean abs deviation + add, min, max) (m). |  |
-| STATIC | const | FloorEstimator.SigmaMax | `0.05f` | Floor σ = clamp(k · mean abs deviation + add, min, max) (m). |  |
-| STATIC | const | FloorEstimator.SigmaMin | `0.008f` | Floor σ = clamp(k · mean abs deviation + add, min, max) (m). |  |
-| STATIC | const | HybridFuser.AgreementFullIou | `0.5f` | Agreement (keypoints vs depth): value without keypoints; yaw / footprint-IoU shares; IoU counted as full. |  |
-| STATIC | const | HybridFuser.AgreementIouShare | `0.5f` | Agreement (keypoints vs depth): value without keypoints; yaw / footprint-IoU shares; IoU counted as full. |  |
-| STATIC | const | HybridFuser.AgreementUnknown | `0.5f` | Agreement (keypoints vs depth): value without keypoints; yaw / footprint-IoU shares; IoU counted as full. |  |
-| STATIC | const | HybridFuser.AgreementYawShare | `0.5f` | Agreement (keypoints vs depth): value without keypoints; yaw / footprint-IoU shares; IoU counted as full. |  |
-| STATIC | const | HybridFuser.BelongsMinIou | `0.25f` | Objectron keypoint bounds belong to a YOLO box at this 2D IoU. |  |
-| STATIC | default | HybridFuser.CentreGate | `0.20f` | Keypoint centre must be this close to the depth box centre (m, plus 0.5 × footprint). |  |
-| STATIC | const | HybridFuser.CropMinFraction | `0.35f` | Crop around a YOLO box for Objectron: padding factor and minimum share of the image. |  |
-| STATIC | const | HybridFuser.CropPad | `1.35f` | Crop around a YOLO box for Objectron: padding factor and minimum share of the image. |  |
-| STATIC | const | HybridFuser.FreeSpaceAllowed | `0.35f` |  |  |
-| STATIC | const | HybridFuser.FreeSpaceBehindMargin | `0.10f` |  |  |
-| STATIC | const | HybridFuser.FreeSpaceCoreShare | `0.5f` |  |  |
-| STATIC | const | HybridFuser.FreeSpaceFalloff | `0.45f` |  |  |
-| STATIC | const | HybridFuser.FreeSpaceHeightLow | `0.3f` |  |  |
-| STATIC | const | HybridFuser.FreeSpaceHeightSpan | `0.45f` |  |  |
-| STATIC | const | HybridFuser.FreeSpaceMinDistance | `0.3f` |  |  |
-| STATIC | const | HybridFuser.FreeSpaceMinRays | `4` | Free-space score: needs this many rays; violation share allowed, fall-off; value when too few rays. |  |
-| STATIC | const | HybridFuser.FreeSpaceRayBeyond | `3f` |  |  |
-| STATIC | const | HybridFuser.FreeSpaceRays | `16` | Free-space check: rays, height range (share of box height), core share of the footprint, min distance, ray reach beyond, margin behind the box (m). |  |
-| STATIC | const | HybridFuser.FreeSpaceUnknown | `0.7f` |  |  |
-| STATIC | const | HybridFuser.HeightBlendShare | `0.5f` | Keypoint height is used only if taller by at least this (m); then blended with this share of the weight. |  |
-| STATIC | default | HybridFuser.ShapeAgreeDeg | `35f` |  |  |
-| STATIC | const | HybridFuser.SupportFalloff | `0.25f` | Support check: bottom-to-floor gap that is free, then linear fall-off over this (m). |  |
-| STATIC | const | HybridFuser.SupportFreeGap | `0.05f` | Support check: bottom-to-floor gap that is free, then linear fall-off over this (m). |  |
-| STATIC | const | HybridFuser.TallerByAtLeast | `0.04f` | Keypoint height is used only if taller by at least this (m); then blended with this share of the weight. |  |
-| STATIC | const | HybridFuser.VerifyAgreementWeight | `0.25f` | Verification V = weights · (support, free space, agreement). |  |
-| STATIC | const | HybridFuser.VerifyFreeSpaceWeight | `0.40f` | Verification V = weights · (support, free space, agreement). |  |
-| STATIC | const | HybridFuser.VerifySupportWeight | `0.35f` | Verification V = weights · (support, free space, agreement). |  |
-| STATIC | default | HybridFuser.YawWeight | `1f` | How far the heading moves from the depth yaw to the keypoint yaw (× quality × agreement). |  |
-| STATIC | const | HybridFuser.n | `20` |  |  |
-| STATIC | const | SupportPlaneEstimator.CentroidOffsetFarY | `0.03f` | Extra rays around the bottom-face centroid: viewport offsets and the minimum hit normal Y. |  |
-| STATIC | const | SupportPlaneEstimator.CentroidOffsetNearY | `0.01f` | Extra rays around the bottom-face centroid: viewport offsets and the minimum hit normal Y. |  |
-| STATIC | const | SupportPlaneEstimator.CentroidOffsetX | `0.015f` | Extra rays around the bottom-face centroid: viewport offsets and the minimum hit normal Y. |  |
-| STATIC | const | SupportPlaneEstimator.LocalAgreesWithFloor | `0.08f` | Local support agrees with the floor model within this (m); rays reach this far (m). |  |
-| STATIC | const | SupportPlaneEstimator.LocalBand | `0.04f` |  |  |
-| STATIC | const | SupportPlaneEstimator.LocalMinHits | `3` | Needs this many hits; the support cluster is within this above the second-lowest hit (m); σ range (m). |  |
-| STATIC | const | SupportPlaneEstimator.LocalMinNormalY | `0.7f` | Extra rays around the bottom-face centroid: viewport offsets and the minimum hit normal Y. |  |
-| STATIC | const | SupportPlaneEstimator.LocalRayRange | `8f` | Local support agrees with the floor model within this (m); rays reach this far (m). |  |
-| STATIC | const | SupportPlaneEstimator.LocalSigmaMax | `0.06f` |  |  |
-| STATIC | const | SupportPlaneEstimator.LocalSigmaMin | `0.012f` |  |  |
+| status | kind | class.name | value | meaning |
+|---|---|---|---|---|
+| DYNAMIC | switch | DepthBoxFitter.CompletionScale | `1f` | category's typical short side. 1 = as before (2026-11), 0 = off (box = only what depth saw; the tracker's multi-view fusion has to find the back). Menu: Back fi |
+| DYNAMIC | switch | DepthBoxFitter.EdgePad | `(default)` | robust percentiles drop the outermost ones, so the true edge lies beyond the outermost kept point.</summary> |
+| DYNAMIC | switch | DepthBoxFitter.GridLinkMin | `0.05f` | Grid split: neighbours link if their 3-D distance &lt; max(min, rel · expected ray spacing at that range). |
+| DYNAMIC | switch | DepthBoxFitter.GridLinkRel | `2.5f` | Grid split: neighbours link if their 3-D distance &lt; max(min, rel · expected ray spacing at that range). |
+| DYNAMIC | switch | DepthBoxFitter.GridSplit | `false` | Split the range cluster along the ray grid: neighbouring rays stay together only if their hits are close. |
+| DYNAMIC | switch | DepthBoxFitter.MaskDepthWindow | `0f` | With a mask: keep only hits within this range span (m) holding the most hits; 0 = off. |
+| DYNAMIC | switch | DepthBoxFitter.MaskErode | `false` | Drop the mask's outline cells first (depth on the outline mixes object and background). |
+| DYNAMIC | switch | DepthBoxFitter.TopPad | `(default)` | Added to the top (m), for the same reason (thin backrest rails, mesh backs). |
+| STATIC | const | BackrestEstimator.Decay | `0.995f` | per probe frame, so old evidence fades slowly |
+| STATIC | const | BackrestEstimator.DecideRatio | `1.35f` |  |
+| STATIC | const | BackrestEstimator.FootprintMargin | `0.06f` | m |
+| STATIC | default | BackrestEstimator.Hits | `> Mathf.RoundToInt(m_hits)` |  |
+| STATIC | const | BackrestEstimator.MaxNormalised | `1.2f` | Hit position normalised by max(half size, this) and clamped to ±this. |
+| STATIC | const | BackrestEstimator.MinHalfSize | `0.05f` | Hit position normalised by max(half size, this) and clamped to ±this. |
+| STATIC | const | BackrestEstimator.MinHits | `24` |  |
+| STATIC | const | BackrestEstimator.MinRayDistance | `0.2f` | Probe targets cover this share of the footprint; rays shorter than this are skipped; rays reach this far beyond the box (m). |
+| STATIC | const | BackrestEstimator.RayBeyond | `0.3f` | Probe targets cover this share of the footprint; rays shorter than this are skipped; rays reach this far beyond the box (m). |
+| STATIC | const | BackrestEstimator.SampleFootprint | `0.8f` | Probe targets cover this share of the footprint; rays shorter than this are skipped; rays reach this far beyond the box (m). |
+| STATIC | const | BackrestEstimator.SampleHigh | `0.97f` |  |
+| STATIC | const | BackrestEstimator.SampleLow | `0.83f` |  |
+| STATIC | const | BackrestEstimator.SlabHigh | `1.10f` |  |
+| STATIC | const | BackrestEstimator.SlabLow | `0.80f` | fraction of box height |
+| STATIC | const | BackrestEstimator.SwitchRatio | `1.8f` |  |
+| STATIC | const | BoxSolver.BehindPenaltyPx | `300f` |  |
+| STATIC | const | BoxSolver.HuberFraction | `0.04f` |  |
+| STATIC | const | BoxSolver.InlierFraction | `0.06f` |  |
+| STATIC | const | BoxSolver.InlierMinHuberShare | `1.5f` |  |
+| STATIC | const | BoxSolver.LmAttempts | `6` | Minimum keypoints; support σ floor (m); inlier px floor as a multiple of the Huber floor; LM retries per step. |
+| STATIC | const | BoxSolver.MaxIterations | `25` |  |
+| STATIC | const | BoxSolver.MaxRayParam | `10f` | Shortest usable bottom edge for yaw (m); top-keypoint ray parameter range; floor-ray parameter range (m). |
+| STATIC | const | BoxSolver.MaxSize | `4f` | Reject boxes larger than this in any dimension (m). |
+| STATIC | const | BoxSolver.MaxTopParam | `3f` | Shortest usable bottom edge for yaw (m); top-keypoint ray parameter range; floor-ray parameter range (m). |
+| STATIC | const | BoxSolver.MinDim | `0.02f` |  |
+| STATIC | const | BoxSolver.MinEdge | `0.02f` | Shortest usable bottom edge for yaw (m); top-keypoint ray parameter range; floor-ray parameter range (m). |
+| STATIC | const | BoxSolver.MinHuberPx | `8f` |  |
+| STATIC | const | BoxSolver.MinKeypoints | `6` | Minimum keypoints; support σ floor (m); inlier px floor as a multiple of the Huber floor; LM retries per step. |
+| STATIC | const | BoxSolver.MinRayParam | `0.05f` | Shortest usable bottom edge for yaw (m); top-keypoint ray parameter range; floor-ray parameter range (m). |
+| STATIC | const | BoxSolver.MinSupportSigma | `0.01f` |  |
+| STATIC | const | BoxSolver.MinTopParam | `0.01f` | Shortest usable bottom edge for yaw (m); top-keypoint ray parameter range; floor-ray parameter range (m). |
+| STATIC | const | BoxSolver.ParamCount | `7` | bx, bz, yaw, width, height, depth, y0 |
+| STATIC | const | BoxSolver.SupportPriorPx | `6f` |  |
+| STATIC | const | BoxSolver.SupportSigmas | `3f` | Bottom height may move ± (sigmas · support σ + slack) from the measured support (m). |
+| STATIC | const | BoxSolver.SupportSlack | `0.01f` | Bottom height may move ± (sigmas · support σ + slack) from the measured support (m). |
+| STATIC | const | BoxSolver.n | `ParamCount` |  |
+| STATIC | const | DepthBoxFitter.BackrestMinEigenRatio | `4f` | A clear line: eigenvalue ratio ≥ this (≥ 2:1 in std) and length (std, m) ≥ min. |
+| STATIC | const | DepthBoxFitter.BackrestMinLength | `0.08f` | A clear line: eigenvalue ratio ≥ this (≥ 2:1 in std) and length (std, m) ≥ min. |
+| STATIC | const | DepthBoxFitter.BackrestMinPoints | `8` |  |
+| STATIC | const | DepthBoxFitter.BackrestPointsPerSample | `4f` | Yaw σ (deg) = angular spread / √(n / points per sample), clamped. |
+| STATIC | const | DepthBoxFitter.BackrestSigmaMax | `20f` | Yaw σ (deg) = angular spread / √(n / points per sample), clamped. |
+| STATIC | const | DepthBoxFitter.BackrestSigmaMin | `2f` | Yaw σ (deg) = angular spread / √(n / points per sample), clamped. |
+| STATIC | const | DepthBoxFitter.BackrestSlabFrom | `0.75f` | Backrest slab = points above this fraction of the height. |
+| STATIC | const | DepthBoxFitter.ClusterGapMin | `0.12f` | Range gap that splits clusters = max(min, rel · range). |
+| STATIC | const | DepthBoxFitter.ClusterGapRel | `0.06f` | Range gap that splits clusters = max(min, rel · range). |
+| STATIC | const | DepthBoxFitter.ClusterMinOfMinPoints | `0.6f` | Smallest substantial cluster = max(MinPoints · this, share · all points). |
+| STATIC | const | DepthBoxFitter.ClusterMinShare | `0.2f` | Smallest substantial cluster = max(MinPoints · this, share · all points). |
+| STATIC | const | DepthBoxFitter.CompletionPosShare | `0.35f` | Position σ adds this share of the completed depth and a floor (m). |
+| STATIC | const | DepthBoxFitter.CompletionSkipShare | `0.85f` | No completion when the observed depth is at least this share of the expected depth. |
+| STATIC | const | DepthBoxFitter.ExcludeCentreShare | `0.5f` | Exclusion: another chair counts as this box's target (not excluded) when its centre projects into this middle share of the box width. |
+| STATIC | const | DepthBoxFitter.ExcludeMargin | `0.0f` | Exclusion: points within this margin (m) inside another chair's box are dropped. |
+| STATIC | const | DepthBoxFitter.ExtentPctHigh | `0.97f` | Minimum footprint extent (m) in the area search; extent percentiles. |
+| STATIC | const | DepthBoxFitter.ExtentPctLow | `0.03f` | Minimum footprint extent (m) in the area search; extent percentiles. |
+| STATIC | const | DepthBoxFitter.FloorSnapFloorObjects | `0.45f` | Snap the bottom to the floor when the lowest points are within this of it (floor objects / others), m. |
+| STATIC | const | DepthBoxFitter.FloorSnapOther | `0.10f` | Snap the bottom to the floor when the lowest points are within this of it (floor objects / others), m. |
+| STATIC | const | DepthBoxFitter.FootprintAboveBottom | `0.02f` | Footprint uses points at least this far above the bottom (m). |
+| STATIC | default | DepthBoxFitter.Grid | `11` | rays per side → 121 rays per detection |
+| STATIC | const | DepthBoxFitter.GridMinKeepShare | `0.25f` | Grid split: the kept component must hold at least this share of the cluster, else the cluster is kept whole. |
+| STATIC | const | DepthBoxFitter.HeightPctHigh | `0.97f` | Robust low/high height percentiles of object points. |
+| STATIC | const | DepthBoxFitter.HeightPctLow | `0.03f` | Robust low/high height percentiles of object points. |
+| STATIC | const | DepthBoxFitter.HorizontalNormalY | `0.85f` | Normal.y above which a surface counts as horizontal (support / lowest horizontal). |
+| STATIC | default | DepthBoxFitter.Inset | `0.08f` | fraction of the 2D box trimmed left/right (edges show background) |
+| STATIC | default | DepthBoxFitter.InsetY | `0.03f` | top/bottom: keep the far edge of table tops (grazing view) |
+| STATIC | const | DepthBoxFitter.InsideMargin | `0.03f` | Inside test margin (m). |
+| STATIC | const | DepthBoxFitter.MaskAimDepthWindow | `0.7f` | MaskDepthWindow used with "Depth points: Mask aim" (offline optimum 0.6–0.7 m, 2026-12-18). |
+| STATIC | const | DepthBoxFitter.MaskMinCells | `12` | Masks with fewer object cells than this are ignored (box rays are used). |
+| STATIC | const | DepthBoxFitter.MaxHeight | `3f` | Height clamp (m). |
+| STATIC | default | DepthBoxFitter.MaxRange | `7f` |  |
+| STATIC | const | DepthBoxFitter.MinExtent | `0.02f` | Minimum footprint extent (m) in the area search; extent percentiles. |
+| STATIC | const | DepthBoxFitter.MinHeight | `0.08f` | Height clamp (m). |
+| STATIC | default | DepthBoxFitter.MinPoints | `10` |  |
+| STATIC | const | DepthBoxFitter.MinSide | `0.05f` | Minimum box side (m). |
+| STATIC | const | DepthBoxFitter.MinSizeForSigma | `0.1f` | Smallest size used in relative-size σ (m). |
+| STATIC | default | DepthBoxFitter.NoiseA | `0.008f` |  |
+| STATIC | default | DepthBoxFitter.NoiseB | `0.0045f` |  |
+| STATIC | const | DepthBoxFitter.PointsPerIndependentSample | `8f` | Depth noise is spatially correlated: about this many points per independent sample. |
+| STATIC | const | DepthBoxFitter.PosSigmaFloor | `0.015f` | Position σ adds this share of the completed depth and a floor (m). |
+| STATIC | const | DepthBoxFitter.SilhouetteRangePctHigh | `0.95f` | Range percentiles used to project the 2D box top into the world. |
+| STATIC | const | DepthBoxFitter.SilhouetteRangePctLow | `0.05f` | Range percentiles used to project the 2D box top into the world. |
+| STATIC | const | DepthBoxFitter.SupportBand | `0.04f` | Hits within this height above the support (m) are support, not object. |
+| STATIC | default | DepthBoxFitter.TopBandCols | `21` |  |
+| STATIC | const | DepthBoxFitter.TopBandFootprintMargin | `0.05f` | Top-band hits must land within these margins of the object's footprint / range (m) and not far below the grid top. |
+| STATIC | const | DepthBoxFitter.TopBandMaxBelow | `0.3f` | Top-band hits must land within these margins of the object's footprint / range (m) and not far below the grid top. |
+| STATIC | const | DepthBoxFitter.TopBandRangeMargin | `0.15f` | Top-band hits must land within these margins of the object's footprint / range (m) and not far below the grid top. |
+| STATIC | default | DepthBoxFitter.TopBandRows | `6` |  |
+| STATIC | const | DepthBoxFitter.TopBandSideInset | `0.05f` | Top band rows span from this above the 2D box top over this share of its height; side inset of columns. |
+| STATIC | const | DepthBoxFitter.TopBandSpan | `0.22f` | Top band rows span from this above the 2D box top over this share of its height; side inset of columns. |
+| STATIC | const | DepthBoxFitter.TopBandStart | `-0.02f` | Top band rows span from this above the 2D box top over this share of its height; side inset of columns. |
+| STATIC | const | DepthBoxFitter.TopGainOther | `0.5f` | Raise the top toward the 2D-box silhouette when it is above by more than the gap: gain, gap (seating / others), max add (m). |
+| STATIC | const | DepthBoxFitter.TopGainSeating | `0.8f` | Raise the top toward the 2D-box silhouette when it is above by more than the gap: gain, gap (seating / others), max add (m). |
+| STATIC | const | DepthBoxFitter.TopGapOther | `0.15f` | Raise the top toward the 2D-box silhouette when it is above by more than the gap: gain, gap (seating / others), max add (m). |
+| STATIC | const | DepthBoxFitter.TopGapSeating | `0.04f` | Raise the top toward the 2D-box silhouette when it is above by more than the gap: gain, gap (seating / others), max add (m). |
+| STATIC | const | DepthBoxFitter.TopMaxAdd | `0.35f` | Raise the top toward the 2D-box silhouette when it is above by more than the gap: gain, gap (seating / others), max add (m). |
+| STATIC | const | DepthBoxFitter.WallCapIterations | `40` | Wall cap: iterations, tolerance behind the wall (m), step (m). |
+| STATIC | const | DepthBoxFitter.WallCapStep | `0.02f` |  |
+| STATIC | const | DepthBoxFitter.WallCapTolerance | `0.01f` |  |
+| STATIC | const | DepthBoxFitter.WallExplainShare | `1.5f` | A probe hit is explained by the wall within this multiple of the wall inlier band. |
+| STATIC | const | DepthBoxFitter.WallInlier | `0.035f` |  |
+| STATIC | const | DepthBoxFitter.WallMaxNormalY | `0.5f` | A wall hit is vertical (|normal.y| below this) and above the lowest object point by at least this (m). |
+| STATIC | const | DepthBoxFitter.WallMinAboveLowest | `0.05f` | A wall hit is vertical (|normal.y| below this) and above the lowest object point by at least this (m). |
+| STATIC | const | DepthBoxFitter.WallMinExplained | `4` |  |
+| STATIC | const | DepthBoxFitter.WallMinExplainedShare | `0.08f` | Reject a "wall" that would leave less than this share of the cluster; accept with ≥ max(n, share) explained points. |
+| STATIC | const | DepthBoxFitter.WallMinRemainingShare | `0.35f` | Reject a "wall" that would leave less than this share of the cluster; accept with ≥ max(n, share) explained points. |
+| STATIC | const | DepthBoxFitter.WallProbeEdge | `0.01f` | Probe columns just outside the 2D box: margin = max(min, rel · box width); skip if within this of the image edge. |
+| STATIC | const | DepthBoxFitter.WallProbeFirstRow | `0.25f` |  |
+| STATIC | const | DepthBoxFitter.WallProbeMarginMin | `0.015f` | Probe columns just outside the 2D box: margin = max(min, rel · box width); skip if within this of the image edge. |
+| STATIC | const | DepthBoxFitter.WallProbeMarginRel | `0.05f` | Probe columns just outside the 2D box: margin = max(min, rel · box width); skip if within this of the image edge. |
+| STATIC | const | DepthBoxFitter.WallProbeRowStep | `0.15f` |  |
+| STATIC | const | DepthBoxFitter.WallProbeRows | `5` | Probe rows: count, first row and step (fraction of the 2D box height). |
+| STATIC | const | DepthBoxFitter.YawAreaTolerance | `1.10f` | Yaw σ: angles within this area factor of the minimum; σ when the curve is flat; minimum σ (deg). |
+| STATIC | const | DepthBoxFitter.YawSigmaFlat | `26f` | Yaw σ: angles within this area factor of the minimum; σ when the curve is flat; minimum σ (deg). |
+| STATIC | const | DepthBoxFitter.YawSigmaMin | `3f` | Yaw σ: angles within this area factor of the minimum; σ when the curve is flat; minimum σ (deg). |
+| STATIC | const | DepthBoxFitter.YawStepDeg | `2f` | Yaw search: step (deg) and number of steps (0..88°, box symmetry is 90°). |
+| STATIC | const | DepthBoxFitter.YawSteps | `45` |  |
+| STATIC | const | FloorEstimator.ClusterAbove | `0.06f` | Floor cluster around the 10th percentile: from this below to this above (m). |
+| STATIC | const | FloorEstimator.ClusterBelow | `0.03f` | Floor cluster around the 10th percentile: from this below to this above (m). |
+| STATIC | const | FloorEstimator.FloorMinBelowHead | `0.6f` | A floor hit must face up this much and be at least this far below the head (m). |
+| STATIC | const | FloorEstimator.FloorMinNormalY | `0.9f` | A floor hit must face up this much and be at least this far below the head (m). |
+| STATIC | const | FloorEstimator.MaxSamples | `90` |  |
+| STATIC | const | FloorEstimator.MeanAbsToSigma | `1.25f` | Floor σ = clamp(k · mean abs deviation + add, min, max) (m). |
+| STATIC | const | FloorEstimator.MinSamples | `10` |  |
+| STATIC | const | FloorEstimator.ProbeEveryFrames | `3` | Floor probes: one ray every N frames, cycling through phases of yaw offset × pitch; ray range (m). |
+| STATIC | const | FloorEstimator.ProbePhases | `6` | Floor probes: one ray every N frames, cycling through phases of yaw offset × pitch; ray range (m). |
+| STATIC | const | FloorEstimator.ProbePitchNearDeg | `50f` |  |
+| STATIC | const | FloorEstimator.ProbePitchSteepDeg | `75f` |  |
+| STATIC | const | FloorEstimator.ProbeRange | `6f` |  |
+| STATIC | const | FloorEstimator.ProbeYawStepDeg | `35f` |  |
+| STATIC | const | FloorEstimator.SigmaAdd | `0.005f` | Floor σ = clamp(k · mean abs deviation + add, min, max) (m). |
+| STATIC | const | FloorEstimator.SigmaMax | `0.05f` | Floor σ = clamp(k · mean abs deviation + add, min, max) (m). |
+| STATIC | const | FloorEstimator.SigmaMin | `0.008f` | Floor σ = clamp(k · mean abs deviation + add, min, max) (m). |
+| STATIC | const | HybridFuser.AgreementFullIou | `0.5f` | Agreement (keypoints vs depth): value without keypoints; yaw / footprint-IoU shares; IoU counted as full. |
+| STATIC | const | HybridFuser.AgreementIouShare | `0.5f` | Agreement (keypoints vs depth): value without keypoints; yaw / footprint-IoU shares; IoU counted as full. |
+| STATIC | const | HybridFuser.AgreementUnknown | `0.5f` | Agreement (keypoints vs depth): value without keypoints; yaw / footprint-IoU shares; IoU counted as full. |
+| STATIC | const | HybridFuser.AgreementYawShare | `0.5f` | Agreement (keypoints vs depth): value without keypoints; yaw / footprint-IoU shares; IoU counted as full. |
+| STATIC | const | HybridFuser.BelongsMinIou | `0.25f` | Objectron keypoint bounds belong to a YOLO box at this 2D IoU. |
+| STATIC | default | HybridFuser.CentreGate | `0.20f` | Keypoint centre must be this close to the depth box centre (m, plus 0.5 × footprint). |
+| STATIC | const | HybridFuser.CropMinFraction | `0.35f` | Crop around a YOLO box for Objectron: padding factor and minimum share of the image. |
+| STATIC | const | HybridFuser.CropPad | `1.35f` | Crop around a YOLO box for Objectron: padding factor and minimum share of the image. |
+| STATIC | const | HybridFuser.FreeSpaceAllowed | `0.35f` |  |
+| STATIC | const | HybridFuser.FreeSpaceBehindMargin | `0.10f` |  |
+| STATIC | const | HybridFuser.FreeSpaceCoreShare | `0.5f` |  |
+| STATIC | const | HybridFuser.FreeSpaceFalloff | `0.45f` |  |
+| STATIC | const | HybridFuser.FreeSpaceHeightLow | `0.3f` |  |
+| STATIC | const | HybridFuser.FreeSpaceHeightSpan | `0.45f` |  |
+| STATIC | const | HybridFuser.FreeSpaceMinDistance | `0.3f` |  |
+| STATIC | const | HybridFuser.FreeSpaceMinRays | `4` | Free-space score: needs this many rays; violation share allowed, fall-off; value when too few rays. |
+| STATIC | const | HybridFuser.FreeSpaceRayBeyond | `3f` |  |
+| STATIC | const | HybridFuser.FreeSpaceRays | `16` | Free-space check: rays, height range (share of box height), core share of the footprint, min distance, ray reach beyond, margin behind the box (m). |
+| STATIC | const | HybridFuser.FreeSpaceUnknown | `0.7f` |  |
+| STATIC | const | HybridFuser.HeightBlendShare | `0.5f` | Keypoint height is used only if taller by at least this (m); then blended with this share of the weight. |
+| STATIC | default | HybridFuser.ShapeAgreeDeg | `35f` |  |
+| STATIC | const | HybridFuser.SupportFalloff | `0.25f` | Support check: bottom-to-floor gap that is free, then linear fall-off over this (m). |
+| STATIC | const | HybridFuser.SupportFreeGap | `0.05f` | Support check: bottom-to-floor gap that is free, then linear fall-off over this (m). |
+| STATIC | const | HybridFuser.TallerByAtLeast | `0.04f` | Keypoint height is used only if taller by at least this (m); then blended with this share of the weight. |
+| STATIC | const | HybridFuser.VerifyAgreementWeight | `0.25f` | Verification V = weights · (support, free space, agreement). |
+| STATIC | const | HybridFuser.VerifyFreeSpaceWeight | `0.40f` | Verification V = weights · (support, free space, agreement). |
+| STATIC | const | HybridFuser.VerifySupportWeight | `0.35f` | Verification V = weights · (support, free space, agreement). |
+| STATIC | default | HybridFuser.YawWeight | `1f` | How far the heading moves from the depth yaw to the keypoint yaw (× quality × agreement). |
+| STATIC | const | HybridFuser.n | `20` |  |
+| STATIC | const | SupportPlaneEstimator.CentroidOffsetFarY | `0.03f` | Extra rays around the bottom-face centroid: viewport offsets and the minimum hit normal Y. |
+| STATIC | const | SupportPlaneEstimator.CentroidOffsetNearY | `0.01f` | Extra rays around the bottom-face centroid: viewport offsets and the minimum hit normal Y. |
+| STATIC | const | SupportPlaneEstimator.CentroidOffsetX | `0.015f` | Extra rays around the bottom-face centroid: viewport offsets and the minimum hit normal Y. |
+| STATIC | const | SupportPlaneEstimator.LocalAgreesWithFloor | `0.08f` | Local support agrees with the floor model within this (m); rays reach this far (m). |
+| STATIC | const | SupportPlaneEstimator.LocalBand | `0.04f` |  |
+| STATIC | const | SupportPlaneEstimator.LocalMinHits | `3` | Needs this many hits; the support cluster is within this above the second-lowest hit (m); σ range (m). |
+| STATIC | const | SupportPlaneEstimator.LocalMinNormalY | `0.7f` | Extra rays around the bottom-face centroid: viewport offsets and the minimum hit normal Y. |
+| STATIC | const | SupportPlaneEstimator.LocalRayRange | `8f` | Local support agrees with the floor model within this (m); rays reach this far (m). |
+| STATIC | const | SupportPlaneEstimator.LocalSigmaMax | `0.06f` |  |
+| STATIC | const | SupportPlaneEstimator.LocalSigmaMin | `0.012f` |  |
 
 ## Tracking
 
-| status | kind | class.name | value | meaning | change |
-|---|---|---|---|---|---|
-| DYNAMIC | switch | ConfidenceModel.UseCalibration | `(default)` | Hybrid mode: show calibrated confidence = P(box is correct, 3D IoU ≥ 0.25) instead of the raw track score. Isotonic fit on 5 sessions / 2 rooms incl. false posi |  |
-| DYNAMIC | switch | OverlapResolver.Enabled | `true` |  | NEW |
-| DYNAMIC | switch | Pair.AssignByDistance | `true` | Association switches (2026-12-20 churn study; defaults are the measured best). | NEW |
-| DYNAMIC | switch | Pair.PartialNoBirth | `true` | Association switches (2026-12-20 churn study; defaults are the measured best). | NEW |
-| DYNAMIC | switch | Pair.SkipSameFrameDuplicates | `true` | Association switches (2026-12-20 churn study; defaults are the measured best). | NEW |
-| DYNAMIC | switch | TrackedObject.EgoFusion | `(default)` | L1 (Weiszfeld) heading median instead of the quality-weighted mean with time decay.</summary> |  |
-| DYNAMIC | switch | TrackedObject.HuberK | `2f` | Mahalanobis distance beyond which an observation is down-weighted (Huber) / ignored for size and yaw. |  |
-| DYNAMIC | switch | TrackedObject.OutlierGate | `3f` | Mahalanobis distance beyond which an observation is down-weighted (Huber) / ignored for size and yaw. |  |
-| DYNAMIC | switch | TrackedObject.PartialAsSighting | `true` | from its top part alone would drag the estimate up and back (2026-12-20 table-room study). Switch for comparison.</summary> | NEW |
-| DYNAMIC | switch | TrackedObject.SigmaAlong | `0.10f` | Single-frame error along the camera→object ray and across it (m), measured against ground truth. |  |
-| DYNAMIC | switch | TrackedObject.SigmaLateral | `0.05f` | Single-frame error along the camera→object ray and across it (m), measured against ground truth. |  |
-| STATIC | const | ChairPointMap.AboveFloor | `0.04f` | Points kept: at least this far above the floor and within this range of the camera (m). |  |
-| STATIC | default | ChairPointMap.Capacity | `80000` |  |  |
-| STATIC | const | ChairPointMap.Cell | `0.25f` |  |  |
-| STATIC | default | ChairPointMap.Count | `> m_points.Count` |  |  |
-| STATIC | const | ChairPointMap.MaxRange | `5f` | Points kept: at least this far above the floor and within this range of the camera (m). |  |
-| STATIC | const | ChairPointMap.Voxel | `0.02f` |  |  |
-| STATIC | const | ConfidenceModel.AgreementExponent | `1.5f` | Agreement A = inlier fraction ^ this. |  |
-| STATIC | const | ConfidenceModel.ConfirmMinHits | `4` |  |  |
-| STATIC | const | ConfidenceModel.ConfirmPlacement | `0.40f` | Placement rule: confirm when the placement confidence (expected IoU) reaches this with enough hits. |  |
-| STATIC | const | ConfidenceModel.ConfirmPlacementMinHits | `6` |  |  |
-| STATIC | const | ConfidenceModel.ConfirmThreshold | `0.55f` |  |  |
-| STATIC | const | ConfidenceModel.ConsistencyPositionM | `0.035f` | Consistency K: Gaussian widths for σ/√n_eff of position (m), heading (deg), size (relative). |  |
-| STATIC | const | ConfidenceModel.ConsistencySizeRel | `0.07f` | Consistency K: Gaussian widths for σ/√n_eff of position (m), heading (deg), size (relative). |  |
-| STATIC | const | ConfidenceModel.ConsistencyYawDeg | `8f` | Consistency K: Gaussian widths for σ/√n_eff of position (m), heading (deg), size (relative). |  |
-| STATIC | const | ConfidenceModel.DepthClusterFloor | `0.6f` | fit term = clamp(floor + gain · inside fraction) · (floor + gain · cluster fraction). |  |
-| STATIC | const | ConfidenceModel.DepthClusterGain | `0.4f` | fit term = clamp(floor + gain · inside fraction) · (floor + gain · cluster fraction). |  |
-| STATIC | const | ConfidenceModel.DepthCompletionPenalty | `0.45f` | Coverage term: full at this many object points; completion penalty; minimum typical short side (m). |  |
-| STATIC | const | ConfidenceModel.DepthFarDistance | `3f` | Distance term: 1 up to this (m), then exp(−(d − far) / falloff). |  |
-| STATIC | const | ConfidenceModel.DepthFarFalloff | `1.5f` | Distance term: 1 up to this (m), then exp(−(d − far) / falloff). |  |
-| STATIC | const | ConfidenceModel.DepthFullPoints | `40f` | Coverage term: full at this many object points; completion penalty; minimum typical short side (m). |  |
-| STATIC | const | ConfidenceModel.DepthFullScore | `0.6f` | Score term = clamp(score / this, ScoreQualityMin, 1). |  |
-| STATIC | const | ConfidenceModel.DepthInsideFloor | `0.35f` | fit term = clamp(floor + gain · inside fraction) · (floor + gain · cluster fraction). |  |
-| STATIC | const | ConfidenceModel.DepthInsideGain | `0.65f` | fit term = clamp(floor + gain · inside fraction) · (floor + gain · cluster fraction). |  |
-| STATIC | const | ConfidenceModel.DepthMinTypicalShort | `0.2f` | Coverage term: full at this many object points; completion penalty; minimum typical short side (m). |  |
-| STATIC | const | ConfidenceModel.DepthNoFloorSupport | `0.75f` | Support term when the bottom did not come from the floor model. |  |
-| STATIC | const | ConfidenceModel.EvidenceScale | `1.2f` | Evidence E = 1 − exp(−Σ inlier weights / this). |  |
-| STATIC | const | ConfidenceModel.MaxConfidence | `0.99f` | Upper bound of the track confidence and of the calibrated value. |  |
-| STATIC | const | ConfidenceModel.NearDistance | `0.45f` | Closer than this (m) the object is partly out of view: distance quality = NearDistanceQuality. |  |
-| STATIC | const | ConfidenceModel.NearDistanceQuality | `0.6f` | Closer than this (m) the object is partly out of view: distance quality = NearDistanceQuality. |  |
-| STATIC | const | ConfidenceModel.ObjFarDistance | `2.8f` | Distance term: 1 up to this (m), then exp(−(d − far) / falloff). |  |
-| STATIC | const | ConfidenceModel.ObjFarFalloff | `2f` | Distance term: 1 up to this (m), then exp(−(d − far) / falloff). |  |
-| STATIC | const | ConfidenceModel.ObjGravityMin | `0.2f` | Gravity term from the model's verticality: unknown value, ramp start and width, minimum. |  |
-| STATIC | const | ConfidenceModel.ObjGravityUnknown | `0.85f` | Gravity term from the model's verticality: unknown value, ramp start and width, minimum. |  |
-| STATIC | const | ConfidenceModel.ObjInlierFloor | `0.5f` | Reprojection term: Gaussian of normalised RMS (≈ Objectron noise) · (floor + gain · inliers). |  |
-| STATIC | const | ConfidenceModel.ObjInlierGain | `0.5f` | Reprojection term: Gaussian of normalised RMS (≈ Objectron noise) · (floor + gain · inliers). |  |
-| STATIC | const | ConfidenceModel.ObjRmsSigma | `0.08f` | Reprojection term: Gaussian of normalised RMS (≈ Objectron noise) · (floor + gain · inliers). |  |
-| STATIC | const | ConfidenceModel.ObjSupportHitFloor | `0.6f` | Support term: Gaussian width of the support-height σ after a free 1 cm; ray-hit floor and gain. |  |
-| STATIC | const | ConfidenceModel.ObjSupportHitGain | `0.4f` | Support term: Gaussian width of the support-height σ after a free 1 cm; ray-hit floor and gain. |  |
-| STATIC | const | ConfidenceModel.ObjSupportSigma | `0.035f` | Support term: Gaussian width of the support-height σ after a free 1 cm; ray-hit floor and gain. |  |
-| STATIC | const | ConfidenceModel.ObjSupportSigmaFree | `0.01f` | Support term: Gaussian width of the support-height σ after a free 1 cm; ray-hit floor and gain. |  |
-| STATIC | const | ConfidenceModel.ObjVerticalityLow | `0.55f` | Gravity term from the model's verticality: unknown value, ramp start and width, minimum. |  |
-| STATIC | const | ConfidenceModel.ObjVerticalityRange | `0.35f` | Gravity term from the model's verticality: unknown value, ramp start and width, minimum. |  |
-| STATIC | const | ConfidenceModel.PresencePerMiss | `0.15f` | Presence P = 1 / (1 + this · misses). |  |
-| STATIC | const | ConfidenceModel.QualityExponent | `0.35f` | Quality Q = mean frame quality ^ this. |  |
-| STATIC | const | ConfidenceModel.ScoreQualityMin | `0.3f` | Lowest detector-score quality. |  |
-| STATIC | const | ConfidenceModel.SizeSigmaMin | `0.01f` | Size plausibility: Gaussian width outside the category range = max(min, rel · range edge). |  |
-| STATIC | const | ConfidenceModel.SizeSigmaRel | `0.2f` | Size plausibility: Gaussian width outside the category range = max(min, rel · range edge). |  |
-| STATIC | const | ConfidenceModel.ViewsFloor | `0.85f` | Views W = floor + gain · min(1, view spread / full spread). |  |
-| STATIC | const | ConfidenceModel.ViewsFullSpreadDeg | `25f` | Views W = floor + gain · min(1, view spread / full spread). |  |
-| STATIC | const | ConfidenceModel.ViewsGain | `0.15f` | Views W = floor + gain · min(1, view spread / full spread). |  |
-| STATIC | const | ObjectTracker.FootprintMargin | `0.10f` | Margin (m) around a footprint for association; small enough to keep chairs 45 cm apart separate. | REMOVED |
-| STATIC | const | ObjectTracker.LowConfidenceRemoveSec | `4f` |  |  |
-| STATIC | const | ObjectTracker.MaxTracks | `16` |  |  |
-| STATIC | const | ObjectTracker.MergeGateShare | `0.5f` | Two tracks merge when their centres are closer than this share of the smaller association gate. |  |
-| STATIC | const | ObjectTracker.NewTrackMinQuality | `0.05f` | An unmatched observation starts a new track only above this quality. |  |
-| STATIC | const | ObjectTracker.RemoveConfidence | `0.18f` |  |  |
-| STATIC | const | ObjectTracker.TentativeTimeoutSec | `4f` |  |  |
-| STATIC | const | OverlapResolver.Gap | `0.01f` | Gap (m) left between pushed-apart boxes. | NEW |
-| STATIC | const | OverlapResolver.MaxShift | `0.25f` | Largest display shift (m) per box; deeper overlaps are left to the tracker's merge rule. | NEW |
-| STATIC | const | OverlapResolver.NeighbourRange | `2.0f` | Neighbours farther apart than this (m, centre to centre) are not considered. | NEW |
-| STATIC | const | OverlapResolver.Passes | `3` |  | NEW |
-| STATIC | const | Pair.DuplicateOverlap | `0.30f` | share (of the smaller footprint) is that object seen twice.</summary> | NEW |
-| STATIC | const | Pair.FootprintMargin | `0.10f` | Margin (m) around a footprint for association; small enough to keep chairs 45 cm apart separate. | NEW |
-| STATIC | const | Pair.OversizeShare | `1.25f` | Observation wider or deeper than this × the category's largest long side covers two objects. | NEW |
-| STATIC | const | PlacementConfidence.Base | `0.4484f` |  |  |
-| STATIC | readonly | PlacementConfidence.CentreOffsetF | `table[25] -0.0571..0.0214` |  |  |
-| STATIC | readonly | PlacementConfidence.CentreOffsetX | `table[25] 0.0277..0.4088` |  |  |
-| STATIC | readonly | PlacementConfidence.CoverageF | `table[25] -0.0545..0.0253` |  |  |
-| STATIC | readonly | PlacementConfidence.CoverageX | `table[25] 0.4682..0.9853` |  |  |
-| STATIC | readonly | PlacementConfidence.DistanceF | `table[25] -0.015..0.0211` |  |  |
-| STATIC | readonly | PlacementConfidence.DistanceX | `table[25] 1.2083..4.4081` |  |  |
-| STATIC | const | PlacementConfidence.FairFitPart | `-0.1f` | Label words: fit part thresholds (good ≥ 0, fair ≥ this) and view-spread thresholds for 1 / 2 sides (deg). |  |
-| STATIC | readonly | PlacementConfidence.HitsF | `table[25] -0.0966..0.0417` |  |  |
-| STATIC | readonly | PlacementConfidence.HitsX | `table[25] 0.6931..5.2983` |  |  |
-| STATIC | readonly | PlacementConfidence.InsideF | `table[25] -0.2895..0.0602` |  |  |
-| STATIC | const | PlacementConfidence.InsideMargin | `0.03f` |  |  |
-| STATIC | readonly | PlacementConfidence.InsideX | `table[25] 0.1869..0.8287` |  |  |
-| STATIC | const | PlacementConfidence.MaxSamples | `1500` | At most this many candidate points are examined per box (stride sample): keeps one update well under 1 ms. |  |
-| STATIC | const | PlacementConfidence.MaxTracksPerCall | `3` |  |  |
-| STATIC | const | PlacementConfidence.MinIntervalSec | `0.25f` |  |  |
-| STATIC | const | PlacementConfidence.MinPoints | `30` |  |  |
-| STATIC | const | PlacementConfidence.MinPointsPerStat | `20` | Minimum sampled near points; minimum points for each extent / centre / top statistic. |  |
-| STATIC | const | PlacementConfidence.MinSampledPoints | `10` | Minimum sampled near points; minimum points for each extent / centre / top statistic. |  |
-| STATIC | const | PlacementConfidence.MinSize | `0.05f` | Smallest box size used in ratios (m). |  |
-| STATIC | const | PlacementConfidence.NearMargin | `0.35f` |  |  |
-| STATIC | const | PlacementConfidence.OneSideDeg | `25f` | Label words: fit part thresholds (good ≥ 0, fair ≥ this) and view-spread thresholds for 1 / 2 sides (deg). |  |
-| STATIC | const | PlacementConfidence.PctHigh | `95f` | Robust extent percentiles (also the view-spread percentile) and the chair-top percentile. |  |
-| STATIC | const | PlacementConfidence.PctLow | `5f` | Robust extent percentiles (also the view-spread percentile) and the chair-top percentile. |  |
-| STATIC | const | PlacementConfidence.PresenceMargin | `0.08f` | Presence check (ego misses): a depth hit within this of the box (m) means the chair is still there. |  |
-| STATIC | readonly | PlacementConfidence.PresenceRayHeights | `{ 0.5f, 0.3f, 0.7f }` | Heights (fraction of box height) of the rays used to check that a chair is still physically there. |  |
-| STATIC | const | PlacementConfidence.QueryExtraMargin | `0.05f` | Extra query radius (m) beyond the near margin. |  |
-| STATIC | const | PlacementConfidence.ShellMargin | `0.25f` |  |  |
-| STATIC | const | PlacementConfidence.SmoothingSec | `1.3f` |  |  |
-| STATIC | readonly | PlacementConfidence.TopGapF | `table[25] -0.0221..0.0399` |  |  |
-| STATIC | readonly | PlacementConfidence.TopGapX | `table[25] 0.0022..0.2513` |  |  |
-| STATIC | const | PlacementConfidence.TopPct | `98f` | Robust extent percentiles (also the view-spread percentile) and the chair-top percentile. |  |
-| STATIC | const | PlacementConfidence.TwoSidesDeg | `90f` | Label words: fit part thresholds (good ≥ 0, fair ≥ this) and view-spread thresholds for 1 / 2 sides (deg). |  |
-| STATIC | readonly | PlacementConfidence.UncertaintyF | `table[25] -0.0488..0.0417` |  |  |
-| STATIC | readonly | PlacementConfidence.UncertaintyX | `table[25] 3.0672..10.7393` |  |  |
-| STATIC | readonly | PlacementConfidence.ViewSpreadF | `table[25] -0.0621..0.0507` |  |  |
-| STATIC | readonly | PlacementConfidence.ViewSpreadX | `table[25] 0..174.724` |  |  |
-| STATIC | const | PlacementConfidence.WeakestMinPull | `0.03f` | A signal is named as "weakest" only if it pulls the score down by more than this. |  |
-| STATIC | const | TrackedObject.FrontMinAgreement | `0.6f` | Front known when this share of the front votes agree and they carry this many × a typical frame's quality. |  |
-| STATIC | const | TrackedObject.FrontMinEvidence | `1.5f` | Front known when this share of the front votes agree and they carry this many × a typical frame's quality. |  |
-| STATIC | const | TrackedObject.GateFootprintShare | `0.6f` | Association gate radius = max(share · footprint, min) + sigmas · position σ + margin (m). |  |
-| STATIC | const | TrackedObject.GateMargin | `0.05f` | Association gate radius = max(share · footprint, min) + sigmas · position σ + margin (m). |  |
-| STATIC | const | TrackedObject.GateMinRadius | `0.07f` | Association gate radius = max(share · footprint, min) + sigmas · position σ + margin (m). |  |
-| STATIC | const | TrackedObject.GateSigmas | `2f` | Association gate radius = max(share · footprint, min) + sigmas · position σ + margin (m). |  |
-| STATIC | const | TrackedObject.HuberIterations | `5` | Iterations of the Huber IRLS position fusion and of the Weiszfeld heading median (ego mode). |  |
-| STATIC | const | TrackedObject.InlierGateMads | `2.5f` | Position inliers: within max(min, MADs · 1.48 · median distance) of the mean (m). |  |
-| STATIC | const | TrackedObject.InlierGateMin | `0.10f` | Position inliers: within max(min, MADs · 1.48 · median distance) of the mean (m). |  |
-| STATIC | const | TrackedObject.LabelHysteresis | `1.15f` | Category vote weight floors and switch hysteresis (15 %: chair/bench must not flicker). |  |
-| STATIC | const | TrackedObject.MadToSigma | `1.48f` | Position inliers: within max(min, MADs · 1.48 · median distance) of the mean (m). |  |
-| STATIC | const | TrackedObject.MaxObservations | `40` |  |  |
-| STATIC | const | TrackedObject.MinSizeForSigma | `0.05f` | Smallest size used in the relative-size σ (m). |  |
-| STATIC | const | TrackedObject.MissDecayOnHit | `0.7f` | On every hit, misses = max(0, misses · decay − relief). |  |
-| STATIC | const | TrackedObject.MissReliefOnHit | `0.5f` | On every hit, misses = max(0, misses · decay − relief). |  |
-| STATIC | const | TrackedObject.NoAgreementConfidence | `0.05f` | Confidence when no observation agrees. |  |
-| STATIC | const | TrackedObject.RelocateMinDistance | `0.12f` |  |  |
-| STATIC | const | TrackedObject.RelocateMinObservations | `4` | Moved object: after this many observations, this many consecutive views farther than max(min, sigmas · σ) drop the old history. |  |
-| STATIC | const | TrackedObject.RelocateOutliers | `6` | Moved object: after this many observations, this many consecutive views farther than max(min, sigmas · σ) drop the old history. |  |
-| STATIC | const | TrackedObject.RelocateSigmas | `3f` |  |  |
-| STATIC | const | TrackedObject.TimeDecaySec | `30f` |  |  |
-| STATIC | const | TrackedObject.UncertaintyFloor | `0.008f` | Floor of the shown position uncertainty (m). |  |
-| STATIC | const | TrackedObject.ViewBins | `12` | 30° azimuth bins for the view-diverse memory |  |
-| STATIC | const | TrackedObject.VoteMinQuality | `0.05f` | Category vote weight floors and switch hysteresis (15 %: chair/bench must not flicker). |  |
-| STATIC | const | TrackedObject.VoteMinScore | `0.1f` | Category vote weight floors and switch hysteresis (15 %: chair/bench must not flicker). |  |
-| STATIC | const | TrackedObject.WeiszfeldIterations | `15` | Iterations of the Huber IRLS position fusion and of the Weiszfeld heading median (ego mode). |  |
-| STATIC | const | TrackedObject.YawInlierDeg | `35f` |  |  |
-| STATIC | const | TrackedObject.YawResultantExact | `0.999f` | Mean resultant length treated as perfectly agreeing headings (σ = 0). |  |
+| status | kind | class.name | value | meaning |
+|---|---|---|---|---|
+| DYNAMIC | switch | ConfidenceModel.UseCalibration | `(default)` | Hybrid mode: show calibrated confidence = P(box is correct, 3D IoU ≥ 0.25) instead of the raw track score. Isotonic fit on 5 sessions / 2 rooms incl. false posi |
+| DYNAMIC | switch | OverlapResolver.Enabled | `true` |  |
+| DYNAMIC | switch | Pair.AssignByDistance | `true` | Association switches (2026-12-20 churn study; defaults are the measured best). |
+| DYNAMIC | switch | Pair.NewTrackMinScore | `(default)` | (menu: New boxes from). 0 = any detection the detector reports (previous).</summary> |
+| DYNAMIC | switch | Pair.PartialNoBirth | `true` | Association switches (2026-12-20 churn study; defaults are the measured best). |
+| DYNAMIC | switch | Pair.SkipSameFrameDuplicates | `true` | Association switches (2026-12-20 churn study; defaults are the measured best). |
+| DYNAMIC | switch | TrackedObject.EgoFusion | `(default)` | L1 (Weiszfeld) heading median instead of the quality-weighted mean with time decay.</summary> |
+| DYNAMIC | switch | TrackedObject.HuberK | `2f` | Mahalanobis distance beyond which an observation is down-weighted (Huber) / ignored for size and yaw. |
+| DYNAMIC | switch | TrackedObject.OutlierGate | `3f` | Mahalanobis distance beyond which an observation is down-weighted (Huber) / ignored for size and yaw. |
+| DYNAMIC | switch | TrackedObject.PartialAsSighting | `true` | from its top part alone would drag the estimate up and back (2026-12-20 table-room study). Switch for comparison.</summary> |
+| DYNAMIC | switch | TrackedObject.SigmaAlong | `0.10f` | Single-frame error along the camera→object ray and across it (m), measured against ground truth. |
+| DYNAMIC | switch | TrackedObject.SigmaLateral | `0.05f` | Single-frame error along the camera→object ray and across it (m), measured against ground truth. |
+| DYNAMIC | switch | TrackedObject.SizeQuantile | `(default)` | Size expressed in the frame of the mean yaw. When yaw is only known modulo 90° (depth boxes), an observation whose yaw is a quarter turn away from the mean desc |
+| STATIC | const | ChairPointMap.AboveFloor | `0.04f` | Points kept: at least this far above the floor and within this range of the camera (m). |
+| STATIC | default | ChairPointMap.Capacity | `80000` |  |
+| STATIC | const | ChairPointMap.Cell | `0.25f` |  |
+| STATIC | default | ChairPointMap.Count | `> m_points.Count` |  |
+| STATIC | const | ChairPointMap.MaxRange | `5f` | Points kept: at least this far above the floor and within this range of the camera (m). |
+| STATIC | const | ChairPointMap.Voxel | `0.02f` |  |
+| STATIC | const | ConfidenceModel.AgreementExponent | `1.5f` | Agreement A = inlier fraction ^ this. |
+| STATIC | const | ConfidenceModel.ConfirmMinHits | `4` |  |
+| STATIC | const | ConfidenceModel.ConfirmPlacement | `0.40f` | Placement rule: confirm when the placement confidence (expected IoU) reaches this with enough hits. |
+| STATIC | const | ConfidenceModel.ConfirmPlacementMinHits | `6` |  |
+| STATIC | const | ConfidenceModel.ConfirmThreshold | `0.55f` |  |
+| STATIC | const | ConfidenceModel.ConsistencyPositionM | `0.035f` | Consistency K: Gaussian widths for σ/√n_eff of position (m), heading (deg), size (relative). |
+| STATIC | const | ConfidenceModel.ConsistencySizeRel | `0.07f` | Consistency K: Gaussian widths for σ/√n_eff of position (m), heading (deg), size (relative). |
+| STATIC | const | ConfidenceModel.ConsistencyYawDeg | `8f` | Consistency K: Gaussian widths for σ/√n_eff of position (m), heading (deg), size (relative). |
+| STATIC | const | ConfidenceModel.DepthClusterFloor | `0.6f` | fit term = clamp(floor + gain · inside fraction) · (floor + gain · cluster fraction). |
+| STATIC | const | ConfidenceModel.DepthClusterGain | `0.4f` | fit term = clamp(floor + gain · inside fraction) · (floor + gain · cluster fraction). |
+| STATIC | const | ConfidenceModel.DepthCompletionPenalty | `0.45f` | Coverage term: full at this many object points; completion penalty; minimum typical short side (m). |
+| STATIC | const | ConfidenceModel.DepthFarDistance | `3f` | Distance term: 1 up to this (m), then exp(−(d − far) / falloff). |
+| STATIC | const | ConfidenceModel.DepthFarFalloff | `1.5f` | Distance term: 1 up to this (m), then exp(−(d − far) / falloff). |
+| STATIC | const | ConfidenceModel.DepthFullPoints | `40f` | Coverage term: full at this many object points; completion penalty; minimum typical short side (m). |
+| STATIC | const | ConfidenceModel.DepthFullScore | `0.6f` | Score term = clamp(score / this, ScoreQualityMin, 1). |
+| STATIC | const | ConfidenceModel.DepthInsideFloor | `0.35f` | fit term = clamp(floor + gain · inside fraction) · (floor + gain · cluster fraction). |
+| STATIC | const | ConfidenceModel.DepthInsideGain | `0.65f` | fit term = clamp(floor + gain · inside fraction) · (floor + gain · cluster fraction). |
+| STATIC | const | ConfidenceModel.DepthMinTypicalShort | `0.2f` | Coverage term: full at this many object points; completion penalty; minimum typical short side (m). |
+| STATIC | const | ConfidenceModel.DepthNoFloorSupport | `0.75f` | Support term when the bottom did not come from the floor model. |
+| STATIC | const | ConfidenceModel.EvidenceScale | `1.2f` | Evidence E = 1 − exp(−Σ inlier weights / this). |
+| STATIC | const | ConfidenceModel.MaxConfidence | `0.99f` | Upper bound of the track confidence and of the calibrated value. |
+| STATIC | const | ConfidenceModel.NearDistance | `0.45f` | Closer than this (m) the object is partly out of view: distance quality = NearDistanceQuality. |
+| STATIC | const | ConfidenceModel.NearDistanceQuality | `0.6f` | Closer than this (m) the object is partly out of view: distance quality = NearDistanceQuality. |
+| STATIC | const | ConfidenceModel.ObjFarDistance | `2.8f` | Distance term: 1 up to this (m), then exp(−(d − far) / falloff). |
+| STATIC | const | ConfidenceModel.ObjFarFalloff | `2f` | Distance term: 1 up to this (m), then exp(−(d − far) / falloff). |
+| STATIC | const | ConfidenceModel.ObjGravityMin | `0.2f` | Gravity term from the model's verticality: unknown value, ramp start and width, minimum. |
+| STATIC | const | ConfidenceModel.ObjGravityUnknown | `0.85f` | Gravity term from the model's verticality: unknown value, ramp start and width, minimum. |
+| STATIC | const | ConfidenceModel.ObjInlierFloor | `0.5f` | Reprojection term: Gaussian of normalised RMS (≈ Objectron noise) · (floor + gain · inliers). |
+| STATIC | const | ConfidenceModel.ObjInlierGain | `0.5f` | Reprojection term: Gaussian of normalised RMS (≈ Objectron noise) · (floor + gain · inliers). |
+| STATIC | const | ConfidenceModel.ObjRmsSigma | `0.08f` | Reprojection term: Gaussian of normalised RMS (≈ Objectron noise) · (floor + gain · inliers). |
+| STATIC | const | ConfidenceModel.ObjSupportHitFloor | `0.6f` | Support term: Gaussian width of the support-height σ after a free 1 cm; ray-hit floor and gain. |
+| STATIC | const | ConfidenceModel.ObjSupportHitGain | `0.4f` | Support term: Gaussian width of the support-height σ after a free 1 cm; ray-hit floor and gain. |
+| STATIC | const | ConfidenceModel.ObjSupportSigma | `0.035f` | Support term: Gaussian width of the support-height σ after a free 1 cm; ray-hit floor and gain. |
+| STATIC | const | ConfidenceModel.ObjSupportSigmaFree | `0.01f` | Support term: Gaussian width of the support-height σ after a free 1 cm; ray-hit floor and gain. |
+| STATIC | const | ConfidenceModel.ObjVerticalityLow | `0.55f` | Gravity term from the model's verticality: unknown value, ramp start and width, minimum. |
+| STATIC | const | ConfidenceModel.ObjVerticalityRange | `0.35f` | Gravity term from the model's verticality: unknown value, ramp start and width, minimum. |
+| STATIC | const | ConfidenceModel.PresencePerMiss | `0.15f` | Presence P = 1 / (1 + this · misses). |
+| STATIC | const | ConfidenceModel.QualityExponent | `0.35f` | Quality Q = mean frame quality ^ this. |
+| STATIC | const | ConfidenceModel.ScoreQualityMin | `0.3f` | Lowest detector-score quality. |
+| STATIC | const | ConfidenceModel.SizeSigmaMin | `0.01f` | Size plausibility: Gaussian width outside the category range = max(min, rel · range edge). |
+| STATIC | const | ConfidenceModel.SizeSigmaRel | `0.2f` | Size plausibility: Gaussian width outside the category range = max(min, rel · range edge). |
+| STATIC | const | ConfidenceModel.ViewsFloor | `0.85f` | Views W = floor + gain · min(1, view spread / full spread). |
+| STATIC | const | ConfidenceModel.ViewsFullSpreadDeg | `25f` | Views W = floor + gain · min(1, view spread / full spread). |
+| STATIC | const | ConfidenceModel.ViewsGain | `0.15f` | Views W = floor + gain · min(1, view spread / full spread). |
+| STATIC | const | ObjectTracker.LowConfidenceRemoveSec | `4f` |  |
+| STATIC | const | ObjectTracker.MaxTracks | `16` |  |
+| STATIC | const | ObjectTracker.MergeGateShare | `0.5f` | Two tracks merge when their centres are closer than this share of the smaller association gate. |
+| STATIC | const | ObjectTracker.NewTrackMinQuality | `0.05f` | An unmatched observation starts a new track only above this quality. |
+| STATIC | const | ObjectTracker.RemoveConfidence | `0.18f` |  |
+| STATIC | const | ObjectTracker.TentativeTimeoutSec | `4f` |  |
+| STATIC | const | OverlapResolver.Gap | `0.01f` | Gap (m) left between pushed-apart boxes. |
+| STATIC | const | OverlapResolver.MaxShift | `0.25f` | Largest display shift (m) per box; deeper overlaps are left to the tracker's merge rule. |
+| STATIC | const | OverlapResolver.NeighbourRange | `2.0f` | Neighbours farther apart than this (m, centre to centre) are not considered. |
+| STATIC | const | OverlapResolver.Passes | `3` |  |
+| STATIC | const | Pair.DuplicateOverlap | `0.30f` | share (of the smaller footprint) is that object seen twice.</summary> |
+| STATIC | const | Pair.FootprintMargin | `0.10f` | Margin (m) around a footprint for association; small enough to keep chairs 45 cm apart separate. |
+| STATIC | const | Pair.OversizeShare | `1.25f` | Observation wider or deeper than this × the category's largest long side covers two objects. |
+| STATIC | const | PlacementConfidence.Base | `0.4484f` |  |
+| STATIC | readonly | PlacementConfidence.CentreOffsetF | `table[25] -0.0571..0.0214` |  |
+| STATIC | readonly | PlacementConfidence.CentreOffsetX | `table[25] 0.0277..0.4088` |  |
+| STATIC | readonly | PlacementConfidence.CoverageF | `table[25] -0.0545..0.0253` |  |
+| STATIC | readonly | PlacementConfidence.CoverageX | `table[25] 0.4682..0.9853` |  |
+| STATIC | readonly | PlacementConfidence.DistanceF | `table[25] -0.015..0.0211` |  |
+| STATIC | readonly | PlacementConfidence.DistanceX | `table[25] 1.2083..4.4081` |  |
+| STATIC | const | PlacementConfidence.FairFitPart | `-0.1f` | Label words: fit part thresholds (good ≥ 0, fair ≥ this) and view-spread thresholds for 1 / 2 sides (deg). |
+| STATIC | readonly | PlacementConfidence.HitsF | `table[25] -0.0966..0.0417` |  |
+| STATIC | readonly | PlacementConfidence.HitsX | `table[25] 0.6931..5.2983` |  |
+| STATIC | readonly | PlacementConfidence.InsideF | `table[25] -0.2895..0.0602` |  |
+| STATIC | const | PlacementConfidence.InsideMargin | `0.03f` |  |
+| STATIC | readonly | PlacementConfidence.InsideX | `table[25] 0.1869..0.8287` |  |
+| STATIC | const | PlacementConfidence.MaxSamples | `1500` | At most this many candidate points are examined per box (stride sample): keeps one update well under 1 ms. |
+| STATIC | const | PlacementConfidence.MaxTracksPerCall | `3` |  |
+| STATIC | const | PlacementConfidence.MinIntervalSec | `0.25f` |  |
+| STATIC | const | PlacementConfidence.MinPoints | `30` |  |
+| STATIC | const | PlacementConfidence.MinPointsPerStat | `20` | Minimum sampled near points; minimum points for each extent / centre / top statistic. |
+| STATIC | const | PlacementConfidence.MinSampledPoints | `10` | Minimum sampled near points; minimum points for each extent / centre / top statistic. |
+| STATIC | const | PlacementConfidence.MinSize | `0.05f` | Smallest box size used in ratios (m). |
+| STATIC | const | PlacementConfidence.NearMargin | `0.35f` |  |
+| STATIC | const | PlacementConfidence.OneSideDeg | `25f` | Label words: fit part thresholds (good ≥ 0, fair ≥ this) and view-spread thresholds for 1 / 2 sides (deg). |
+| STATIC | const | PlacementConfidence.PctHigh | `95f` | Robust extent percentiles (also the view-spread percentile) and the chair-top percentile. |
+| STATIC | const | PlacementConfidence.PctLow | `5f` | Robust extent percentiles (also the view-spread percentile) and the chair-top percentile. |
+| STATIC | const | PlacementConfidence.PresenceMargin | `0.08f` | Presence check (ego misses): a depth hit within this of the box (m) means the chair is still there. |
+| STATIC | readonly | PlacementConfidence.PresenceRayHeights | `{ 0.5f, 0.3f, 0.7f }` | Heights (fraction of box height) of the rays used to check that a chair is still physically there. |
+| STATIC | const | PlacementConfidence.QueryExtraMargin | `0.05f` | Extra query radius (m) beyond the near margin. |
+| STATIC | const | PlacementConfidence.ShellMargin | `0.25f` |  |
+| STATIC | const | PlacementConfidence.SmoothingSec | `1.3f` |  |
+| STATIC | readonly | PlacementConfidence.TopGapF | `table[25] -0.0221..0.0399` |  |
+| STATIC | readonly | PlacementConfidence.TopGapX | `table[25] 0.0022..0.2513` |  |
+| STATIC | const | PlacementConfidence.TopPct | `98f` | Robust extent percentiles (also the view-spread percentile) and the chair-top percentile. |
+| STATIC | const | PlacementConfidence.TwoSidesDeg | `90f` | Label words: fit part thresholds (good ≥ 0, fair ≥ this) and view-spread thresholds for 1 / 2 sides (deg). |
+| STATIC | readonly | PlacementConfidence.UncertaintyF | `table[25] -0.0488..0.0417` |  |
+| STATIC | readonly | PlacementConfidence.UncertaintyX | `table[25] 3.0672..10.7393` |  |
+| STATIC | readonly | PlacementConfidence.ViewSpreadF | `table[25] -0.0621..0.0507` |  |
+| STATIC | readonly | PlacementConfidence.ViewSpreadX | `table[25] 0..174.724` |  |
+| STATIC | const | PlacementConfidence.WeakestMinPull | `0.03f` | A signal is named as "weakest" only if it pulls the score down by more than this. |
+| STATIC | const | TrackedObject.FrontMinAgreement | `0.6f` | Front known when this share of the front votes agree and they carry this many × a typical frame's quality. |
+| STATIC | const | TrackedObject.FrontMinEvidence | `1.5f` | Front known when this share of the front votes agree and they carry this many × a typical frame's quality. |
+| STATIC | const | TrackedObject.GateFootprintShare | `0.6f` | Association gate radius = max(share · footprint, min) + sigmas · position σ + margin (m). |
+| STATIC | const | TrackedObject.GateMargin | `0.05f` | Association gate radius = max(share · footprint, min) + sigmas · position σ + margin (m). |
+| STATIC | const | TrackedObject.GateMinRadius | `0.07f` | Association gate radius = max(share · footprint, min) + sigmas · position σ + margin (m). |
+| STATIC | const | TrackedObject.GateSigmas | `2f` | Association gate radius = max(share · footprint, min) + sigmas · position σ + margin (m). |
+| STATIC | const | TrackedObject.HuberIterations | `5` | Iterations of the Huber IRLS position fusion and of the Weiszfeld heading median (ego mode). |
+| STATIC | const | TrackedObject.InlierGateMads | `2.5f` | Position inliers: within max(min, MADs · 1.48 · median distance) of the mean (m). |
+| STATIC | const | TrackedObject.InlierGateMin | `0.10f` | Position inliers: within max(min, MADs · 1.48 · median distance) of the mean (m). |
+| STATIC | const | TrackedObject.LabelHysteresis | `1.15f` | Category vote weight floors and switch hysteresis (15 %: chair/bench must not flicker). |
+| STATIC | const | TrackedObject.MadToSigma | `1.48f` | Position inliers: within max(min, MADs · 1.48 · median distance) of the mean (m). |
+| STATIC | const | TrackedObject.MaxObservations | `40` |  |
+| STATIC | const | TrackedObject.MinSizeForSigma | `0.05f` | Smallest size used in the relative-size σ (m). |
+| STATIC | const | TrackedObject.MissDecayOnHit | `0.7f` | On every hit, misses = max(0, misses · decay − relief). |
+| STATIC | const | TrackedObject.MissReliefOnHit | `0.5f` | On every hit, misses = max(0, misses · decay − relief). |
+| STATIC | const | TrackedObject.NoAgreementConfidence | `0.05f` | Confidence when no observation agrees. |
+| STATIC | const | TrackedObject.RelocateMinDistance | `0.12f` |  |
+| STATIC | const | TrackedObject.RelocateMinObservations | `4` | Moved object: after this many observations, this many consecutive views farther than max(min, sigmas · σ) drop the old history. |
+| STATIC | const | TrackedObject.RelocateOutliers | `6` | Moved object: after this many observations, this many consecutive views farther than max(min, sigmas · σ) drop the old history. |
+| STATIC | const | TrackedObject.RelocateSigmas | `3f` |  |
+| STATIC | const | TrackedObject.TimeDecaySec | `30f` |  |
+| STATIC | const | TrackedObject.UncertaintyFloor | `0.008f` | Floor of the shown position uncertainty (m). |
+| STATIC | const | TrackedObject.ViewBins | `12` | 30° azimuth bins for the view-diverse memory |
+| STATIC | const | TrackedObject.VoteMinQuality | `0.05f` | Category vote weight floors and switch hysteresis (15 %: chair/bench must not flicker). |
+| STATIC | const | TrackedObject.VoteMinScore | `0.1f` | Category vote weight floors and switch hysteresis (15 %: chair/bench must not flicker). |
+| STATIC | const | TrackedObject.WeiszfeldIterations | `15` | Iterations of the Huber IRLS position fusion and of the Weiszfeld heading median (ego mode). |
+| STATIC | const | TrackedObject.YawInlierDeg | `35f` |  |
+| STATIC | const | TrackedObject.YawResultantExact | `0.999f` | Mean resultant length treated as perfectly agreeing headings (σ = 0). |
 
 ## Visuals
 
-| status | kind | class.name | value | meaning | change |
-|---|---|---|---|---|---|
-| DYNAMIC | switch | BoxVisual.SolidLook | `true` | Menu "Box look": Solid = each box writes its shell to depth first (nearer boxes hide farther ones). | NEW |
-| STATIC | const | BoxVisual.BracketHalfThickness | `0.0055f` |  |  |
-| STATIC | const | BoxVisual.EdgeHalfThickness | `0.0025f` |  |  |
-| STATIC | const | BoxVisual.LabelFadeRate | `4f` | Label fade speed (1/s) when the box goes behind / comes out from a real surface. | NEW |
-| STATIC | const | DebugOverlay.Width | `0.004f` |  |  |
-| STATIC | const | HudPanel.Distance | `0.85f` |  |  |
-| STATIC | const | HudPanel.DropBelowEyes | `0.28f` |  |  |
-| STATIC | const | HudPanel.RecenterAngle | `28f` |  |  |
-| STATIC | readonly | MeshUtil.ColorId | `Shader.PropertyToID("_Color")` |  |  |
-| STATIC | const | MeshUtil.fontSize | `64` |  |  |
-| STATIC | const | SessionMenu.Distance | `0.9f` |  |  |
-| STATIC | const | SessionMenu.RecenterAngle | `35f` |  |  |
-| STATIC | const | SessionMenu.RepeatDelay | `0.35f` |  |  |
-| STATIC | const | SessionMenu.RepeatRate | `0.12f` |  |  |
-| STATIC | const | SessionMenu.RowCount | `12` |  | CHANGED (was 7) |
-| STATIC | const | SessionMenu.StickThreshold | `0.6f` |  |  |
+| status | kind | class.name | value | meaning |
+|---|---|---|---|---|
+| DYNAMIC | switch | BoxVisual.SolidLook | `true` | Menu "Box look": Solid = each box writes its shell to depth first (nearer boxes hide farther ones). |
+| STATIC | const | BoxVisual.BracketHalfThickness | `0.0055f` |  |
+| STATIC | const | BoxVisual.EdgeHalfThickness | `0.0025f` |  |
+| STATIC | const | BoxVisual.LabelFadeRate | `4f` | Label fade speed (1/s) when the box goes behind / comes out from a real surface. |
+| STATIC | const | DebugOverlay.Width | `0.004f` |  |
+| STATIC | const | HudPanel.Distance | `0.85f` |  |
+| STATIC | const | HudPanel.DropBelowEyes | `0.28f` |  |
+| STATIC | const | HudPanel.RecenterAngle | `28f` |  |
+| STATIC | readonly | MeshUtil.ColorId | `Shader.PropertyToID("_Color")` |  |
+| STATIC | const | MeshUtil.fontSize | `64` |  |
+| STATIC | const | SessionMenu.Distance | `0.9f` |  |
+| STATIC | const | SessionMenu.RecenterAngle | `35f` |  |
+| STATIC | const | SessionMenu.RepeatDelay | `0.35f` |  |
+| STATIC | const | SessionMenu.RepeatRate | `0.12f` |  |
+| STATIC | const | SessionMenu.RowCount | `16` |  |
+| STATIC | const | SessionMenu.StickThreshold | `0.6f` |  |
 
 ## Recording
 
-| status | kind | class.name | value | meaning | change |
-|---|---|---|---|---|---|
-| STATIC | readonly | DepthCapture.DepthTexture2DId | `Shader.PropertyToID("_EnvironmentDepthTexture2D")` |  |  |
-| STATIC | readonly | DepthCapture.DepthTextureId | `Shader.PropertyToID("_EnvironmentDepthTexture")` |  |  |
-| STATIC | default | DepthCapture.IsPending | `> m_pending` |  |  |
-| STATIC | readonly | DepthCapture.OutId | `Shader.PropertyToID("_Out")` |  |  |
-| STATIC | const | DepthCapture.ReadbackTimeout | `2f` |  |  |
-| STATIC | readonly | DepthCapture.ReprojectionId | `Shader.PropertyToID("_EnvironmentDepthReprojectionMatrices")` |  |  |
-| STATIC | readonly | DepthCapture.SizeId | `Shader.PropertyToID("_Size")` |  |  |
-| STATIC | readonly | DepthCapture.ZBufferParamsId | `Shader.PropertyToID("_EnvironmentDepthZBufferParams")` |  |  |
-| STATIC | const | Png16.bpp | `2` |  |  |
-| STATIC | readonly | RecordSettings.Rates | `{ 2, 5, 10 }` |  |  |
-| STATIC | const | SessionRecorder.MaxPendingJobs | `24` |  |  |
-| STATIC | const | SessionRecorder.WarnFreeGb | `2.0` |  |  |
+| status | kind | class.name | value | meaning |
+|---|---|---|---|---|
+| STATIC | readonly | DepthCapture.DepthTexture2DId | `Shader.PropertyToID("_EnvironmentDepthTexture2D")` |  |
+| STATIC | readonly | DepthCapture.DepthTextureId | `Shader.PropertyToID("_EnvironmentDepthTexture")` |  |
+| STATIC | default | DepthCapture.IsPending | `> m_pending` |  |
+| STATIC | readonly | DepthCapture.OutId | `Shader.PropertyToID("_Out")` |  |
+| STATIC | const | DepthCapture.ReadbackTimeout | `2f` |  |
+| STATIC | readonly | DepthCapture.ReprojectionId | `Shader.PropertyToID("_EnvironmentDepthReprojectionMatrices")` |  |
+| STATIC | readonly | DepthCapture.SizeId | `Shader.PropertyToID("_Size")` |  |
+| STATIC | readonly | DepthCapture.ZBufferParamsId | `Shader.PropertyToID("_EnvironmentDepthZBufferParams")` |  |
+| STATIC | const | Png16.bpp | `2` |  |
+| STATIC | readonly | RecordSettings.Rates | `{ 2, 5, 10 }` |  |
+| STATIC | const | SessionRecorder.MaxPendingJobs | `24` |  |
+| STATIC | const | SessionRecorder.WarnFreeGb | `2.0` |  |
 
 ## Annotation
 
-| status | kind | class.name | value | meaning | change |
-|---|---|---|---|---|---|
-| STATIC | const | AnnDraw.n | `20` |  |  |
-| STATIC | const | AnnKeyboard.SystemTimeout | `2f` |  |  |
-| STATIC | const | AnnPanel.ButtonHeight | `68` |  |  |
-| STATIC | const | AnnPanel.ButtonSize | `30` |  |  |
-| STATIC | const | AnnPanel.PixelsPerMetre | `1000f` |  |  |
-| STATIC | const | AnnPanel.TextSize | `28` |  |  |
-| STATIC | const | AnnPanel.TitleSize | `40` |  |  |
-| STATIC | const | AnnRay.CursorSize | `0.014f` |  |  |
-| STATIC | const | AnnRay.RayHalfThickness | `0.0012f` |  |  |
-| STATIC | readonly | AnnRig.DefaultTipOffset | `new Vector3(0f, -0.025f, 0.05f)` | anchor, roughly the front-bottom of the Touch Plus shell. Calibrate for real measurements.</summary> |  |
-| STATIC | const | AnnotateSetupScreen.PageSize | `4` |  |  |
-| STATIC | const | AnnotateTaskScreen.RepeatDelay | `0.35f` |  |  |
-| STATIC | const | AnnotateTaskScreen.RepeatRate | `0.1f` |  |  |
-| STATIC | const | AnnotateTaskScreen.StickThreshold | `0.6f` |  |  |
-| STATIC | const | BoxEdit.MinSize | `0.01f` |  |  |
-| STATIC | const | CalibrateScreen.MaxPoses | `400` |  |  |
-| STATIC | const | CalibrateScreen.MaxSeconds | `8f` |  |  |
-| STATIC | const | CatalogScreen.PageSize | `5` |  |  |
-| STATIC | const | GroundTruth.DefinitionVersion | `1` |  |  |
-| STATIC | const | KeypointProjection.Count | `9` |  |  |
-| STATIC | const | LiveChecks.Lifetime | `2.5f` |  |  |
-| STATIC | const | LiveChecks.Margin | `0.10f` |  |  |
-| STATIC | const | LiveChecks.MaxPoints | `900` |  |  |
-| STATIC | const | LiveChecks.OutsideTolerance | `0.01f` |  |  |
-| STATIC | const | LiveChecks.RaysPerFrame | `40` |  |  |
-| STATIC | const | PivotCalibration.MinPoses | `30` |  |  |
-| STATIC | const | PivotCalibration.MinSpreadDeg | `30f` |  |  |
-| STATIC | const | PivotCalibration.TargetRmsMm | `3f` |  |  |
-| STATIC | const | RoomFrame.MinArmDistance | `0.15f` | Minimum horizontal distance between the cross centre and the arm point. |  |
-| STATIC | const | RoomFrame.twoPi | `2f * Mathf.PI` |  |  |
-| STATIC | const | RoomScreen.PageSize | `3` |  |  |
-| STATIC | const | RoomService.LocalizeTimeoutSec | `15.0` |  |  |
-| STATIC | const | Schema.Version | `1` |  |  |
-| STATIC | const | TouchBox.MinFrontSpan | `0.05f` |  |  |
-| STATIC | const | TouchBox.MinSize | `0.01f` |  |  |
-| STATIC | const | VerifyScreen.PageSize | `4` |  |  |
+| status | kind | class.name | value | meaning |
+|---|---|---|---|---|
+| STATIC | const | AnnDraw.n | `20` |  |
+| STATIC | const | AnnKeyboard.SystemTimeout | `2f` |  |
+| STATIC | const | AnnPanel.ButtonHeight | `68` |  |
+| STATIC | const | AnnPanel.ButtonSize | `30` |  |
+| STATIC | const | AnnPanel.PixelsPerMetre | `1000f` |  |
+| STATIC | const | AnnPanel.TextSize | `28` |  |
+| STATIC | const | AnnPanel.TitleSize | `40` |  |
+| STATIC | const | AnnRay.CursorSize | `0.014f` |  |
+| STATIC | const | AnnRay.RayHalfThickness | `0.0012f` |  |
+| STATIC | readonly | AnnRig.DefaultTipOffset | `new Vector3(0f, -0.025f, 0.05f)` | anchor, roughly the front-bottom of the Touch Plus shell. Calibrate for real measurements.</summary> |
+| STATIC | const | AnnotateSetupScreen.PageSize | `4` |  |
+| STATIC | const | AnnotateTaskScreen.RepeatDelay | `0.35f` |  |
+| STATIC | const | AnnotateTaskScreen.RepeatRate | `0.1f` |  |
+| STATIC | const | AnnotateTaskScreen.StickThreshold | `0.6f` |  |
+| STATIC | const | BoxEdit.MinSize | `0.01f` |  |
+| STATIC | const | CalibrateScreen.MaxPoses | `400` |  |
+| STATIC | const | CalibrateScreen.MaxSeconds | `8f` |  |
+| STATIC | const | CatalogScreen.PageSize | `5` |  |
+| STATIC | const | GroundTruth.DefinitionVersion | `1` |  |
+| STATIC | const | KeypointProjection.Count | `9` |  |
+| STATIC | const | LiveChecks.Lifetime | `2.5f` |  |
+| STATIC | const | LiveChecks.Margin | `0.10f` |  |
+| STATIC | const | LiveChecks.MaxPoints | `900` |  |
+| STATIC | const | LiveChecks.OutsideTolerance | `0.01f` |  |
+| STATIC | const | LiveChecks.RaysPerFrame | `40` |  |
+| STATIC | const | PivotCalibration.MinPoses | `30` |  |
+| STATIC | const | PivotCalibration.MinSpreadDeg | `30f` |  |
+| STATIC | const | PivotCalibration.TargetRmsMm | `3f` |  |
+| STATIC | const | RoomFrame.MinArmDistance | `0.15f` | Minimum horizontal distance between the cross centre and the arm point. |
+| STATIC | const | RoomFrame.twoPi | `2f * Mathf.PI` |  |
+| STATIC | const | RoomScreen.PageSize | `3` |  |
+| STATIC | const | RoomService.LocalizeTimeoutSec | `15.0` |  |
+| STATIC | const | Schema.Version | `1` |  |
+| STATIC | const | TouchBox.MinFrontSpan | `0.05f` |  |
+| STATIC | const | TouchBox.MinSize | `0.01f` |  |
+| STATIC | const | VerifyScreen.PageSize | `4` |  |
 
 ## Inline numbers: candidates to turn into named constants
 
 Decimal literals still written inside pipeline formulas (plain maths ignored). Promote each to a named
 constant with a one-line `/// <summary>` so it appears in the tables above and in phase diffs.
 
-None.
+| file | count | lines (literals) |
+|---|---|---|
+| Core/AppSettings.cs | 1 | 157: 0.35 |
+| Detect3DApp.cs | 1 | 361: 0.85 |
 
 Data tables (tracked as a whole): Core/ObjectCategory.cs: per-category size priors (CategoryInfo.Get); static readonly curves (see the readonly rows above).
 

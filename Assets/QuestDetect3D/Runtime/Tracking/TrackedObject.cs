@@ -390,6 +390,10 @@ namespace QuestDetect3D
 
             size /= sumIn;
             pos /= sumIn;
+            if (SizeQuantile > 0f)
+            {
+                size = QuantileSize(weights, inlier, meanYaw, period, SizeQuantile);
+            }
             if (EgoFusion)
             {
                 pos = new Vector3(mean.x, pos.y, mean.z);
@@ -657,6 +661,53 @@ namespace QuestDetect3D
         /// Size expressed in the frame of the mean yaw. When yaw is only known modulo 90° (depth boxes), an
         /// observation whose yaw is a quarter turn away from the mean describes the same box with x and z swapped.
         /// </summary>
+        /// <summary>Size of the fused box (menu: Box size). 0 = weighted mean of the observations (previous). Above 0:
+        /// that weighted quantile per axis — single views mostly under-measure a chair (part hidden by the table, a
+        /// neighbour or the view angle), almost never over-measure it, so the mean is biased low.</summary>
+        public static float SizeQuantile;
+
+        private static readonly List<(float v, float w)> s_q = new List<(float v, float w)>(64);
+
+        private Vector3 QuantileSize(float[] weights, bool[] inlier, float meanYaw, float period, float q)
+        {
+            var result = Vector3.zero;
+            for (var axis = 0; axis < 3; axis++)
+            {
+                s_q.Clear();
+                var total = 0f;
+                for (var i = 0; i < weights.Length; i++)
+                {
+                    if (!inlier[i])
+                    {
+                        continue;
+                    }
+
+                    var s = AlignedSize(Observations[i].Box, meanYaw, period);
+                    s_q.Add((axis == 0 ? s.x : axis == 1 ? s.y : s.z, weights[i]));
+                    total += weights[i];
+                }
+
+                s_q.Sort((a, b) => a.v.CompareTo(b.v));
+                var acc = 0f;
+                var v = s_q.Count > 0 ? s_q[s_q.Count - 1].v : 0f;
+                for (var i = 0; i < s_q.Count; i++)
+                {
+                    acc += s_q[i].w;
+                    if (acc >= q * total)
+                    {
+                        v = s_q[i].v;
+                        break;
+                    }
+                }
+
+                if (axis == 0) result.x = v;
+                else if (axis == 1) result.y = v;
+                else result.z = v;
+            }
+
+            return result;
+        }
+
         public static Vector3 AlignedSize(in UprightBox box, float meanYaw, float period)
         {
             var delta = Mathf.DeltaAngle(meanYaw * Mathf.Rad2Deg, box.Yaw * Mathf.Rad2Deg);

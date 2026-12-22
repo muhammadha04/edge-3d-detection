@@ -17,9 +17,9 @@ namespace QuestDetect3D
         private const float RepeatRate = 0.12f;
         // Rows (top to bottom). Each row's explanation is shown only while it is selected, so the menu stays compact.
         private const int RowMode = 0, RowDetector = 1, RowBackend = 2, RowDisplay = 3, RowTracking = 4, RowPoints = 5,
-            RowSegModel = 6, RowTracker = 7, RowBirth = 8, RowOcclusion = 9, RowLook = 10, RowOverlap = 11, RowFill = 12,
-            RowConfidence = 13, RowStart = 14;
-        private const int RowCount = 15;
+            RowSegModel = 6, RowTracker = 7, RowBirth = 8, RowSize = 9, RowOcclusion = 10, RowLook = 11, RowOverlap = 12,
+            RowFill = 13, RowConfidence = 14, RowStart = 15;
+        private const int RowCount = 16;
 
         private Transform m_head;
         private TextMesh m_title;
@@ -139,6 +139,9 @@ namespace QuestDetect3D
                     case RowPoints:
                         m_settings.Points = (DepthPoints)(((int)m_settings.Points + (dir.x > 0 ? 1 : 2)) % 3);
                         break;
+                    case RowSize:
+                        m_settings.FullSize = !m_settings.FullSize;
+                        break;
                     case RowBirth:
                     {
                         var choices = AppSettings.BirthScores;
@@ -236,6 +239,9 @@ namespace QuestDetect3D
             Row(RowBirth, "New boxes from", birth <= 0f ? "any detection (previous)" : $"score >= {Mathf.RoundToInt(birth * 100)}%{(Mathf.Approximately(birth, 0.35f) ? " (new)" : "")}",
                 birth <= 0f ? "every detection the model reports (25%+) can start a box; weak hits on desks/tables become boxes"
                 : "weaker detections only update boxes that already exist; they never start a new one");
+            Row(RowSize, "Box size", m_settings.FullSize ? "Full (new)" : "Average (previous)",
+                m_settings.FullSize ? "size from the views that saw most of the chair (85th percentile); fixes boxes 5-15 cm short"
+                : "average of every view, including views where the table or a neighbour hid part of the chair");
             Row(RowOcclusion, "Occlusion", occ == OcclusionMode.Soft ? "Soft (new)" : occ == OcclusionMode.Hard ? "Hard (new)" : "Off (previous)",
                 occ == OcclusionMode.Off ? "boxes drawn over everything, also through walls"
                 : "walls, table, people and hands hide boxes behind them (" + (occ == OcclusionMode.Soft ? "smooth edges, more GPU)" : "sharp edges, cheaper)"));

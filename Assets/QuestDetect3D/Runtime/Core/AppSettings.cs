@@ -89,6 +89,7 @@ namespace QuestDetect3D
         private const string KeyBackFill = "qd3d.backFill";
         private const string KeyChairModel = "qd3d.chairModel";
         private const string KeyBirthScore = "qd3d.birthScore";
+        private const string KeyFullSize = "qd3d.fullSize";
 
         /// <summary>Choices for "New boxes from" (detector score needed to start a new box).</summary>
         public static readonly float[] BirthScores = { 0f, 0.35f, 0.5f };
@@ -111,6 +112,9 @@ namespace QuestDetect3D
         /// <summary>A detection below this score can update a box but never start one (menu: New boxes from).
         /// 0.35 stopped a desk (chair score 0.29-0.35) becoming a confirmed chair in mastersroom 170445.</summary>
         public float BirthScore = 0.35f;
+        /// <summary>Fused box size = 85th percentile of the views instead of their mean (menu: Box size).
+        /// Single views under-measure chairs; tracks AP50 on 4 light walks 0.552 -> 0.784.</summary>
+        public bool FullSize = true;
 
         /// <summary>Depth-point mode (menu row "Depth points"). Default from the 2026-12-18 offline comparison.</summary>
         public DepthPoints Points = DepthPoints.MaskAim;
@@ -151,6 +155,7 @@ namespace QuestDetect3D
                 Fill = (BackFill)Mathf.Clamp(PlayerPrefs.GetInt(KeyBackFill, 0), 0, 2),
                 ChairModel = PlayerPrefs.GetInt(KeyChairModel, 0) != 0,
                 BirthScore = PlayerPrefs.GetFloat(KeyBirthScore, 0.35f),
+                FullSize = PlayerPrefs.GetInt(KeyFullSize, 1) != 0,
             };
             s.MinConfidence = Snap(s.MinConfidence);
             return s;
@@ -172,6 +177,7 @@ namespace QuestDetect3D
             PlayerPrefs.SetInt(KeyBackFill, (int)Fill);
             PlayerPrefs.SetInt(KeyChairModel, ChairModel ? 1 : 0);
             PlayerPrefs.SetFloat(KeyBirthScore, BirthScore);
+            PlayerPrefs.SetInt(KeyFullSize, FullSize ? 1 : 0);
             PlayerPrefs.Save();
         }
 
@@ -187,6 +193,6 @@ namespace QuestDetect3D
         }
 
         public override string ToString() => $"app_mode={AppMode} detector={Detector} backend={Backend} mode={Mode} min_conf={MinConfidence:F2} ego_tracking={EgoTracking} depth_points={Points} " +
-                                             $"clean_tracker={CleanTracker} occlusion={Occlusion} look={Look} no_overlap={NoOverlap} back_fill={Fill} seg_model={(ChairModel ? "chairs_ft" : "coco")} birth_score={BirthScore:F2}";
+                                             $"clean_tracker={CleanTracker} occlusion={Occlusion} look={Look} no_overlap={NoOverlap} back_fill={Fill} seg_model={(ChairModel ? "chairs_ft" : "coco")} birth_score={BirthScore:F2} box_size={(FullSize ? "p85" : "mean")}";
     }
 }

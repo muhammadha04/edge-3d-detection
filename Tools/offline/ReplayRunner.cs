@@ -41,6 +41,9 @@ public static class ReplayRunner
         ObjectTracker.AssignByDistance = Array.IndexOf(args, "--assign-quality") < 0;
         ObjectTracker.SkipSameFrameDuplicates = Array.IndexOf(args, "--no-dup-skip") < 0;
         ObjectTracker.PartialNoBirth = Array.IndexOf(args, "--partial-birth") < 0;
+        TrackedObject.SizeQuantile = float.Parse(Arg(args, "--size-q", "0"), System.Globalization.CultureInfo.InvariantCulture);
+        DepthBoxFitter.EdgePad = float.Parse(Arg(args, "--edge-pad", "0"), System.Globalization.CultureInfo.InvariantCulture);
+        DepthBoxFitter.TopPad = float.Parse(Arg(args, "--top-pad", "0"), System.Globalization.CultureInfo.InvariantCulture);
         ObjectTracker.NewTrackMinScore = float.Parse(Arg(args, "--birth-score", "0"), System.Globalization.CultureInfo.InvariantCulture);
         QuestDetect3D.TrackedObject.PartialAsSighting = Array.IndexOf(args, "--partial-geometry") < 0;
         QuestDetect3D.OverlapResolver.Enabled = Array.IndexOf(args, "--allow-overlap") < 0;
