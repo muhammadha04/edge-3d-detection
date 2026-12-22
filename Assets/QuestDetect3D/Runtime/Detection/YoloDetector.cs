@@ -44,14 +44,22 @@ namespace QuestDetect3D
                 ? labels.text.Replace("\r", "").Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries)
                 : Array.Empty<string>();
             HasMasks = m_model.outputs.Count >= 5;
+            HasKeypoints = m_model.outputs.Count == 4;
+            if (HasKeypoints)
+            {
+                m_labels = new[] { "chair" }; // single-class pose model (our chairs)
+            }
+
             Status = "loaded";
             Log.Info($"yolo_model input={InputSize.x}x{InputSize.y} outputs={m_model.outputs.Count} masks={HasMasks} labels={m_labels.Length}");
         }
 
         public Vector2Int InputSize { get; }
         public IReadOnlyList<string> Labels => m_labels;
-        public string ModelName => HasMasks ? "YOLO11n-seg@320 (Inference Engine)" : "YOLO11n@320 (Inference Engine)";
-        public string ShortName => HasMasks ? "YOLO11n-seg" : "YOLO11n";
+        public string ModelName => HasKeypoints ? "YOLO26n-pose@320 chairs (Inference Engine)" : HasMasks ? "YOLO11n-seg@320 (Inference Engine)" : "YOLO11n@320 (Inference Engine)";
+        public string ShortName => HasKeypoints ? "YOLO26n-pose" : HasMasks ? "YOLO11n-seg" : "YOLO11n";
+        /// <summary>The model outputs 9 box keypoints per detection (YOLO26-pose, PoseDepth detector).</summary>
+        public bool HasKeypoints { get; }
         /// <summary>The model also outputs mask coefficients + prototypes (YOLO-seg).</summary>
         public bool HasMasks { get; }
         /// <summary>Build masks for the kept boxes (only when the fitter will use them).</summary>
@@ -141,8 +149,10 @@ namespace QuestDetect3D
                 var masks = HasMasks && WantMasks;
                 var coeffAwaiter = masks ? (m_worker.PeekOutput(3) as Tensor<float>).ReadbackAndCloneAsync().GetAwaiter() : default;
                 var protoAwaiter = masks ? (m_worker.PeekOutput(4) as Tensor<float>).ReadbackAndCloneAsync().GetAwaiter() : default;
+                var kpAwaiter = HasKeypoints ? (m_worker.PeekOutput(3) as Tensor<float>).ReadbackAndCloneAsync().GetAwaiter() : default;
                 while (!boxesAwaiter.IsCompleted || !classesAwaiter.IsCompleted || !scoresAwaiter.IsCompleted ||
-                       (masks && (!coeffAwaiter.IsCompleted || !protoAwaiter.IsCompleted)))
+                       (masks && (!coeffAwaiter.IsCompleted || !protoAwaiter.IsCompleted)) ||
+                       (HasKeypoints && !kpAwaiter.IsCompleted))
                 {
                     frame.LayerFrames++;
                     yield return null;
@@ -155,6 +165,22 @@ namespace QuestDetect3D
                     var count = Mathf.Min(scores.shape[0], Mathf.Min(classes.shape[0], boxes.shape[0]));
                     YoloDecode.Decode(boxes.DownloadToArray(), classes.DownloadToArray(), scores.DownloadToArray(),
                         count, InputSize, m_labels, ScoreThreshold, IouThreshold, frame.Detections);
+                }
+
+                if (HasKeypoints)
+                {
+                    using (var kps = kpAwaiter.GetResult())
+                    {
+                        var k = kps.DownloadToArray();
+                        var stride = kps.shape[1];
+                        foreach (var det in frame.Detections)
+                        {
+                            if (det.Anchor >= 0 && (det.Anchor + 1) * stride <= k.Length)
+                            {
+                                det.Keypoints = YoloPoseDecode.KeypointsFor(k, det.Anchor, stride, InputSize);
+                            }
+                        }
+                    }
                 }
 
                 if (masks)

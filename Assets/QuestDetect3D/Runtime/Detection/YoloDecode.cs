@@ -24,6 +24,8 @@ namespace QuestDetect3D
         public int Anchor = -1;
         /// <summary>Object mask over the box (segmentation model only; null with the box-only model).</summary>
         public SegMask Mask;
+        /// <summary>9 box keypoints (centre + 8 corners) in viewport coordinates (pose model only; null otherwise).</summary>
+        public PoseKeypoints? Keypoints;
 
         public override string ToString() =>
             $"{Label}({Category}) {Score:F2} vp=[{Viewport.xMin:F2},{Viewport.yMin:F2},{Viewport.xMax:F2},{Viewport.yMax:F2}]";

@@ -20,6 +20,9 @@ namespace QuestDetect3D
         Objectron,
         /// <summary>YOLO finds chairs, Objectron keypoints on a crop of each YOLO box give the front, depth verifies.</summary>
         Hybrid,
+        /// <summary>YOLO26n-pose (fine-tuned on our rooms) gives each chair's 8 box corners; the box is solved standing on
+        /// the floor with depth for scale (PoseBoxSolver). Knows the chair's front; no chair size needed.</summary>
+        PoseDepth,
     }
 
     public enum AppMode
@@ -143,7 +146,7 @@ namespace QuestDetect3D
             {
                 Mode = (DisplayMode)Mathf.Clamp(PlayerPrefs.GetInt(KeyMode, (int)DisplayMode.Box), 0, 1),
                 MinConfidence = PlayerPrefs.GetFloat(KeyMinConf, DefaultMinConfidence),
-                Detector = (DetectorKind)Mathf.Clamp(PlayerPrefs.GetInt(KeyDetector, 0), 0, 2),
+                Detector = (DetectorKind)Mathf.Clamp(PlayerPrefs.GetInt(KeyDetector, 0), 0, 3),
                 Backend = (InferenceBackend)Mathf.Clamp(PlayerPrefs.GetInt(KeyBackend, 0), 0, 1),
                 AppMode = (AppMode)Mathf.Clamp(PlayerPrefs.GetInt(KeyAppMode, 0), 0, 1),
                 EgoTracking = PlayerPrefs.GetInt(KeyEgo, 1) != 0,

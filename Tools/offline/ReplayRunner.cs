@@ -283,7 +283,25 @@ public static class ReplayRunner
                     var info = Categories.Get(category);
                     var fitSw = System.Diagnostics.Stopwatch.StartNew();
                     DepthFitResult fit;
-                    if (useGivenFits)
+                    var poseFit = false;
+                    if (d["pose_kp"] is JArray pk && pk.Count == PoseKeypoints.Count)
+                    {
+                        // pose keypoints (YOLO26n-pose corners) -> PoseBoxSolver, exactly as Detector = Pose in the app
+                        var pkv = new PoseKeypoints { Viewport = new Vector2[PoseKeypoints.Count], Confidence = new float[PoseKeypoints.Count] };
+                        for (var i = 0; i < PoseKeypoints.Count; i++)
+                        {
+                            pkv.Viewport[i] = new Vector2((float)pk[i][0], (float)pk[i][1]);
+                            pkv.Confidence[i] = (float)pk[i][2];
+                        }
+
+                        var pf = PoseBoxSolver.Fit(pkv, cam, floorY, raycaster.IsAvailable ? raycaster : null);
+                        fit = pf.Valid
+                            ? new DepthFitResult { Valid = true, Box = pf.Box, UsedFloor = true, InsideFraction = 1f, ClusterFraction = 1f,
+                                ObjectPoints = 1000, Distance = pf.Distance, YawSource = "pose" }
+                            : new DepthFitResult { FailReason = pf.FailReason };
+                        poseFit = true;
+                    }
+                    else if (useGivenFits)
                     {
                         // --use-fit: the detection already carries a 3D box (e.g. pose keypoints + depth, Tools/training/posedepth)
                         var fb = d["fit"]?["box"];
@@ -359,7 +377,7 @@ public static class ReplayRunner
                         SupportSigma = fit.UsedFloor ? 0.02f : 0.03f,
                         FrameId = fid,
                         Category = det.Category,
-                        YawPeriodDeg = useGivenFits && givenYaw360 ? 360f : 90f,
+                        YawPeriodDeg = poseFit || (useGivenFits && givenYaw360) ? 360f : 90f,
                         Score = det.Score,
                         SigmaPos = fit.SigmaPos,
                         Distance = fit.Distance,

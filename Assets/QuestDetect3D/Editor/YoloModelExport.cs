@@ -24,6 +24,10 @@ namespace QuestDetect3D.EditorTools
         // ground truth + depth, outlines refined with MobileSAM. Same graph layout as the COCO one.
         public const string SegChairsOnnxPath = "Assets/QuestDetect3D/Models/yolo11n_seg_320_chairs.onnx";
         public const string SegChairsFp16Path = ExportFolder + "/yolo11n_seg_320_chairs_fp16.sentis";
+        // YOLO26n-pose (Ultralytics, AGPL-3.0) fine-tuned on our rooms (Tools/training/pose, 2026-12-22), 320×320,
+        // opset 15. One class (chair) + 9 keypoints: box centre and the 8 corners of the upright 3D box.
+        public const string PoseOnnxPath = "Assets/QuestDetect3D/Models/yolo26n_pose_320_chairs.onnx";
+        public const string PoseFp16Path = ExportFolder + "/yolo26n_pose_320_chairs_fp16.sentis";
 
         public enum Precision
         {
@@ -107,6 +111,41 @@ namespace QuestDetect3D.EditorTools
             return final;
         }
 
+        /// <summary>Pose graph (outputs: corners N×4, classIds N (all 0), scores N, keypoints N×27 = 9 × (x, y, conf)).</summary>
+        public static Model BuildPose(Precision precision, string onnxPath = PoseOnnxPath)
+        {
+            var onnx = AssetDatabase.LoadAssetAtPath<ModelAsset>(onnxPath);
+            if (onnx == null)
+            {
+                throw new System.Exception($"QuestDetect3D: ONNX model missing at {onnxPath}");
+            }
+
+            var model = ModelLoader.Load(onnx);
+            var graph = new FunctionalGraph();
+            var input = graph.AddInput(model, 0);
+            var centersToCorners = Functional.Constant(new TensorShape(4, 4), new[]
+            {
+                1f, 0f, 1f, 0f,
+                0f, 1f, 0f, 1f,
+                -0.5f, 0f, 0.5f, 0f,
+                0f, -0.5f, 0f, 0.5f,
+            });
+            var output = Functional.Forward(model, input)[0];             // (1, 4 + 1 + 27, N)
+            var boxCoords = output[0, ..4, ..].Transpose(0, 1);           // (N, 4)
+            var allScores = output[0, 4..5, ..].Transpose(0, 1);          // (N, 1) chair score (already sigmoid)
+            var keypoints = output[0, 5.., ..].Transpose(0, 1);           // (N, 27) input px, top-left origin
+            var scores = Functional.ReduceMax(allScores, 1);
+            var classIds = Functional.ArgMax(allScores, 1);
+            var corners = Functional.MatMul(boxCoords, centersToCorners);
+            var final = graph.Compile(corners, classIds, scores, keypoints);
+            if (precision == Precision.Fp16)
+            {
+                ModelQuantizer.QuantizeWeights(QuantizationType.Float16, ref final);
+            }
+
+            return final;
+        }
+
         /// <summary>Write the FP16 model used by the app (re-exported when the ONNX is newer).</summary>
         [MenuItem("QuestDetect3D/Export YOLO FP16 Model")]
         public static void EnsureExported()
@@ -133,6 +172,14 @@ namespace QuestDetect3D.EditorTools
                 ModelWriter.Save(SegChairsFp16Path, BuildSeg(Precision.Fp16, SegChairsOnnxPath));
                 AssetDatabase.ImportAsset(SegChairsFp16Path, ImportAssetOptions.ForceUpdate);
                 Debug.Log($"QuestDetect3D: exported {SegChairsFp16Path} ({new FileInfo(SegChairsFp16Path).Length / 1024} KB)");
+            }
+
+            if (File.Exists(PoseOnnxPath) &&
+                !(File.Exists(PoseFp16Path) && File.GetLastWriteTimeUtc(PoseFp16Path) >= File.GetLastWriteTimeUtc(PoseOnnxPath)))
+            {
+                ModelWriter.Save(PoseFp16Path, BuildPose(Precision.Fp16));
+                AssetDatabase.ImportAsset(PoseFp16Path, ImportAssetOptions.ForceUpdate);
+                Debug.Log($"QuestDetect3D: exported {PoseFp16Path} ({new FileInfo(PoseFp16Path).Length / 1024} KB)");
             }
         }
     }

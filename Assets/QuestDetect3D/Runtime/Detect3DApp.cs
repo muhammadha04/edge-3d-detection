@@ -38,7 +38,10 @@ namespace QuestDetect3D
         [SerializeField] private ModelAsset m_yoloSegModel;
         /// <summary>The segmentation model fine-tuned on our chair recordings (menu: Seg model = Chairs).</summary>
         [SerializeField] private ModelAsset m_yoloSegChairsModel;
+        /// <summary>YOLO26n-pose fine-tuned on our chairs: 9 box keypoints per chair (Detector = Pose + floor + depth).</summary>
+        [SerializeField] private ModelAsset m_yoloPoseModel;
         private ModelAsset m_yoloAsset;
+        private float m_lastPoseRms;
         [SerializeField] private TextAsset m_yoloLabels;
         [SerializeField] private Shader m_overlayShader;
         [SerializeField] private Shader m_depthOnlyShader;
@@ -243,14 +246,21 @@ namespace QuestDetect3D
             yield return next.Initialize(backend);
         }
 
+        private bool UsePoseModel(AppSettings s) => s.Detector == DetectorKind.PoseDepth && m_yoloPoseModel != null;
+
         private ModelAsset YoloModelFor(AppSettings s) =>
-            !s.UseMasks || m_yoloSegModel == null ? m_yoloModel
+            UsePoseModel(s) ? m_yoloPoseModel
+            : !s.UseMasks || m_yoloSegModel == null ? m_yoloModel
             : s.ChairModel && m_yoloSegChairsModel != null ? m_yoloSegChairsModel
             : m_yoloSegModel;
 
         private static BackendType ToBackend(InferenceBackend b) => b == InferenceBackend.Cpu ? BackendType.CPU : BackendType.GPUCompute;
 
-        private bool UseYolo => m_settings != null && (m_settings.Detector == DetectorKind.YoloDepth || m_settings.Detector == DetectorKind.Hybrid);
+        private bool UseYolo => m_settings != null && (m_settings.Detector == DetectorKind.YoloDepth || m_settings.Detector == DetectorKind.Hybrid ||
+                                                    m_settings.Detector == DetectorKind.PoseDepth);
+
+        /// <summary>Pose + floor + depth: boxes come from the pose keypoints (PoseBoxSolver) instead of the depth box fit.</summary>
+        private bool UsePose => m_settings != null && m_settings.Detector == DetectorKind.PoseDepth && m_yolo != null && m_yolo.HasKeypoints;
 
         private bool UseHybrid => m_settings != null && m_settings.Detector == DetectorKind.Hybrid;
 
@@ -315,7 +325,7 @@ namespace QuestDetect3D
                 return;
             }
 
-            var wantSeg = m_settings.UseMasks && m_yoloSegModel != null;
+            var wantSeg = m_settings.UseMasks && m_yoloSegModel != null && !UsePoseModel(m_settings);
             if (m_yolo != null && (m_yolo.HasMasks != wantSeg || YoloModelFor(m_settings) != m_yoloAsset))
             {
                 // Depth-points option changed the model: rebuild the worker (warm-up takes a few seconds; HUD shows it).
@@ -358,7 +368,9 @@ namespace QuestDetect3D
             OverlapResolver.Enabled = m_settings.NoOverlap;
             DepthBoxFitter.Fill = m_settings.Fill;
             ObjectTracker.NewTrackMinScore = m_settings.BirthScore;
-            TrackedObject.SizeQuantile = m_settings.FullSize ? 0.85f : 0f;
+            // Full size (85th percentile) fixes the depth fit's small boxes; pose boxes are not small (replay 2026-12-22:
+            // Average gave AP50 0.98/0.93/0.82 vs 0.90/0.93/0.74 with Full), so the pose detector always averages.
+            TrackedObject.SizeQuantile = m_settings.FullSize && m_settings.Detector != DetectorKind.PoseDepth ? 0.85f : 0f;
             BoxVisual.SolidLook = m_settings.Look == BoxLook.Solid;
             ApplyOcclusion(m_settings.Occlusion);
             DepthBoxFitter.MaskMode = m_settings.Points == DepthPoints.MaskAim ? MaskUse.Aim
@@ -371,6 +383,7 @@ namespace QuestDetect3D
 
             Log.Info($"session_start {m_settings} mask_mode={DepthBoxFitter.MaskMode} mask_window={DepthBoxFitter.MaskDepthWindow:F2} " +
                      $"seg_model={(m_yoloSegModel != null ? "yes" : "missing")} chairs_model={(m_yoloSegChairsModel != null ? "yes" : "missing")} " +
+                     $"pose_model={(m_yoloPoseModel != null ? "yes" : "missing")} " +
                      $"model_in_use={(m_yoloAsset != null ? m_yoloAsset.name : "none")}");
         }
 
@@ -631,14 +644,33 @@ namespace QuestDetect3D
             foreach (var det in frame.Detections)
             {
                 var info = Categories.Get(det.Category);
-                var fit = m_fitter.Fit(det.Viewport, cam, info, m_depth, floorY, m_debug.Enabled ? m_fitPoints : null, null, det.Mask);
+                DepthFitResult fit;
+                var poseFit = UsePose && det.Keypoints.HasValue;
+                if (poseFit)
+                {
+                    // Same as the offline replay (Tools/offline/ReplayRunner.cs, "pose_kp"): pose box on the floor, depth for scale.
+                    var pf = PoseBoxSolver.Fit(det.Keypoints.Value, cam, floorY, m_depth != null && m_depth.IsAvailable ? m_depth : null);
+                    fit = pf.Valid
+                        ? new DepthFitResult { Valid = true, Box = pf.Box, UsedFloor = true, InsideFraction = 1f, ClusterFraction = 1f,
+                            ObjectPoints = 1000, Distance = pf.Distance, YawSource = "pose" }
+                        : new DepthFitResult { FailReason = pf.FailReason };
+                    if (pf.Valid)
+                    {
+                        m_lastPoseRms = pf.RmsPx;
+                    }
+                }
+                else
+                {
+                    fit = m_fitter.Fit(det.Viewport, cam, info, m_depth, floorY, m_debug.Enabled ? m_fitPoints : null, null, det.Mask);
+                }
+
                 m_framesProcessedFits++;
-                if (m_fitter.LastMaskUsed)
+                if (!poseFit && m_fitter.LastMaskUsed)
                 {
                     m_maskFits++;
                 }
 
-                if (det.Category == ObjectCategory.Chair && fit.Hits > 0)
+                if (!poseFit && det.Category == ObjectCategory.Chair && fit.Hits > 0)
                 {
                     m_pointMap.AddFrame(m_fitter.LastHits, cam.Position, floorY);
                 }
@@ -688,18 +720,21 @@ namespace QuestDetect3D
                     SupportSigma = fit.UsedFloor ? m_floor.Sigma : LocalSupportSigma,
                     FrameId = frame.FrameId,
                     Category = det.Category,
-                    YawPeriodDeg = 90f,
+                    YawPeriodDeg = poseFit ? 360f : 90f,
                     Score = det.Score,
                     SigmaPos = fit.SigmaPos,
                     Distance = fit.Distance,
                     Partial = fit.Floating,
                 });
-                if (m_debug.Enabled)
+                if (m_debug.Enabled && !poseFit)
                 {
                     m_debug.AddDepthFit(cam, det.Viewport, fit, m_fitPoints);
                 }
 
-                m_lastFitSummary = $"{info.DisplayName} {det.Score:F2} · {fit.ObjectPoints} pts · " +
+                m_lastFitSummary = poseFit
+                    ? $"{info.DisplayName} {det.Score:F2} · pose rms {m_lastPoseRms:F0}px · " +
+                      $"{fit.Box.Size.x * 100f:F0}×{fit.Box.Size.z * 100f:F0}×{fit.Box.Size.y * 100f:F0}cm"
+                    : $"{info.DisplayName} {det.Score:F2} · {fit.ObjectPoints} pts · " +
                                    $"{fit.Box.Size.x * 100f:F0}×{fit.Box.Size.z * 100f:F0}×{fit.Box.Size.y * 100f:F0}cm · " +
                                    $"σ {fit.SigmaPos * 100f:F0}cm · q {quality.Total:F2}";
                 if (now - m_lastLogTime > 1f)
@@ -1175,7 +1210,7 @@ namespace QuestDetect3D
 
             m_hudText.Clear();
             m_hudText.Append("<b>QuestDetect3D</b>   ")
-                .Append(UseHybrid ? "Hybrid · YOLO + keypoints + depth" : UseYolo ? "YOLO + depth · furniture" : "Objectron · chairs")
+                .Append(UsePose ? "Pose corners + floor + depth · chairs" : UseHybrid ? "Hybrid · YOLO + keypoints + depth" : UseYolo ? "YOLO + depth · furniture" : "Objectron · chairs")
                 .Append(TrackedObject.EgoFusion ? " · ego tracking" : " · standard tracking").Append('\n');
             if (m_camera == null || !m_camera.IsPlaying)
             {

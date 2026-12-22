@@ -77,6 +77,11 @@ namespace QuestDetect3D.EditorTools
             sb.Append(segText);
             sb.AppendLine($"== seg-fp16: {segPassed} passed, {segFailed} failed  (Depth points: Mask filter / Mask aim) ==");
             failed += segFailed;
+            sb.AppendLine("--- 2a'. YOLO26n-pose@320 chairs FP16 (Inference Engine CPU) keypoints on photos vs onnxruntime FP32 ---");
+            var (posePassed, poseFailed, poseText) = PoseOnPhotos();
+            sb.Append(poseText);
+            sb.AppendLine($"== pose-fp16: {posePassed} passed, {poseFailed} failed  (Detector: Pose + floor + depth) ==");
+            failed += poseFailed;
             sb.AppendLine("--- 2b. Segmentation masks (decode + depth fitter modes) ---");
             var masks = MaskTests.RunAll();
             sb.Append(masks);
@@ -190,6 +195,110 @@ namespace QuestDetect3D.EditorTools
 
                         sb.AppendLine($"  [{(ok ? "PASS" : "FAIL")}] {variant} {image}/{exp.Label}: onnx score {exp.Score:F2}, " +
                                       (match == null ? "no match" : $"got {match.Score:F2}, IoU {bestIou:F3}"));
+                    }
+                }
+            }
+
+            return (passed, failed, sb.ToString());
+        }
+
+        /// <summary>
+        /// The deployed pose graph (FP16) on the test photos: chair boxes and the 9 box keypoints decoded exactly as
+        /// YoloDetector does, compared with onnxruntime FP32 (expected_pose.txt).
+        /// </summary>
+        private static (int, int, string) PoseOnPhotos()
+        {
+            var sb = new StringBuilder();
+            var passed = 0;
+            var failed = 0;
+            var expPath = Path.Combine(ImageFolder, "expected_pose.txt");
+            if (!File.Exists(YoloModelExport.PoseOnnxPath) || !File.Exists(expPath))
+            {
+                return (0, 0, $"  (skipped: {YoloModelExport.PoseOnnxPath} or expected_pose.txt missing)\n");
+            }
+
+            var model = YoloModelExport.BuildPose(YoloModelExport.Precision.Fp16);
+            var w = model.inputs[0].shape.Get(3);
+            var h = model.inputs[0].shape.Get(2);
+            var expected = new Dictionary<string, List<(Rect box, float[] kp)>>();
+            foreach (var raw in File.ReadAllLines(expPath))
+            {
+                var line = raw.Trim();
+                if (line.Length == 0 || line.StartsWith("#")) continue;
+                var f = line.Split('|');
+                if (P(f[2]) < 0.5f) continue; // marginal detections may flip between FP16 and FP32
+                var kp = Array.ConvertAll(f[7].Split(' '), P);
+                if (!expected.TryGetValue(f[0], out var list)) expected[f[0]] = list = new List<(Rect, float[])>();
+                list.Add((Rect.MinMaxRect(P(f[3]), P(f[4]), P(f[5]), P(f[6])), kp));
+            }
+
+            var labels = new[] { "chair" };
+            using (var worker = new Worker(model, BackendType.CPU))
+            {
+                foreach (var image in expected.Keys)
+                {
+                    var tex = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                    tex.LoadImage(File.ReadAllBytes(Path.Combine(ImageFolder, image + ".jpg")));
+                    var data = StretchToTensor(tex, w, h);
+                    UnityEngine.Object.DestroyImmediate(tex);
+                    var sw = Stopwatch.StartNew();
+                    float[] boxes, scores, kps;
+                    int[] classes;
+                    int stride;
+                    using (var input = new Tensor<float>(new TensorShape(1, 3, h, w), data))
+                    {
+                        worker.Schedule(input);
+                        using (var b = (worker.PeekOutput(0) as Tensor<float>).ReadbackAndClone())
+                        using (var c = (worker.PeekOutput(1) as Tensor<int>).ReadbackAndClone())
+                        using (var s = (worker.PeekOutput(2) as Tensor<float>).ReadbackAndClone())
+                        using (var k = (worker.PeekOutput(3) as Tensor<float>).ReadbackAndClone())
+                        {
+                            boxes = b.DownloadToArray();
+                            classes = c.DownloadToArray();
+                            scores = s.DownloadToArray();
+                            kps = k.DownloadToArray();
+                            stride = k.shape[1];
+                        }
+                    }
+
+                    var dets = new List<Detection2D>();
+                    YoloDecode.Decode(boxes, classes, scores, scores.Length, new Vector2Int(w, h), labels, 0.25f, 0.55f, dets);
+                    var ms = sw.ElapsedMilliseconds;
+                    foreach (var exp in expected[image])
+                    {
+                        Detection2D match = null;
+                        var bestIou = 0f;
+                        foreach (var d in dets)
+                        {
+                            var iou = IoU(d.Viewport, exp.box);
+                            if (iou > bestIou)
+                            {
+                                bestIou = iou;
+                                match = d;
+                            }
+                        }
+
+                        var kpErr = float.PositiveInfinity;
+                        if (match != null && match.Anchor >= 0)
+                        {
+                            var kp = YoloPoseDecode.KeypointsFor(kps, match.Anchor, stride, new Vector2Int(w, h));
+                            var sum = 0f;
+                            var n = 0;
+                            for (var i = 0; i < PoseKeypoints.Count; i++)
+                            {
+                                if (exp.kp[i * 3 + 2] < PoseBoxSolver.MinKeypointConfidence) continue;
+                                sum += Vector2.Distance(kp.Viewport[i], new Vector2(exp.kp[i * 3], exp.kp[i * 3 + 1]));
+                                n++;
+                            }
+
+                            kpErr = n > 0 ? sum / n : 0f;
+                        }
+
+                        var ok = match != null && bestIou > 0.85f && kpErr < 0.02f;
+                        if (ok) passed++;
+                        else failed++;
+                        sb.AppendLine($"  [{(ok ? "PASS" : "FAIL")}] pose {image}/chair: {ms} ms, " +
+                                      (match == null ? "no match" : $"box IoU {bestIou:F3}, keypoint error {kpErr * w:F1} px (stride {stride})"));
                     }
                 }
             }

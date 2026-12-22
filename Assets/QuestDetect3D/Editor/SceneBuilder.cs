@@ -182,6 +182,13 @@ namespace QuestDetect3D.EditorTools
             }
 
             aso.FindProperty("m_yoloSegChairsModel").objectReferenceValue = chairsModel;
+            var poseModel = AssetDatabase.LoadAssetAtPath<ModelAsset>(YoloModelExport.PoseFp16Path);
+            if (poseModel == null)
+            {
+                Debug.LogWarning($"QuestDetect3D: pose model missing ({YoloModelExport.PoseFp16Path}); Detector = Pose falls back to the seg model");
+            }
+
+            aso.FindProperty("m_yoloPoseModel").objectReferenceValue = poseModel;
             aso.FindProperty("m_yoloLabels").objectReferenceValue = yoloLabels;
             aso.FindProperty("m_overlayShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>(ShaderPath);
             aso.FindProperty("m_depthOnlyShader").objectReferenceValue = AssetDatabase.LoadAssetAtPath<Shader>(DepthOnlyShaderPath);

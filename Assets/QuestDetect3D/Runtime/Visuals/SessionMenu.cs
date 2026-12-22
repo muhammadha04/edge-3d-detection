@@ -125,7 +125,7 @@ namespace QuestDetect3D
                         m_settings.AppMode = m_settings.AppMode == AppMode.Detect ? AppMode.Annotate : AppMode.Detect;
                         break;
                     case RowDetector:
-                        m_settings.Detector = (DetectorKind)(((int)m_settings.Detector + 1) % 3);
+                        m_settings.Detector = (DetectorKind)(((int)m_settings.Detector + (dir.x < 0 ? 3 : 1)) % 4);
                         break;
                     case RowBackend:
                         m_settings.Backend = m_settings.Backend == InferenceBackend.Gpu ? InferenceBackend.Cpu : InferenceBackend.Gpu;
@@ -208,15 +208,17 @@ namespace QuestDetect3D
 
             var yolo = m_settings.Detector == DetectorKind.YoloDepth;
             var hybrid = m_settings.Detector == DetectorKind.Hybrid;
+            var pose = m_settings.Detector == DetectorKind.PoseDepth;
             var annotate = m_settings.AppMode == AppMode.Annotate;
             Row(RowMode, "Mode", annotate ? "Annotate" : "Detect",
                 annotate ? "ground truth: rooms, objects, manual boxes, recording (rows below: Detect only)" : "live 3D detection");
-            Row(RowDetector, "Detector", hybrid ? "Hybrid (YOLO + keypoints + depth)" : yolo ? "YOLO + depth" : "Objectron (chairs)",
-                hybrid ? "YOLO finds chairs, Objectron in each box gives the front, depth checks the box"
+            Row(RowDetector, "Detector", pose ? "Pose corners + floor + depth (new)" : hybrid ? "Hybrid (YOLO + keypoints + depth)" : yolo ? "YOLO + depth" : "Objectron (chairs)",
+                pose ? "YOLO26 pose finds each chair's 8 box corners (knows its front); box solved on the floor, depth sets the scale. Chairs only"
+                : hybrid ? "YOLO finds chairs, Objectron in each box gives the front, depth checks the box"
                 : yolo ? "chairs, sofas, tables, beds, plants, screens... boxed from Quest depth"
                 : "v2 baseline: chair keypoints + box solver");
             Row(RowBackend, "Inference", m_settings.Backend == InferenceBackend.Gpu ? "GPU" : "CPU",
-                yolo || hybrid ? "YOLO backend (switch if GPU misbehaves)" : "not used by Objectron");
+                yolo || hybrid || pose ? "YOLO backend (switch if GPU misbehaves)" : "not used by Objectron");
             Row(RowDisplay, "Display", m_settings.ShowScan ? "3D scan + keypoints" : "Box",
                 m_settings.ShowScan ? "lab-chair scan in chair boxes + debug points/keypoints" : "3D box sized by uncertainty, with label");
             Row(RowTracking, "Tracking", m_settings.EgoTracking ? "Ego-motion" : "Standard",
@@ -224,11 +226,13 @@ namespace QuestDetect3D
                 : "previous tracker (recent views, weighted mean)");
             var pts = m_settings.Points;
             Row(RowPoints, "Depth points", pts == DepthPoints.MaskAim ? "Mask aim" : pts == DepthPoints.MaskFilter ? "Mask filter" : "Box (previous)",
-                pts == DepthPoints.MaskAim ? "YOLO11n-seg: all depth rays inside the chair's silhouette + 0.7 m depth window"
+                pose ? "not used by the Pose detector (depth is read around the chair's centre keypoint)"
+                : pts == DepthPoints.MaskAim ? "YOLO11n-seg: all depth rays inside the chair's silhouette + 0.7 m depth window"
                 : pts == DepthPoints.MaskFilter ? "YOLO11n-seg: rays off the chair are skipped (fewest rays)"
                 : "YOLO11n: rays over the whole 2D box (also hits what is behind/next to the chair)");
             Row(RowSegModel, "Seg model", m_settings.ChairModel ? "Chairs (fine-tuned)" : "Original (COCO)",
-                !m_settings.UseMasks ? "only used with Depth points = Mask aim / Mask filter"
+                pose ? "not used by the Pose detector (it has its own chair model, trained on all 3 rooms)"
+                : !m_settings.UseMasks ? "only used with Depth points = Mask aim / Mask filter"
                 : m_settings.ChairModel ? "YOLO11n-seg fine-tuned on lobbylab + mastersroom + kitchen chairs; best in rooms it was trained on"
                 : "YOLO11n-seg as shipped by Ultralytics (COCO); armchairs often seen as 'toilet'");
             Row(RowTracker, "Track rules", m_settings.CleanTracker ? "Clean (new)" : "Previous",
@@ -240,7 +244,8 @@ namespace QuestDetect3D
                 birth <= 0f ? "every detection the model reports (25%+) can start a box; weak hits on desks/tables become boxes"
                 : "weaker detections only update boxes that already exist; they never start a new one");
             Row(RowSize, "Box size", m_settings.FullSize ? "Full (new)" : "Average (previous)",
-                m_settings.FullSize ? "size from the views that saw most of the chair (85th percentile); fixes boxes 5-15 cm short"
+                pose ? "Pose detector always averages (its boxes are not short; Full made them too big offline)"
+                : m_settings.FullSize ? "size from the views that saw most of the chair (85th percentile); fixes boxes 5-15 cm short"
                 : "average of every view, including views where the table or a neighbour hid part of the chair");
             Row(RowOcclusion, "Occlusion", occ == OcclusionMode.Soft ? "Soft (new)" : occ == OcclusionMode.Hard ? "Hard (new)" : "Off (previous)",
                 occ == OcclusionMode.Off ? "boxes drawn over everything, also through walls"
