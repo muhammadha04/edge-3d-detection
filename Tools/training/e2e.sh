@@ -4,8 +4,24 @@ S=$1; tag=$2; model=$3; shift 3
 cd /home/claude/work/edge-3d-detection/Tools/annotation
 [ -f $S/dseg_$tag.jsonl ] || python3 run_seg.py $S --model $model --out $S/dseg_$tag.jsonl > /dev/null 2>&1
 cd /home/claude/work/edge-3d-detection
+det=dseg_$tag.jsonl
+if [ -n "$START" ]; then
+  python3 -c "
+import json
+with open('$S/dseg_${tag}_s$START.jsonl','w') as f:
+    for l in open('$S/dseg_$tag.jsonl'):
+        r=json.loads(l)
+        if r['frame_id']<$START: r['detections']=[]
+        f.write(json.dumps(r)+'\\n')"
+  det=dseg_${tag}_s$START.jsonl; RTAG=${RTAG}_s$START
+fi
 out=r_${tag}${RTAG}.jsonl
-bash Tools/offline/run_tests.sh replay $S --ego-fusion --detections dseg_$tag.jsonl --mask Aim --mask-window 0.7 "$@" --out $S/$out > /tmp/rep_$(basename $S)_$tag$RTAG.log 2>&1
+bash Tools/offline/run_tests.sh replay $S --ego-fusion --detections $det --mask Aim --mask-window 0.7 "$@" --out $S/$out > /tmp/rep_$(basename $S)_$tag$RTAG.log 2>&1
+if [ -n "$START" ]; then python3 -c "
+import json
+with open('$S/${out%.jsonl}_eval.jsonl','w') as f:
+    for l in open('$S/$out'):
+        if json.loads(l)['frame_id']>=$START: f.write(l)"; out=${out%.jsonl}_eval.jsonl; fi
 cd Tools/annotation && python3 evaluate.py $S --detections $out --out /tmp/ev_$(basename $S)_$tag$RTAG --no-plots > /dev/null 2>&1
 python3 - "$S" "$tag$RTAG" <<'PY'
 import pandas as pd, sys, json, glob

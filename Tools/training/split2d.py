@@ -12,7 +12,9 @@ def cover(a, b):
     x0, y0, x1, y1 = max(a[0], b[0]), max(a[1], b[1]), min(a[2], b[2]), min(a[3], b[3])
     return max(0, x1-x0) * max(0, y1-y0) / max(1e-6, (a[2]-a[0])*(a[3]-a[1]))
 n = tp = split = other = frames = 0
-for e in L[::step]:
+import os
+ST = int(os.environ.get('START', '0'))
+for e in [x for x in L if x['frame_id'] >= ST][::step]:
     frames += 1
     r = m.predict(e['image'], imgsz=320, conf=0.35, classes=[56], verbose=False)[0]
     P = r.boxes.xyxy.tolist()
