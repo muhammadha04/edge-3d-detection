@@ -55,6 +55,17 @@ namespace QuestDetect3D
         private readonly List<BoxObservation> m_observations = new List<BoxObservation>();
         private readonly StringBuilder m_hudText = new StringBuilder(512);
         private readonly Dictionary<int, BackrestEstimator> m_backrest = new Dictionary<int, BackrestEstimator>();
+        /// <summary>Display "Shape": per-track surface learned from depth.</summary>
+        private readonly Dictionary<int, ShapeVoxels> m_shapes = new Dictionary<int, ShapeVoxels>();
+        private readonly Dictionary<int, int> m_shapeMeshVersion = new Dictionary<int, int>();
+        private readonly List<TrackedObject> m_shapeList = new List<TrackedObject>();
+        private readonly List<Vector3> m_shapeVerts = new List<Vector3>();
+        private readonly List<Vector3> m_shapeNormals = new List<Vector3>();
+        private readonly List<int> m_shapeTris = new List<int>();
+        private int m_shapeCursor, m_shapeMeshCursor;
+        private float m_nextShapeMesh;
+        private const int ShapeTracksPerFrame = 2, ShapeRaysPerTrack = 40;
+        private const float ShapeMeshInterval = 0.25f;
         private readonly List<TrackedObject> m_probeList = new List<TrackedObject>();
         private readonly List<DetectorFit> m_frameFits = new List<DetectorFit>();
 
@@ -356,7 +367,8 @@ namespace QuestDetect3D
             m_hybridCrops = m_hybridKeypoints = m_hybridFronts = 0;
             m_backrest.Clear();
             m_maskFits = m_framesProcessedFits = 0;
-            m_debug.Enabled = m_settings.ShowScan; // scan mode shows the cyan fitted keypoints
+            m_debug.Enabled = false; // 3D model display no longer draws the debug points (2026-12-29)
+            m_shapes.Clear();
             m_debug.Clear();
             m_hud.SetVisible(m_hudVisible);
             TrackedObject.EgoFusion = m_settings.EgoTracking;
@@ -468,6 +480,7 @@ namespace QuestDetect3D
 
             UpdateVisuals();
             ProbeBackrests();
+            ProbeShapes();
             UpdateHud();
             Heartbeat();
         }
@@ -995,8 +1008,11 @@ namespace QuestDetect3D
                 var threshold = m_settings.MinConfidence - (visual.Shown ? ShowHysteresis : 0f);
                 visual.SetShown(!MenuOpen && !AnnotateActive && ConfidenceModel.Displayed(track.Confidence) >= threshold);
 
-                var side = m_backrest.TryGetValue(track.Id, out var est) && est.Decided ? est.QuarterTurns : -1;
+                // Pose boxes know the chair's front (box +Z = seat front = the model's +Z); depth boxes ask the backrest probe.
+                var side = track.YawPeriod > 1.9f * Mathf.PI ? 0
+                    : m_backrest.TryGetValue(track.Id, out var est) && est.Decided ? est.QuarterTurns : -1;
                 visual.SetScan(m_settings.ShowScan && track.Category == ObjectCategory.Chair, side);
+                visual.SetShapeMode(m_settings.ShowShape && track.Category == ObjectCategory.Chair);
             }
 
             UpdateLabelOcclusion();
@@ -1063,6 +1079,85 @@ namespace QuestDetect3D
                 ? Meta.XR.EnvironmentDepth.OcclusionShadersMode.HardOcclusion
                 : Meta.XR.EnvironmentDepth.OcclusionShadersMode.SoftOcclusion;
             Log.Info($"occlusion mode={mode} offset={OcclusionOffset:F2} bias={OcclusionDepthBias:F2}");
+        }
+
+        /// <summary>
+        /// Display "Shape": a few depth rays per frame from the eye into the boxes of shown chairs feed each chair's
+        /// voxel evidence (ShapeVoxels); one chair's mesh is rebuilt every ShapeMeshInterval. Rays per second per
+        /// chair ≈ ShapeTracksPerFrame × ShapeRaysPerTrack × fps / chairs in view (offline: kitchen shapes settle in
+        /// ~30-70 s of walking with ~700 rays/s).
+        /// </summary>
+        private void ProbeShapes()
+        {
+            if (MenuOpen || AnnotateActive || !m_settings.ShowShape || m_head == null || m_depth == null || !m_depth.IsAvailable)
+            {
+                return;
+            }
+
+            m_shapeList.Clear();
+            var eye = m_head.position;
+            foreach (var track in m_tracker.Tracks)
+            {
+                if (track.Category != ObjectCategory.Chair || track.State != TrackState.Confirmed ||
+                    !m_visuals.TryGetValue(track.Id, out var visual) || !visual.Shown)
+                {
+                    continue;
+                }
+
+                var toObj = track.Estimate.Center - eye;
+                var dist = toObj.magnitude;
+                if (dist < BackrestProbeMinDistance || dist > BackrestProbeMaxDistance || Vector3.Dot(toObj / dist, m_head.forward) < BackrestProbeMinFacing)
+                {
+                    continue;
+                }
+
+                m_shapeList.Add(track);
+            }
+
+            var n = Mathf.Min(ShapeTracksPerFrame, m_shapeList.Count);
+            for (var k = 0; k < n; k++)
+            {
+                var track = m_shapeList[(m_shapeCursor + k) % m_shapeList.Count];
+                if (!m_shapes.TryGetValue(track.Id, out var shape) || !shape.Covers(track.Estimate))
+                {
+                    // new chair, or it moved off its grid: start learning again
+                    shape = new ShapeVoxels(track.Estimate, track.Id);
+                    m_shapes[track.Id] = shape;
+                    m_shapeMeshVersion.Remove(track.Id);
+                }
+
+                shape.Probe(track.Estimate, eye, m_depth, ShapeRaysPerTrack);
+            }
+
+            m_shapeCursor = (m_shapeCursor + n) % Mathf.Max(1, m_shapeList.Count);
+
+            // rebuild one changed mesh at a time
+            if (Time.time < m_nextShapeMesh || m_shapes.Count == 0)
+            {
+                return;
+            }
+
+            m_nextShapeMesh = Time.time + ShapeMeshInterval;
+            var ids = new List<int>(m_shapes.Keys);
+            for (var k = 0; k < ids.Count; k++)
+            {
+                var id = ids[(m_shapeMeshCursor + k) % ids.Count];
+                var shape = m_shapes[id];
+                if (m_shapeMeshVersion.TryGetValue(id, out var built) && built == shape.Version)
+                {
+                    continue;
+                }
+
+                if (m_visuals.TryGetValue(id, out var visual))
+                {
+                    shape.BuildMesh(m_shapeVerts, m_shapeNormals, m_shapeTris);
+                    visual.SetShapeMesh(m_shapeVerts, m_shapeNormals, m_shapeTris);
+                }
+
+                m_shapeMeshVersion[id] = shape.Version;
+                m_shapeMeshCursor = (m_shapeMeshCursor + k + 1) % ids.Count;
+                break;
+            }
         }
 
         /// <summary>Scan mode: a few depth rays per frame decide which side of each shown chair is the backrest.</summary>
@@ -1136,6 +1231,8 @@ namespace QuestDetect3D
         private void OnTrackRemoved(TrackedObject track)
         {
             m_backrest.Remove(track.Id);
+            m_shapes.Remove(track.Id);
+            m_shapeMeshVersion.Remove(track.Id);
 
             if (m_visuals.TryGetValue(track.Id, out var visual))
             {
@@ -1265,7 +1362,7 @@ namespace QuestDetect3D
             }
 
             m_hudText.Append($"Objects: {confirmed} confirmed, {tentative} candidates · showing {shown} (≥{m_settings.MinConfidence * 100f:F0}%)\n");
-            m_hudText.Append(m_settings.ShowScan ? "Display: 3D scan + keypoints\n" : "Display: box\n");
+            m_hudText.Append(m_settings.ShowShape ? "Display: shape\n" : m_settings.ShowScan ? "Display: 3D model\n" : "Display: box\n");
             m_hudText.Append($"Last fit: {m_lastFitSummary}\n");
             if (m_fitsFailed > 0 && !string.IsNullOrEmpty(m_lastFailReason))
             {

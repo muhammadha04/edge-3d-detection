@@ -40,6 +40,14 @@ namespace QuestDetect3D
         private MaterialPropertyBlock m_block;
         private Transform m_content;
         private MeshRenderer m_scan;
+        // Display "Shape": world-space surface mesh learned from depth (ShapeVoxels), drawn instead of the box faces.
+        private MeshRenderer m_shape;
+        private Mesh m_shapeMesh;
+        private bool m_shapeMode;
+        private bool m_hasShape;
+        private float m_shapeFade;
+        private readonly List<Color> m_shapeColors = new List<Color>();
+        private static readonly Vector3 ShapeLight = new Vector3(0.35f, 0.85f, 0.4f).normalized;
         private bool m_scanMode;
         private bool m_scanAligned;
         private int m_scanQuarterTurns;
@@ -115,6 +123,11 @@ namespace QuestDetect3D
                 m_scan.enabled = false;
             }
 
+            m_shapeMesh = new Mesh { name = "QD3D_Shape" };
+            m_shapeMesh.indexFormat = UnityEngine.Rendering.IndexFormat.UInt32;
+            m_shape = MeshUtil.CreateMeshObject(m_content, "Shape", m_shapeMesh, material, Vector3.zero);
+            m_shape.enabled = false;
+
             m_label = new GameObject("Label").transform;
             m_label.SetParent(m_content, false);
             m_plate = MeshUtil.CreateMeshObject(m_label, "Plate", MeshUtil.CreateRect(0.28f, 0.12f), material,
@@ -159,6 +172,36 @@ namespace QuestDetect3D
             {
                 m_scanQuarterTurns = quarterTurns & 3;
             }
+        }
+
+        /// <summary>Display "Shape" on/off for this object.</summary>
+        public void SetShapeMode(bool enabled)
+        {
+            m_shapeMode = enabled;
+        }
+
+        /// <summary>New learned surface (world coordinates). Shading is baked into vertex colours (unlit shader).</summary>
+        public void SetShapeMesh(List<Vector3> vertices, List<Vector3> normals, List<int> triangles)
+        {
+            m_shapeMesh.Clear();
+            if (triangles.Count == 0)
+            {
+                m_hasShape = false;
+                return;
+            }
+
+            m_shapeColors.Clear();
+            for (var i = 0; i < normals.Count; i++)
+            {
+                var s = 0.45f + 0.55f * Mathf.Abs(Vector3.Dot(normals[i], ShapeLight));
+                m_shapeColors.Add(new Color(s, s, s, 1f));
+            }
+
+            m_shapeMesh.SetVertices(vertices);
+            m_shapeMesh.SetNormals(normals);
+            m_shapeMesh.SetColors(m_shapeColors);
+            m_shapeMesh.SetTriangles(triangles, 0, true);
+            m_hasShape = true;
         }
 
         public void Apply(TrackedObject track, in CategoryInfo info)
@@ -306,7 +349,7 @@ namespace QuestDetect3D
             m_shownSize = Vector3.Lerp(m_shownSize, m_targetSize, k);
             m_shownConfidence = Mathf.Lerp(m_shownConfidence, m_targetConfidence, 1f - Mathf.Exp(-4f * dt));
             // Blend the uncertainty inflation slowly (≤ ~2 LOD steps per second) so the cue never "pops".
-            m_shownInflation = Mathf.MoveTowards(m_shownInflation, m_scanMode ? 0f : m_targetInflation, 0.25f * dt);
+            m_shownInflation = Mathf.MoveTowards(m_shownInflation, m_scanMode || m_shapeMode ? 0f : m_targetInflation, 0.25f * dt);
 
             var drawSize = m_shownSize + new Vector3(2f * m_shownInflation, m_shownInflation, 2f * m_shownInflation);
             if (Mathf.Abs(drawSize.x - m_builtDrawSize.x) > 0.006f || Mathf.Abs(drawSize.y - m_builtDrawSize.y) > 0.006f ||
@@ -318,6 +361,7 @@ namespace QuestDetect3D
             }
 
             UpdateScan(dt);
+            UpdateShape(dt);
             UpdateColors();
             UpdateLabel();
         }
@@ -352,6 +396,25 @@ namespace QuestDetect3D
                 : m_shownSize;
         }
 
+        private void UpdateShape(float dt)
+        {
+            var show = m_shapeMode && m_hasShape;
+            if (m_shape.enabled != show)
+            {
+                m_shape.enabled = show;
+                if (show) m_shapeFade = 0f;
+            }
+
+            if (!show)
+            {
+                return;
+            }
+
+            m_shapeFade = Mathf.MoveTowards(m_shapeFade, 1f, dt / 0.6f);
+            // the mesh is in world coordinates: cancel this visual's pose (scale is 1 along the parent chain)
+            m_shape.transform.SetPositionAndRotation(Vector3.zero, Quaternion.identity);
+        }
+
         private void UpdateColors()
         {
             var baseColor = m_placementMode ? MeshUtil.PlacementColor(m_shownConfidence) : MeshUtil.ConfidenceColor(m_shownConfidence);
@@ -372,20 +435,27 @@ namespace QuestDetect3D
             }
 
             var scanVisible = m_scan != null && m_scan.enabled;
+            var shapeVisible = m_shape != null && m_shape.enabled;
             if (m_shell != null)
             {
-                m_shell.enabled = SolidLook && !scanVisible; // the shell would hide the scan inside the box
+                m_shell.enabled = SolidLook && !scanVisible && !shapeVisible; // the shell would hide the scan/shape inside the box
             }
 
             // LOD: the more uncertain (inflated), the softer the outline.
             var u = Mathf.Clamp01(m_shownInflation / 0.2f);
             alpha *= 1f - 0.45f * u;
             var edgeColor = baseColor;
-            edgeColor.a = scanVisible ? 0.3f * alpha : alpha;
+            edgeColor.a = shapeVisible ? 0.18f * alpha : scanVisible ? 0.3f * alpha : alpha;
             MeshUtil.SetColor(m_edges, m_block, edgeColor);
             var faceColor = baseColor;
-            faceColor.a = scanVisible ? 0f : alpha;
+            faceColor.a = scanVisible || shapeVisible ? 0f : alpha;
             MeshUtil.SetColor(m_faces, m_block, faceColor);
+            if (shapeVisible)
+            {
+                var shapeColor = Color.Lerp(baseColor, Color.white, 0.25f);
+                shapeColor.a = 0.75f * m_shapeFade * alpha;
+                MeshUtil.SetColor(m_shape, m_block, shapeColor);
+            }
             if (scanVisible)
             {
                 var cyan = new Color(0.3f, 0.9f, 1f, 0.32f * m_scanFade * (m_confirmed ? 1f : 0.6f));

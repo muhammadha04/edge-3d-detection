@@ -35,6 +35,7 @@ namespace QuestDetect3D.Tests
             var r = new PipelineTests.Report();
             TestPenetration(r);
             TestTurnedChair(r);
+            TestShape(r);
             try
             {
                 var seeds = quick ? new[] { 21 } : new[] { 21, 22 };
@@ -164,6 +165,38 @@ namespace QuestDetect3D.Tests
             r.Line($"back-to-front glitches every 9th frame, chair not turned: {flips}");
             r.Check("turned-chair.glitch-proof", flips.WrongYawSec < 0.3f && flips.HiddenSec < 0.5f,
                 $"single 180° glitches: wrong heading {flips.WrongYawSec:F1} s, hidden {flips.HiddenSec:F1} s");
+        }
+
+        /// <summary>Display "Shape": the learned surface stays on the chair and grows as more views come in.</summary>
+        private static void TestShape(PipelineTests.Report r)
+        {
+            var room = BuildRoom(31);
+            var chair = room.Objects.Find(o => o.Name == "chair W");
+            var box = chair.Truth;
+            var shape = new ShapeVoxels(box, 3);
+            var v = new List<Vector3>();
+            var n = new List<Vector3>();
+            var tri = new List<int>();
+            int early = 0, late = 0;
+            var outside = 0;
+            for (var f = 0; f < 300; f++) // 40 s at 7.5 Hz, 40 rays per frame, walking a half circle 2 m away
+            {
+                var a = (-90f + 180f * f / 300f) * Mathf.Deg2Rad;
+                var eye = box.Center + new Vector3(Mathf.Sin(a) * 2f, 0.85f, Mathf.Cos(a) * 2f);
+                shape.Probe(box, eye, room, 40);
+                if (f == 22) early = shape.SolidCount;
+            }
+
+            late = shape.SolidCount;
+            shape.BuildMesh(v, n, tri);
+            foreach (var p in v)
+            {
+                if (!ShapeVoxels.InsideBox(box, p, ShapeVoxels.Margin + 2f * ShapeVoxels.VoxelSize)) outside++;
+            }
+
+            r.Line($"shape: solid voxels after 3 s {early}, after 40 s {late}; mesh {v.Count} vertices, {tri.Count / 3} triangles, {outside} outside the box");
+            r.Check("shape.grows", late > early && late > 30, $"{early} → {late} solid voxels");
+            r.Check("shape.mesh", tri.Count >= 60 && outside == 0, $"{tri.Count / 3} triangles, {outside} vertices outside the chair box");
         }
 
         /// <summary>Separating-axis overlap used by the no-overlap display (OverlapResolver).</summary>

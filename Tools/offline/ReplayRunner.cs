@@ -47,6 +47,16 @@ public static class ReplayRunner
         var useGivenFits = Array.IndexOf(args, "--use-fit") >= 0;
         var givenYaw360 = Array.IndexOf(args, "--yaw360") >= 0;
         QuestDetect3D.TrackedObject.TurnRelocation = Array.IndexOf(args, "--no-turn") < 0;
+        var shapeDir = Arg(args, "--shape", null);
+        var shapeRays = int.Parse(Arg(args, "--shape-rays", "60"));
+        var shapeSnaps = new HashSet<int>();
+        foreach (var sn in Arg(args, "--shape-snap", "").Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)) shapeSnaps.Add(int.Parse(sn));
+        var shapes = new Dictionary<int, ShapeVoxels>();
+        ShapeVoxels.VoxelSize = float.Parse(Arg(args, "--shape-voxel", "0.03"), CultureInfo.InvariantCulture);
+        ShapeVoxels.Iso = float.Parse(Arg(args, "--shape-iso", "3"), CultureInfo.InvariantCulture);
+        ShapeVoxels.BlurPasses = int.Parse(Arg(args, "--shape-blur", "2"));
+        ShapeVoxels.Margin = float.Parse(Arg(args, "--shape-margin", "0.05"), CultureInfo.InvariantCulture);
+        if (shapeDir != null) Directory.CreateDirectory(shapeDir);
         ObjectTracker.NewTrackMinScore = float.Parse(Arg(args, "--birth-score", "0"), System.Globalization.CultureInfo.InvariantCulture);
         QuestDetect3D.TrackedObject.PartialAsSighting = Array.IndexOf(args, "--partial-geometry") < 0;
         QuestDetect3D.OverlapResolver.Enabled = Array.IndexOf(args, "--allow-overlap") < 0;
@@ -387,6 +397,25 @@ public static class ReplayRunner
                 }
 
                 tracker.ProcessMulti(observations, track => ExpectedVisible(track, cam, raycaster), t);
+                if (shapeDir != null && raycaster.IsAvailable)
+                {
+                    foreach (var tr in tracker.Tracks)
+                    {
+                        if (tr.State != TrackState.Confirmed || tr.Category != ObjectCategory.Chair) continue;
+                        var c = tr.Estimate.Center;
+                        var dist = Vector3.Distance(cam.Position, c);
+                        if (!cam.WorldToViewport(c, out var svp) || svp.x < 0.05f || svp.x > 0.95f || svp.y < 0.05f || svp.y > 0.95f || dist < 0.4f || dist > 4.5f) continue;
+                        if (!shapes.TryGetValue(tr.Id, out var sh) || !sh.Covers(tr.Estimate))
+                        {
+                            sh = new ShapeVoxels(tr.Estimate, tr.Id);
+                            shapes[tr.Id] = sh;
+                        }
+
+                        sh.Probe(tr.Estimate, cam.Position, raycaster, shapeRays);
+                    }
+
+                    if (shapeSnaps.Contains(nFrames + 1)) WriteShapes(shapeDir, nFrames + 1, shapes, tracker);
+                }
                 PlacementConfidence.UpdateSome(tracker.Tracks, pointMap, cam.Position, t);
 
                 var json = RecordJson.DetectorFrame(fid, t, (long)(line["unix_ms"] ?? 0L), cam, "replay:" + source, fits, tracker.Tracks, room);
@@ -422,6 +451,34 @@ public static class ReplayRunner
     }
 
     private static StreamWriter pointDump;
+
+    private static void WriteShapes(string dir, int frame, Dictionary<int, ShapeVoxels> shapes, ObjectTracker tracker)
+    {
+        var v = new List<Vector3>();
+        var n = new List<Vector3>();
+        var tri = new List<int>();
+        var meta = new JArray();
+        foreach (var kv in shapes)
+        {
+            kv.Value.BuildMesh(v, n, tri);
+            var path = Path.Combine(dir, $"f{frame:D4}_t{kv.Key}.obj");
+            using (var w = new StreamWriter(path))
+            {
+                foreach (var p in v) w.WriteLine($"v {p.x:F4} {p.y:F4} {p.z:F4}");
+                foreach (var q in n) w.WriteLine($"vn {q.x:F3} {q.y:F3} {q.z:F3}");
+                for (var i = 0; i < tri.Count; i += 3) w.WriteLine($"f {tri[i] + 1}//{tri[i] + 1} {tri[i + 1] + 1}//{tri[i + 1] + 1} {tri[i + 2] + 1}//{tri[i + 2] + 1}");
+            }
+
+            TrackedObject track = null;
+            foreach (var tr in tracker.Tracks) if (tr.Id == kv.Key) track = tr;
+            meta.Add(new JObject { ["track"] = kv.Key, ["obj"] = Path.GetFileName(path), ["rays"] = kv.Value.Rays, ["hits"] = kv.Value.Hits,
+                ["solid"] = kv.Value.SolidCount, ["vertices"] = v.Count, ["triangles"] = tri.Count / 3,
+                ["box"] = track == null ? null : new JObject { ["bottom"] = new JArray(track.Estimate.BottomCenter.x, track.Estimate.BottomCenter.y, track.Estimate.BottomCenter.z),
+                    ["yaw_deg"] = track.Estimate.Yaw * Mathf.Rad2Deg, ["size"] = new JArray(track.Estimate.Size.x, track.Estimate.Size.y, track.Estimate.Size.z) } });
+        }
+
+        File.WriteAllText(Path.Combine(dir, $"f{frame:D4}.json"), meta.ToString());
+    }
 
     private static bool ExpectedVisible(TrackedObject track, CameraModel cam, IDepthRaycaster depth)
     {

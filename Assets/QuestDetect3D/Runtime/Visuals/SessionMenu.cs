@@ -179,7 +179,7 @@ namespace QuestDetect3D
 
         private void ToggleMode()
         {
-            m_settings.Mode = m_settings.Mode == DisplayMode.Box ? DisplayMode.ScanAndKeypoints : DisplayMode.Box;
+            m_settings.Mode = (DisplayMode)(((int)m_settings.Mode + 1) % 3);
             Refresh();
         }
 
@@ -219,8 +219,10 @@ namespace QuestDetect3D
                 : "v2 baseline: chair keypoints + box solver");
             Row(RowBackend, "Inference", m_settings.Backend == InferenceBackend.Gpu ? "GPU" : "CPU",
                 yolo || hybrid || pose ? "YOLO backend (switch if GPU misbehaves)" : "not used by Objectron");
-            Row(RowDisplay, "Display", m_settings.ShowScan ? "3D scan + keypoints" : "Box",
-                m_settings.ShowScan ? "lab-chair scan in chair boxes + debug points/keypoints" : "3D box sized by uncertainty, with label");
+            Row(RowDisplay, "Display", m_settings.ShowShape ? "Shape (new)" : m_settings.ShowScan ? "3D model" : "Box",
+                m_settings.ShowShape ? "each chair's own shape from depth; gets cleaner and fuller the longer you look around it"
+                : m_settings.ShowScan ? "3D chair model in each chair box (front from the Pose detector, else from depth)"
+                : "3D box sized by uncertainty, with label");
             Row(RowTracking, "Tracking", m_settings.EgoTracking ? "Ego-motion" : "Standard",
                 m_settings.EgoTracking ? "fuses all viewpoints by direction, drops outliers, median heading"
                 : "previous tracker (recent views, weighted mean)");

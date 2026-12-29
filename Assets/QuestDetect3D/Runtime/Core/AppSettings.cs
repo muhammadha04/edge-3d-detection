@@ -8,8 +8,11 @@ namespace QuestDetect3D
     {
         /// <summary>Clean 3D box + label.</summary>
         Box,
-        /// <summary>Lab-chair 3D scan fitted into the box + cyan fitted keypoints + label.</summary>
+        /// <summary>3D chair model (lab-chair scan) fitted into the box, facing the chair's front + label.</summary>
         ScanAndKeypoints,
+        /// <summary>The object's own surface, learned from Quest depth and refined the longer it is looked at
+        /// (ShapeVoxels) + faint box + label.</summary>
+        Shape,
     }
 
     public enum DetectorKind
@@ -139,12 +142,13 @@ namespace QuestDetect3D
         public float MinConfidence = DefaultMinConfidence;
 
         public bool ShowScan => Mode == DisplayMode.ScanAndKeypoints;
+        public bool ShowShape => Mode == DisplayMode.Shape;
 
         public static AppSettings Load()
         {
             var s = new AppSettings
             {
-                Mode = (DisplayMode)Mathf.Clamp(PlayerPrefs.GetInt(KeyMode, (int)DisplayMode.Box), 0, 1),
+                Mode = (DisplayMode)Mathf.Clamp(PlayerPrefs.GetInt(KeyMode, (int)DisplayMode.Box), 0, 2),
                 MinConfidence = PlayerPrefs.GetFloat(KeyMinConf, DefaultMinConfidence),
                 Detector = (DetectorKind)Mathf.Clamp(PlayerPrefs.GetInt(KeyDetector, 0), 0, 3),
                 Backend = (InferenceBackend)Mathf.Clamp(PlayerPrefs.GetInt(KeyBackend, 0), 0, 1),
