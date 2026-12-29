@@ -61,6 +61,16 @@ namespace QuestDetect3D
         /// <summary>Moved object: after this many observations, this many consecutive views farther than max(min, sigmas · σ) drop the old history.</summary>
         public const int RelocateMinObservations = 4, RelocateOutliers = 6;
         public const float RelocateMinDistance = 0.12f, RelocateSigmas = 3f;
+        /// <summary>Turned-object detection (detectors that see the front, 360° yaw, e.g. the pose model): this many
+        /// consecutive views whose heading is more than RelocateYawDeg off the track's but within RelocateYawAgreeDeg of
+        /// each other mean the object was turned → drop the old history (2026-12-29 headset trial: a chair turned by 70°
+        /// kept its old heading ~4 s and its box was hidden ~10 s). Single back-to-front glitches don't count.</summary>
+        public const int RelocateYawOutliers = 4;
+        public const float RelocateYawDeg = 35f, RelocateYawAgreeDeg = 25f;
+        /// <summary>Switch for comparison (replay --no-turn).</summary>
+        public static bool TurnRelocation = true;
+        /// <summary>Turn relocations since start (tests / replay statistics).</summary>
+        public static int TurnRelocations;
         /// <summary>On every hit, misses = max(0, misses · decay − relief).</summary>
         public const float MissDecayOnHit = 0.7f, MissReliefOnHit = 0.5f;
         /// <summary>Category vote weight floors and switch hysteresis (15 %: chair/bench must not flicker).</summary>
@@ -141,6 +151,9 @@ namespace QuestDetect3D
         public bool Relocated;
         private int m_consecutiveOutliers;
         private float m_firstOutlierTime;
+        private int m_yawOutliers;
+        private float m_firstYawOutlierTime;
+        private float m_yawOutlierRef;
 
         public TrackedObject(ObjectCategory category, float now, float yawPeriodDeg = 360f)
         {
@@ -240,9 +253,44 @@ namespace QuestDetect3D
                     var cutoff = m_firstOutlierTime;
                     var removed = Observations.RemoveAll(o => o.Time < cutoff);
                     m_consecutiveOutliers = 0;
+                    m_yawOutliers = 0;
                     Relocated = true;
                     Misses = 0f;
                     Log.Info($"track_relocated id={Id} dropped={removed} kept={Observations.Count}");
+                }
+            }
+
+            if (TurnRelocation && Observations.Count >= RelocateMinObservations && observation.YawPeriodDeg >= 359f &&
+                BasePeriod >= 1.9f * Mathf.PI && !observation.Partial)
+            {
+                const float full = 2f * Mathf.PI;
+                if (YawDistanceDeg(observation.Box.Yaw, Estimate.Yaw, full) > RelocateYawDeg)
+                {
+                    if (m_yawOutliers == 0 || YawDistanceDeg(observation.Box.Yaw, m_yawOutlierRef, full) > RelocateYawAgreeDeg)
+                    {
+                        // first view of a new heading (or one that disagrees with the previous outliers): start counting here
+                        m_yawOutliers = 0;
+                        m_firstYawOutlierTime = observation.Time;
+                        m_yawOutlierRef = observation.Box.Yaw;
+                    }
+
+                    m_yawOutliers++;
+                }
+                else
+                {
+                    m_yawOutliers = 0;
+                }
+
+                if (m_yawOutliers >= RelocateYawOutliers)
+                {
+                    var cutoff = m_firstYawOutlierTime;
+                    var removed = Observations.RemoveAll(o => o.Time < cutoff);
+                    m_yawOutliers = 0;
+                    m_consecutiveOutliers = 0;
+                    TurnRelocations++;
+                    Relocated = true;
+                    Misses = 0f;
+                    Log.Info($"track_turned id={Id} dropped={removed} kept={Observations.Count} yaw={Estimate.Yaw * Mathf.Rad2Deg:F0}°→{observation.Box.Yaw * Mathf.Rad2Deg:F0}°");
                 }
             }
 

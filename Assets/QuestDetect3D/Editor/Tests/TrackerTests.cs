@@ -34,6 +34,7 @@ namespace QuestDetect3D.Tests
         {
             var r = new PipelineTests.Report();
             TestPenetration(r);
+            TestTurnedChair(r);
             try
             {
                 var seeds = quick ? new[] { 21 } : new[] { 21, 22 };
@@ -58,6 +59,111 @@ namespace QuestDetect3D.Tests
             }
 
             return r;
+        }
+
+        public struct TurnStats
+        {
+            public float YawSec, HiddenSec, WrongYawSec, MinConf;
+            public int Tracks, Relocations;
+            public float FinalYawErr;
+
+            public override string ToString() =>
+                $"heading right after {YawSec:F1} s, box hidden (C < 0.60) {HiddenSec:F1} s, {Tracks} track(s), min C {MinConf:F2}, final yaw error {FinalYawErr:F0}°, turn resets {Relocations}";
+        }
+
+        /// <summary>
+        /// Pose detector (360° yaw), one chair seen for 8 s, then turned in place by <paramref name="turnDeg"/> and seen
+        /// 6 s more (2026-12-29 headset trial: the box kept the old heading ~4 s and was hidden ~10 s).
+        /// <paramref name="flipEvery"/> > 0: every n-th frame the detector reports the chair back to front (180° off).
+        /// </summary>
+        public static TurnStats SimulateTurn(float turnDeg, int flipEvery, int seed, float yawNoiseDeg = 3f, bool flipPairs = false)
+        {
+            var egoWas = TrackedObject.EgoFusion;
+            TrackedObject.EgoFusion = true;
+            try
+            {
+                TrackedObject.ResetIds();
+                var rng = new System.Random(seed);
+                Func<float> N = () => (float)(rng.NextDouble() + rng.NextDouble() + rng.NextDouble() - 1.5) * 1.41f; // ~N(0,1)
+                var tracker = new ObjectTracker();
+                var info = Categories.Get(ObjectCategory.Chair);
+                var centre = new Vector3(0f, 0f, 2f);
+                var size = new Vector3(0.55f, 0.78f, 0.60f);
+                const float hz = 7.5f, before = 8f, after = 6f;
+                var yaw0 = 73f;
+                var st = new TurnStats { YawSec = -1f, MinConf = 1f };
+                var turnsBefore = TrackedObject.TurnRelocations;
+                var obs = new List<BoxObservation>();
+                var frames = (int)((before + after) * hz);
+                for (var f = 0; f < frames; f++)
+                {
+                    var t = f / hz;
+                    var turned = t >= before;
+                    var yaw = turned ? yaw0 + turnDeg : yaw0;
+                    var pos = turned ? centre + new Vector3(0.04f, 0f, 0.03f) : centre;
+                    // viewer walks a 70° arc around the chair, 2 m away
+                    var a = (-35f + 70f * (1f - Mathf.Abs(Mathf.Repeat(t / 6f, 2f) - 1f))) * Mathf.Deg2Rad;
+                    var view = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+                    var flip = flipEvery > 0 && (f % flipEvery == flipEvery - 1 || (flipPairs && f % flipEvery == 0 && f > 0));
+                    var noisyYaw = yaw + yawNoiseDeg * N() + (flip ? 180f : 0f);
+                    var box = new UprightBox(pos + new Vector3(0.03f * N(), 0f, 0.03f * N()), noisyYaw * Mathf.Deg2Rad,
+                        size + new Vector3(0.03f * N(), 0.02f * N(), 0.03f * N()));
+                    obs.Clear();
+                    obs.Add(new BoxObservation
+                    {
+                        Box = box, Quality = 0.95f, Time = t, ViewDirection = view, Category = ObjectCategory.Chair, YawPeriodDeg = 360f,
+                        Score = 0.9f, Distance = 2f, Verification = 1f, FrameId = f,
+                    });
+                    tracker.ProcessMulti(obs, _ => true, t);
+                    if (!turned)
+                    {
+                        continue;
+                    }
+
+                    var track = tracker.Tracks.Count > 0 ? tracker.Tracks[0] : null;
+                    foreach (var tr in tracker.Tracks)
+                    {
+                        if (tr.Hits > track.Hits) track = tr;
+                    }
+
+                    var err = track == null ? 180f : Mathf.Abs(Mathf.DeltaAngle(track.Estimate.Yaw * Mathf.Rad2Deg, yaw));
+                    var conf = track == null ? 0f : track.Confidence;
+                    st.MinConf = Mathf.Min(st.MinConf, conf);
+                    if (conf < 0.60f) st.HiddenSec += 1f / hz;
+                    if (err > 15f) st.WrongYawSec += 1f / hz;
+                    if (st.YawSec < 0f && err <= 15f) st.YawSec = t - before;
+                    st.FinalYawErr = err;
+                }
+
+                st.Tracks = tracker.Tracks.Count;
+                st.Relocations = TrackedObject.TurnRelocations - turnsBefore;
+                return st;
+            }
+            finally
+            {
+                TrackedObject.EgoFusion = egoWas;
+            }
+        }
+
+        private static void TestTurnedChair(PipelineTests.Report r)
+        {
+            var turn = SimulateTurn(-70f, 0, 5);
+            r.Line($"turned-chair 70°: {turn}");
+            r.Check("turned-chair.heading", turn.YawSec >= 0f && turn.YawSec < 1.5f, $"heading follows the turn after {turn.YawSec:F1} s (~4 s on the headset 2026-12-29)");
+            r.Check("turned-chair.shown", turn.HiddenSec < 1.5f, $"box hidden {turn.HiddenSec:F1} s (~10 s on the headset)");
+            r.Check("turned-chair.one-box", turn.Tracks == 1, $"{turn.Tracks} track(s)");
+            var small = SimulateTurn(40f, 0, 7, 8f);
+            r.Line($"turned-chair 40°, 8° heading noise: {small}");
+            r.Check("turned-chair.small-turn", small.YawSec >= 0f && small.YawSec < 2f && small.HiddenSec < 2f,
+                $"heading after {small.YawSec:F1} s, hidden {small.HiddenSec:F1} s");
+            var still = SimulateTurn(0f, 7, 8, 12f, true);
+            r.Line($"chair not turned, 12° heading noise, back-to-front glitch pairs: {still}");
+            r.Check("turned-chair.no-false-turns", still.Relocations == 0 && still.WrongYawSec < 0.5f,
+                $"{still.Relocations} turn resets, wrong heading {still.WrongYawSec:F1} s");
+            var flips = SimulateTurn(0f, 9, 6);
+            r.Line($"back-to-front glitches every 9th frame, chair not turned: {flips}");
+            r.Check("turned-chair.glitch-proof", flips.WrongYawSec < 0.3f && flips.HiddenSec < 0.5f,
+                $"single 180° glitches: wrong heading {flips.WrongYawSec:F1} s, hidden {flips.HiddenSec:F1} s");
         }
 
         /// <summary>Separating-axis overlap used by the no-overlap display (OverlapResolver).</summary>
