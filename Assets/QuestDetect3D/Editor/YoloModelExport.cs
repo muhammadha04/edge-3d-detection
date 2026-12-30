@@ -24,7 +24,8 @@ namespace QuestDetect3D.EditorTools
         // ground truth + depth, outlines refined with MobileSAM. Same graph layout as the COCO one.
         public const string SegChairsOnnxPath = "Assets/QuestDetect3D/Models/yolo11n_seg_320_chairs.onnx";
         public const string SegChairsFp16Path = ExportFolder + "/yolo11n_seg_320_chairs_fp16.sentis";
-        // YOLO26n-pose (Ultralytics, AGPL-3.0) fine-tuned on our rooms (Tools/training/pose, 2026-12-22), 320×320,
+        // YOLO26n-pose (Ultralytics, AGPL-3.0) fine-tuned on our rooms, 320×320; since 2026-12-30 pose26DIM_s0 (lab PC
+        // Data/train: lobbylab + mastersroom + kitchen + studentsroom, every image also as a synthetic dim copy),
         // opset 15. One class (chair) + 9 keypoints: box centre and the 8 corners of the upright 3D box.
         public const string PoseOnnxPath = "Assets/QuestDetect3D/Models/yolo26n_pose_320_chairs.onnx";
         public const string PoseFp16Path = ExportFolder + "/yolo26n_pose_320_chairs_fp16.sentis";
