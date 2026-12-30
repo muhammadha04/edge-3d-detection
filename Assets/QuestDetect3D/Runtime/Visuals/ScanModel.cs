@@ -12,40 +12,101 @@ using UnityEngine.Rendering;
 
 namespace QuestDetect3D
 {
+    /// <summary>One chair model in Resources (QDM1 = positions only, QDM2 = + RGBA per vertex, colours from the photos).</summary>
+    public struct ChairModelInfo
+    {
+        public string Name;
+        public string Resource;
+        /// <summary>Real size in metres (width, height, depth) for the automatic choice; zero = not chosen automatically.</summary>
+        public Vector3 Size;
+    }
+
     public static class ScanModel
     {
         public const string ResourceName = "LabChairScan";
-        private static Mesh s_mesh;
-        private static bool s_tried;
 
-        public static Mesh Get()
+        /// <summary>Index 0 = the lab-chair scan (cyan); the others are built from our recordings (Data/models3d, 2026-12-29/30).</summary>
+        public static readonly ChairModelInfo[] Models =
         {
-            if (s_tried)
+            new ChairModelInfo { Name = "Lab chair", Resource = ResourceName, Size = Vector3.zero },
+            new ChairModelInfo { Name = "Lobby armchair", Resource = "LobbyArmchair", Size = new Vector3(0.62f, 0.91f, 0.59f) },
+            new ChairModelInfo { Name = "Lobby chair (green seat, black back)", Resource = "LobbyChair", Size = new Vector3(0.52f, 0.82f, 0.56f) },
+            new ChairModelInfo { Name = "Mastersroom swivel chair", Resource = "MastersroomChair", Size = new Vector3(0.69f, 1.07f, 0.66f) },
+        };
+
+        private static readonly Mesh[] s_meshes = new Mesh[Models.Length];
+        private static readonly bool[] s_tried = new bool[Models.Length];
+        private static readonly bool[] s_colored = new bool[Models.Length];
+
+        public static Mesh Get() => Get(0);
+
+        /// <summary>True when the model carries its own colours (drawn white-tinted instead of cyan).</summary>
+        public static bool HasColors(int index) => index >= 0 && index < Models.Length && Get(index) != null && s_colored[index];
+
+        /// <summary>
+        /// Automatic choice for a chair box: the model whose real size is closest (mean |log ratio| over width, height,
+        /// depth; width/depth may be swapped for depth boxes with a 90° heading ambiguity). Returns 0 (lab chair) when
+        /// nothing is within ~20 %.
+        /// </summary>
+        public static int BestForSize(Vector3 size, bool allowSwap, out float error)
+        {
+            var best = 0;
+            error = float.PositiveInfinity;
+            for (var i = 1; i < Models.Length; i++)
             {
-                return s_mesh;
+                var m = Models[i].Size;
+                if (m.x <= 0f) continue;
+                var e = LogError(size, m);
+                if (allowSwap) e = Mathf.Min(e, LogError(new Vector3(size.z, size.y, size.x), m));
+                if (e < error)
+                {
+                    error = e;
+                    best = i;
+                }
             }
 
-            s_tried = true;
-            var asset = Resources.Load<TextAsset>(ResourceName);
+            return error < 0.2f ? best : 0;
+        }
+
+        private static float LogError(Vector3 a, Vector3 b) =>
+            (Mathf.Abs(Mathf.Log(Mathf.Max(a.x, 0.01f) / b.x)) + Mathf.Abs(Mathf.Log(Mathf.Max(a.y, 0.01f) / b.y)) +
+             Mathf.Abs(Mathf.Log(Mathf.Max(a.z, 0.01f) / b.z))) / 3f;
+
+        public static Mesh Get(int index)
+        {
+            if (index < 0 || index >= Models.Length)
+            {
+                index = 0;
+            }
+
+            if (s_tried[index])
+            {
+                return s_meshes[index];
+            }
+
+            s_tried[index] = true;
+            var res = Models[index].Resource;
+            var asset = Resources.Load<TextAsset>(res);
             if (asset == null)
             {
-                Log.Warn($"scan_model missing Resources/{ResourceName}.bytes");
+                Log.Warn($"scan_model missing Resources/{res}.bytes");
                 return null;
             }
 
             var bytes = asset.bytes;
-            if (bytes.Length < 12 || bytes[0] != 'Q' || bytes[1] != 'D' || bytes[2] != 'M' || bytes[3] != '1')
+            var v2 = bytes.Length >= 12 && bytes[3] == '2';
+            if (bytes.Length < 12 || bytes[0] != 'Q' || bytes[1] != 'D' || bytes[2] != 'M' || (bytes[3] != '1' && bytes[3] != '2'))
             {
-                Log.Warn("scan_model bad header");
+                Log.Warn($"scan_model {res} bad header");
                 return null;
             }
 
             var vCount = (int)System.BitConverter.ToUInt32(bytes, 4);
             var tCount = (int)System.BitConverter.ToUInt32(bytes, 8);
-            var expected = 12 + vCount * 12 + tCount * 12;
+            var expected = 12 + vCount * 12 + tCount * 12 + (v2 ? vCount * 4 : 0);
             if (bytes.Length != expected)
             {
-                Log.Warn($"scan_model size mismatch {bytes.Length} != {expected}");
+                Log.Warn($"scan_model {res} size mismatch {bytes.Length} != {expected}");
                 return null;
             }
 
@@ -56,7 +117,6 @@ namespace QuestDetect3D
             {
                 vertices[i] = new Vector3(System.BitConverter.ToSingle(bytes, o), System.BitConverter.ToSingle(bytes, o + 4),
                     System.BitConverter.ToSingle(bytes, o + 8));
-                colors[i] = new Color32(255, 255, 255, 255);
             }
 
             var triangles = new int[tCount * 3];
@@ -65,17 +125,24 @@ namespace QuestDetect3D
                 triangles[i] = System.BitConverter.ToInt32(bytes, o);
             }
 
-            s_mesh = new Mesh
+            for (var i = 0; i < vCount; i++)
             {
-                name = "QD3D_LabChairScan",
+                colors[i] = v2 ? new Color32(bytes[o + 4 * i], bytes[o + 4 * i + 1], bytes[o + 4 * i + 2], 255) : new Color32(255, 255, 255, 255);
+            }
+
+            var mesh = new Mesh
+            {
+                name = "QD3D_" + res,
                 indexFormat = vCount > 65000 ? IndexFormat.UInt32 : IndexFormat.UInt16,
             };
-            s_mesh.vertices = vertices;
-            s_mesh.colors32 = colors;
-            s_mesh.triangles = triangles;
-            s_mesh.RecalculateBounds();
-            Log.Info($"scan_model loaded verts={vCount} tris={tCount} bounds={s_mesh.bounds.size}");
-            return s_mesh;
+            mesh.vertices = vertices;
+            mesh.colors32 = colors;
+            mesh.triangles = triangles;
+            mesh.RecalculateBounds();
+            s_meshes[index] = mesh;
+            s_colored[index] = v2;
+            Log.Info($"scan_model loaded {res} verts={vCount} tris={tCount} colours={v2} bounds={mesh.bounds.size}");
+            return mesh;
         }
     }
 }

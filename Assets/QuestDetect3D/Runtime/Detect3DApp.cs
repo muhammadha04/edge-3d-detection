@@ -57,6 +57,8 @@ namespace QuestDetect3D
         private readonly Dictionary<int, BackrestEstimator> m_backrest = new Dictionary<int, BackrestEstimator>();
         /// <summary>Display "Shape": per-track surface learned from depth.</summary>
         private readonly Dictionary<int, ShapeVoxels> m_shapes = new Dictionary<int, ShapeVoxels>();
+        private readonly Dictionary<int, int> m_modelChoice = new Dictionary<int, int>();
+        private const int ModelChoiceHits = 20;
         private readonly Dictionary<int, int> m_shapeMeshVersion = new Dictionary<int, int>();
         private readonly List<TrackedObject> m_shapeList = new List<TrackedObject>();
         private readonly List<Vector3> m_shapeVerts = new List<Vector3>();
@@ -369,6 +371,7 @@ namespace QuestDetect3D
             m_maskFits = m_framesProcessedFits = 0;
             m_debug.Enabled = false; // 3D model display no longer draws the debug points (2026-12-29)
             m_shapes.Clear();
+            m_modelChoice.Clear();
             m_debug.Clear();
             m_hud.SetVisible(m_hudVisible);
             TrackedObject.EgoFusion = m_settings.EgoTracking;
@@ -1012,6 +1015,10 @@ namespace QuestDetect3D
                 var side = track.YawPeriod > 1.9f * Mathf.PI ? 0
                     : m_backrest.TryGetValue(track.Id, out var est) && est.Decided ? est.QuarterTurns : -1;
                 visual.SetScan(m_settings.ShowScan && track.Category == ObjectCategory.Chair, side);
+                if (m_settings.ShowScan && track.Category == ObjectCategory.Chair)
+                {
+                    visual.SetScanModel(ChairModelFor(track));
+                }
                 visual.SetShapeMode(m_settings.ShowShape && track.Category == ObjectCategory.Chair);
             }
 
@@ -1228,8 +1235,34 @@ namespace QuestDetect3D
             }
         }
 
+        /// <summary>Chair model for the 3D model display: the menu's choice, or per chair the closest real size, decided
+        /// once the chair has been seen enough (ScanModel.BestForSize).</summary>
+        private int ChairModelFor(TrackedObject track)
+        {
+            if (m_settings.Model3D >= 0)
+            {
+                return m_settings.Model3D;
+            }
+
+            if (m_modelChoice.TryGetValue(track.Id, out var chosen))
+            {
+                return chosen;
+            }
+
+            var pose = track.YawPeriod > 1.9f * Mathf.PI;
+            var best = ScanModel.BestForSize(track.Estimate.Size, !pose, out var err);
+            if (track.Hits >= ModelChoiceHits)
+            {
+                m_modelChoice[track.Id] = best;
+                Log.Info($"chair_model id={track.Id} model={ScanModel.Models[best].Resource} size={track.Estimate.Size.x:F2}x{track.Estimate.Size.y:F2}x{track.Estimate.Size.z:F2} err={err:F2}");
+            }
+
+            return best;
+        }
+
         private void OnTrackRemoved(TrackedObject track)
         {
+            m_modelChoice.Remove(track.Id);
             m_backrest.Remove(track.Id);
             m_shapes.Remove(track.Id);
             m_shapeMeshVersion.Remove(track.Id);

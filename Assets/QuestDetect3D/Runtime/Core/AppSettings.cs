@@ -82,6 +82,7 @@ namespace QuestDetect3D
         public const float DefaultMinConfidence = 0.55f;
 
         private const string KeyMode = "qd3d.displayMode";
+        private const string KeyModel3D = "qd3d.model3d";
         private const string KeyMinConf = "qd3d.minConfidence";
         private const string KeyDetector = "qd3d.detector";
         private const string KeyBackend = "qd3d.backend";
@@ -138,6 +139,9 @@ namespace QuestDetect3D
 
         public DisplayMode Mode = DisplayMode.Box;
 
+        /// <summary>3D model display: -1 = automatic (closest real size), else an index into ScanModel.Models.</summary>
+        public int Model3D = -1;
+
         /// <summary>A box is drawn only while its track confidence is at least this value.</summary>
         public float MinConfidence = DefaultMinConfidence;
 
@@ -149,6 +153,7 @@ namespace QuestDetect3D
             var s = new AppSettings
             {
                 Mode = (DisplayMode)Mathf.Clamp(PlayerPrefs.GetInt(KeyMode, (int)DisplayMode.Box), 0, 2),
+                Model3D = Mathf.Clamp(PlayerPrefs.GetInt(KeyModel3D, -1), -1, ScanModel.Models.Length - 1),
                 MinConfidence = PlayerPrefs.GetFloat(KeyMinConf, DefaultMinConfidence),
                 Detector = (DetectorKind)Mathf.Clamp(PlayerPrefs.GetInt(KeyDetector, 0), 0, 3),
                 Backend = (InferenceBackend)Mathf.Clamp(PlayerPrefs.GetInt(KeyBackend, 0), 0, 1),
@@ -171,6 +176,7 @@ namespace QuestDetect3D
         public void Save()
         {
             PlayerPrefs.SetInt(KeyMode, (int)Mode);
+            PlayerPrefs.SetInt(KeyModel3D, Model3D);
             PlayerPrefs.SetFloat(KeyMinConf, MinConfidence);
             PlayerPrefs.SetInt(KeyDetector, (int)Detector);
             PlayerPrefs.SetInt(KeyBackend, (int)Backend);
@@ -200,6 +206,6 @@ namespace QuestDetect3D
         }
 
         public override string ToString() => $"app_mode={AppMode} detector={Detector} backend={Backend} mode={Mode} min_conf={MinConfidence:F2} ego_tracking={EgoTracking} depth_points={Points} " +
-                                             $"clean_tracker={CleanTracker} occlusion={Occlusion} look={Look} no_overlap={NoOverlap} back_fill={Fill} seg_model={(ChairModel ? "chairs_ft" : "coco")} birth_score={BirthScore:F2} box_size={(FullSize ? "p85" : "mean")}";
+                                             $"clean_tracker={CleanTracker} occlusion={Occlusion} look={Look} no_overlap={NoOverlap} back_fill={Fill} seg_model={(ChairModel ? "chairs_ft" : "coco")} birth_score={BirthScore:F2} box_size={(FullSize ? "p85" : "mean")} model3d={(Model3D < 0 ? "auto" : ScanModel.Models[Model3D].Resource)}";
     }
 }

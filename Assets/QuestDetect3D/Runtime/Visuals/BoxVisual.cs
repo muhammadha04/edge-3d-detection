@@ -40,6 +40,8 @@ namespace QuestDetect3D
         private MaterialPropertyBlock m_block;
         private Transform m_content;
         private MeshRenderer m_scan;
+        private int m_scanIndex;
+        private bool m_scanColored;
         // Display "Shape": world-space surface mesh learned from depth (ShapeVoxels), drawn instead of the box faces.
         private MeshRenderer m_shape;
         private Mesh m_shapeMesh;
@@ -156,6 +158,26 @@ namespace QuestDetect3D
         }
 
         public bool Shown => m_shown;
+
+        /// <summary>Which chair model the 3D model display draws (index into ScanModel.Models).</summary>
+        public void SetScanModel(int index)
+        {
+            if (m_scan == null || index == m_scanIndex)
+            {
+                return;
+            }
+
+            var mesh = ScanModel.Get(index);
+            if (mesh == null)
+            {
+                return;
+            }
+
+            m_scan.GetComponent<MeshFilter>().sharedMesh = mesh;
+            m_scanIndex = index;
+            m_scanColored = ScanModel.HasColors(index);
+            m_scanFade = 0f;
+        }
 
         /// <summary>Scan mode on/off and the backrest side (quarter turns of the canonical scan; -1 = unknown).</summary>
         public void SetScan(bool enabled, int quarterTurns)
@@ -458,8 +480,11 @@ namespace QuestDetect3D
             }
             if (scanVisible)
             {
-                var cyan = new Color(0.3f, 0.9f, 1f, 0.32f * m_scanFade * (m_confirmed ? 1f : 0.6f));
-                MeshUtil.SetColor(m_scan, m_block, cyan);
+                // models built from our photos keep their own colours; the lab-chair scan has none and is drawn cyan
+                var tint = m_scanColored
+                    ? new Color(1.15f, 1.15f, 1.15f, 0.9f * m_scanFade * (m_confirmed ? 1f : 0.6f))
+                    : new Color(0.3f, 0.9f, 1f, 0.32f * m_scanFade * (m_confirmed ? 1f : 0.6f));
+                MeshUtil.SetColor(m_scan, m_block, tint);
             }
 
             m_labelVisibility = Mathf.MoveTowards(m_labelVisibility, LabelVisibilityTarget, LabelFadeRate * Time.deltaTime);

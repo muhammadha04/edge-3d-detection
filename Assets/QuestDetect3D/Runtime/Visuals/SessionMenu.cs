@@ -18,8 +18,8 @@ namespace QuestDetect3D
         // Rows (top to bottom). Each row's explanation is shown only while it is selected, so the menu stays compact.
         private const int RowMode = 0, RowDetector = 1, RowBackend = 2, RowDisplay = 3, RowTracking = 4, RowPoints = 5,
             RowSegModel = 6, RowTracker = 7, RowBirth = 8, RowSize = 9, RowOcclusion = 10, RowLook = 11, RowOverlap = 12,
-            RowFill = 13, RowConfidence = 14, RowStart = 15;
-        private const int RowCount = 16;
+            RowFill = 13, RowConfidence = 14, RowModel3D = 15, RowStart = 16;
+        private const int RowCount = 17;
 
         private Transform m_head;
         private TextMesh m_title;
@@ -171,6 +171,10 @@ namespace QuestDetect3D
                     case RowConfidence:
                         m_settings.StepMinConfidence(dir.x);
                         break;
+                    case RowModel3D:
+                        var n = ScanModel.Models.Length + 1; // -1 = automatic
+                        m_settings.Model3D = (m_settings.Model3D + 1 + (dir.x > 0 ? 1 : n - 1)) % n - 1;
+                        break;
                 }
             }
 
@@ -267,6 +271,9 @@ namespace QuestDetect3D
             Row(RowConfidence, "Show boxes from", pct + "%",
                 pct >= 55 ? "only confirmed objects (confirmation at 55%)" : "also shows unconfirmed candidates");
 
+            Row(RowModel3D, "Chair model", m_settings.Model3D < 0 ? "Auto (by size)" : ScanModel.Models[m_settings.Model3D].Name,
+                m_settings.ShowScan ? (m_settings.Model3D < 0 ? "3D model display: each chair gets the model closest to its size (lobby, mastersroom), else the lab chair" : "3D model display: every chair gets this model")
+                : "only used with Display = 3D model");
             m_sb.Append(m_row == RowStart ? Sel : Off).Append(annotate ? "<b>Start annotating</b></color>\n" : "<b>Start</b></color>\n");
             m_sb.Append("<size=40><color=#8A96A3>Stick: select / change    A: change / start    In session, A: this menu</color></size>");
             m_body.text = m_sb.ToString();
